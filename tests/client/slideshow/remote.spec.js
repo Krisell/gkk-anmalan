@@ -139,14 +139,20 @@ describe('slides', () => {
       'records',
       'slide-1',
       'slide-2',
+      'sm2027',
       'lokalregler',
       'dm2026',
       'swish',
       'gm2027',
       'julfest2026',
     ])
-    expect(all.filter((slide) => inRotation(slide, null)).map(slideKey)).toEqual(['records', 'slide-1', 'lokalregler'])
-    expect(rotation(null)).toHaveLength(6)
+    expect(all.filter((slide) => inRotation(slide, null)).map(slideKey)).toEqual([
+      'records',
+      'slide-1',
+      'sm2027',
+      'lokalregler',
+    ])
+    expect(rotation(null)).toHaveLength(7)
   })
 
   it('follows the rotation chosen in the live control, and the defaults for the rest', () => {
@@ -159,6 +165,7 @@ describe('slides', () => {
     expect(all.filter((slide) => inRotation(slide, control)).map(slideKey)).toEqual([
       'slide-1',
       'slide-2',
+      'sm2027',
       'lokalregler',
       'dm2026',
     ])
@@ -170,6 +177,7 @@ describe('slides', () => {
       'records',
       'results',
       'slide-1',
+      'sm2027',
       'lokalregler',
       'dm2026',
       'swish',
@@ -208,25 +216,27 @@ describe('slides', () => {
       'julfest2026',
       'records',
       'slide-1',
+      'sm2027',
       'lokalregler',
     ])
   })
 
   it('steps past the slides that are not in the rotation', () => {
-    // records, slide-1, lokalregler, dm2026, swish, gm2027, julfest2026
+    // records, slide-1, sm2027, lokalregler, dm2026, swish, gm2027, julfest2026
     const all = rotation([{ id: 1, type: 'Slide', data: {}, is_visible: true }])
     expect(nextInRotation(all, 0)).toBe(1)
-    expect(nextInRotation(all, 1)).toBe(2) // on to the house rules
-    expect(nextInRotation(all, 2)).toBe(0) // past the DM, Swish and GM slides, back to the club records
-    expect(nextInRotation(all, 3)).toBe(0) // from the DM welcome when let go
-    expect(nextInRotation(all, 0, -1)).toBe(2)
+    expect(nextInRotation(all, 1)).toBe(2) // on to the SM bench clubs
+    expect(nextInRotation(all, 2)).toBe(3) // on to the house rules
+    expect(nextInRotation(all, 3)).toBe(0) // past the DM, Swish and GM slides, back to the club records
+    expect(nextInRotation(all, 4)).toBe(0) // from the DM welcome when let go
+    expect(nextInRotation(all, 0, -1)).toBe(3)
 
     // A competition day: only the DM welcome and the Swish slide.
-    const off = { records: false, 'slide-1': false, lokalregler: false, dm2026: true, swish: true }
+    const off = { records: false, 'slide-1': false, sm2027: false, lokalregler: false, dm2026: true, swish: true }
     const competition = normalizeControl({ rotation: off })
-    expect(nextInRotation(all, 0, 1, competition)).toBe(3)
-    expect(nextInRotation(all, 3, 1, competition)).toBe(4)
-    expect(nextInRotation(all, 4, 1, competition)).toBe(3)
+    expect(nextInRotation(all, 0, 1, competition)).toBe(4)
+    expect(nextInRotation(all, 4, 1, competition)).toBe(5)
+    expect(nextInRotation(all, 5, 1, competition)).toBe(4)
 
     // Nothing in the rotation.
     const none = normalizeControl({ rotation: Object.fromEntries(all.map((slide) => [slideKey(slide), false])) })

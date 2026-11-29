@@ -82,6 +82,7 @@ const BUILT_IN_KEYS = {
   Resultat: RESULTS_KEY,
   Dm2026: 'dm2026',
   Gm2027: 'gm2027',
+  Sm2027: 'sm2027',
   Swish: 'swish',
   Lokalregler: 'lokalregler',
   Julfest2026: 'julfest2026',
@@ -91,6 +92,7 @@ const BUILT_IN_LABELS = {
   Resultat: 'Senaste tävlingsresultaten',
   Dm2026: 'Välkommen till DM 2026',
   Gm2027: 'Götalandsmästerskapen 2027',
+  Sm2027: 'SM klassisk bänkpress 2027: klubbarna',
   Swish: 'Swisha en gåva till GKK',
   Lokalregler: 'Lokalregler',
   Julfest2026: 'Julfest 2026',
@@ -101,8 +103,9 @@ const SLIDE_KEY = new RegExp(`^(${Object.values(BUILT_IN_KEYS).join('|')}|slide-
 
 /**
  * All the screen's slides, in the order they rotate: the latest club records, GKK's competition results from the last
- * 30 days (when there are any), the club's own slides, the house rules, the DM welcome, the Swish slide, the
- * invitation to the Götaland championships 2027 and the Christmas party (in the rotation by default until the party).
+ * 30 days (when there are any), the club's own slides, the clubs with the most lifters registered for SM in classic
+ * bench press 2027, the house rules, the DM welcome, the Swish slide, the invitation to the Götaland championships 2027
+ * and the Christmas party (in the rotation by default until the party).
  *
  * Which of them rotate is chosen in the live control (see inRotation); `rotates` is the default for a slide that has
  * not been chosen there: the club's own slides as they are set to visible or hidden, and the built-in ones as below.
@@ -116,6 +119,7 @@ export function rotation(slides, records = [], results = []) {
       ? [{ type: 'Resultat', data: { results }, rotates: true, duration: resultsDuration(results) }]
       : []),
     ...own.map((slide) => ({ ...slide, rotates: slide.is_visible === true })),
+    { type: 'Sm2027', data: {}, rotates: true },
     { type: 'Lokalregler', data: {}, rotates: true },
     { type: 'Dm2026', data: {}, rotates: false },
     { type: 'Swish', data: {}, rotates: false },
