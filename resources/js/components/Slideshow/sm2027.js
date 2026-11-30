@@ -9,7 +9,7 @@
  * and count the approved CBP registrations per club (person.club.name) and age group, then update SNAPSHOT_DATE.
  */
 
-export const SNAPSHOT_DATE = '29 november 2026'
+export const SNAPSHOT_DATE = '30 november 2026 (anmälan stängd)'
 export const HOME_CLUB = 'Göteborg KK'
 // From /api/competitions/1924, for the slide's subtitle.
 export const COMPETITION = { dates: '16–17 januari 2027', location: 'Falkenberg' }
@@ -32,9 +32,10 @@ export const CLUBS = [
   ['Stockholms AK', 0, 2, 0, 7],
   ['Sundbybergs TK', 0, 1, 5, 3],
   ['Södertälje AK', 0, 0, 1, 8],
-  ['Hallsbergs AK', 1, 2, 4, 1],
+  ['Hallsbergs AK', 1, 1, 5, 1],
   ['Vedums AIS', 1, 0, 1, 6],
-  ['Föreningen Pure Power', 1, 2, 1, 2],
+  ['IKSU', 0, 1, 1, 5],
+  ['Föreningen Pure Power', 1, 2, 2, 1],
   ['Huddinge SK', 0, 2, 0, 4],
   ['Lunds TK', 0, 2, 3, 1],
   ['TK Trossö', 1, 2, 1, 2],
@@ -42,13 +43,16 @@ export const CLUBS = [
   ['Täby AK', 0, 0, 2, 3],
   ['Göteborgs SK', 0, 1, 1, 2],
   ['Karlstads AK', 0, 2, 1, 1],
+  ['Luleå AK', 0, 1, 1, 2],
   ['Sundsvalls AK', 3, 0, 1, 0],
+  ['Örebro KK', 2, 0, 2, 0],
   ['Arvika TC Atletklubb', 0, 0, 0, 3],
   ['Borås AK', 0, 0, 2, 1],
   ['Falköpings TK', 0, 1, 0, 2],
   ['Föreningen Mics Gym', 0, 0, 1, 2],
   ['HAK Greppet', 1, 0, 1, 1],
   ['Hällefors Atletklubb', 0, 0, 0, 3],
+  ['Håbo AK', 0, 0, 0, 3],
   ['Kungälvs Atletklubb', 0, 1, 1, 1],
   ['NPC Powerlifting Club', 1, 1, 1, 0],
   ['Norbergs Atletklubb', 0, 1, 0, 2],
@@ -56,7 +60,6 @@ export const CLUBS = [
   ['Varbergs Kraftsportsklubb', 1, 1, 1, 0],
   ['Väsby Atletklubb', 0, 0, 2, 1],
   ['Västerås KK', 0, 1, 1, 1],
-  ['Örebro KK', 2, 0, 1, 0],
   ['Gnesta Atletklubb', 0, 0, 0, 2],
   ['Hälsomagasinet Svalöv', 0, 0, 1, 1],
   ['Härryda Kraftsportsklubb', 0, 0, 0, 2],
@@ -74,6 +77,7 @@ export const CLUBS = [
   ['Jönköpings SK', 0, 0, 0, 1],
   ['Malmbergets Allmänna IF', 0, 0, 1, 0],
   ['Malmö Kraftsportklubb', 0, 1, 0, 0],
+  ['Nora AK', 0, 0, 0, 1],
   ['Ramdala IF', 0, 0, 0, 1],
   ['Sommarhemmets Kraftsport', 0, 0, 0, 1],
   ['Steam Styrkelyftklubb', 0, 0, 0, 1],
