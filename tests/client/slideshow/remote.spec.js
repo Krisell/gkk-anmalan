@@ -145,6 +145,7 @@ describe('slides', () => {
       'swish',
       'gm2027',
       'julfest2026',
+      'wrapped2026',
     ])
     expect(all.filter((slide) => inRotation(slide, null)).map(slideKey)).toEqual([
       'records',
@@ -152,7 +153,7 @@ describe('slides', () => {
       'sm2027',
       'lokalregler',
     ])
-    expect(rotation(null)).toHaveLength(7)
+    expect(rotation(null)).toHaveLength(8)
   })
 
   it('follows the rotation chosen in the live control, and the defaults for the rest', () => {
@@ -183,6 +184,7 @@ describe('slides', () => {
       'swish',
       'gm2027',
       'julfest2026',
+      'wrapped2026',
     ])
     expect(inRotation(all[1], null)).toBe(true)
     expect(all[1].data.results).toEqual([{ id: 5 }])
@@ -196,6 +198,11 @@ describe('slides', () => {
     const party = rotation([]).find((slide) => slide.type === 'Julfest2026')
     expect(inRotation(party, null)).toBe(true)
     expect(slideLabel(party)).toBe('Julfest 2026')
+
+    const wrapped = rotation([]).find((slide) => slide.type === 'Wrapped2026')
+    expect(inRotation(wrapped, null)).toBe(false)
+    expect(slideLabel(wrapped)).toBe('GKK Wrapped 2026')
+    expect(normalizeControl({ slide: 'wrapped2026' }).slide).toBe('wrapped2026')
     expect(inRotation(party, normalizeControl({ rotation: { julfest2026: false } }))).toBe(false)
 
     vi.setSystemTime(new Date('2026-12-06T08:00:00'))
@@ -207,13 +214,14 @@ describe('slides', () => {
     ).toBe(false)
   })
 
-  it('lists the DM, Swish and GM slides first in the live control', () => {
+  it('lists the DM, Swish, GM, Christmas party and Wrapped slides first in the live control', () => {
     const all = rotation([{ id: 1, type: 'Slide', data: {}, is_visible: true }])
     expect(controlOrder(all).map(slideKey)).toEqual([
       'dm2026',
       'swish',
       'gm2027',
       'julfest2026',
+      'wrapped2026',
       'records',
       'slide-1',
       'sm2027',
@@ -222,7 +230,7 @@ describe('slides', () => {
   })
 
   it('steps past the slides that are not in the rotation', () => {
-    // records, slide-1, sm2027, lokalregler, dm2026, swish, gm2027, julfest2026
+    // records, slide-1, sm2027, lokalregler, dm2026, swish, gm2027, julfest2026, wrapped2026
     const all = rotation([{ id: 1, type: 'Slide', data: {}, is_visible: true }])
     expect(nextInRotation(all, 0)).toBe(1)
     expect(nextInRotation(all, 1)).toBe(2) // on to the SM bench clubs

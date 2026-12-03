@@ -139,6 +139,7 @@ import Sm2027Slide from './Sm2027Slide.vue'
 import JulfestSlide from './JulfestSlide.vue'
 import LokalreglerSlide from './LokalreglerSlide.vue'
 import SwishSlide from './SwishSlide.vue'
+import Wrapped2026Slide from './Wrapped2026Slide.vue'
 import { getISOWeek, getSwedishMonthName } from '../../utils/date'
 import { onValue, ref as databaseRef } from 'firebase/database'
 import { liveDatabase } from '../../live/remote/firebase.js'
@@ -283,6 +284,10 @@ function component(type) {
 
   if (type === 'Lokalregler') {
     return LokalreglerSlide
+  }
+
+  if (type === 'Wrapped2026') {
+    return Wrapped2026Slide
   }
 
   return null

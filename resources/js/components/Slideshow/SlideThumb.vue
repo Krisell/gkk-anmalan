@@ -14,7 +14,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { CalendarDays, Flag, Gift, Medal, QrCode, ScrollText, Trophy } from 'lucide-vue-next'
+import { CalendarDays, Flag, Gift, Medal, QrCode, ScrollText, Sparkles, Trophy } from 'lucide-vue-next'
 import SlidePreview from './SlidePreview.vue'
 
 const props = defineProps({ slide: { type: Object, required: true } })
@@ -27,8 +27,9 @@ const ICONS = {
   Swish: QrCode,
   Lokalregler: ScrollText,
   Julfest2026: Gift,
+  Wrapped2026: Sparkles,
 }
 const icon = computed(() => ICONS[props.slide.type] ?? null)
-// The DM and GM slides are dark on the screen.
-const dark = computed(() => ['Dm2026', 'Gm2027'].includes(props.slide.type))
+// The DM, GM and Wrapped slides are dark on the screen.
+const dark = computed(() => ['Dm2026', 'Gm2027', 'Wrapped2026'].includes(props.slide.type))
 </script>
