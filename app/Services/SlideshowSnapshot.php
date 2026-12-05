@@ -21,20 +21,22 @@ use Throwable;
 class SlideshowSnapshot
 {
     /**
-     * @return array{slides: mixed, records: mixed, results: mixed, version: string}
+     * @return array{slides: mixed, records: mixed, recordsBrokenLastYear: int, results: mixed, version: string}
      */
     public static function build(): array
     {
         $slides = Slide::select(['id', 'type', 'data', 'order', 'is_visible'])->orderBy('order')->get();
         $records = self::records();
+        $recordsBroken = self::recordsBroken(now()->subYear());
         // New results reach the screens with the daily publish (see bootstrap/app.php), when the version changes.
         $results = StyrkelyftResults::recent();
 
         return [
             'slides' => $slides,
             'records' => $records,
+            'recordsBrokenLastYear' => $recordsBroken,
             'results' => $results,
-            'version' => \hash('sha256', \json_encode([$slides, $records, $results, self::frontendBuild()])),
+            'version' => \hash('sha256', \json_encode([$slides, $records, $recordsBroken, $results, self::frontendBuild()])),
         ];
     }
 
@@ -51,6 +53,26 @@ class SlideshowSnapshot
             ->sortByDesc('competition_date')
             ->take(10)
             ->values();
+    }
+
+    /**
+     * How many club records were broken at competitions since the given date, counting those that have since been
+     * beaten again. The records table keeps the old records too, and some rows in it never were records (no heavier
+     * than the record at the time), so a result counts only if it is heavier than every result in its gender, weight
+     * class and event from an earlier competition.
+     */
+    public static function recordsBroken(\DateTimeInterface $since): int
+    {
+        $weight = fn (Result $result) => (float) \str_replace(',', '.', $result->result);
+
+        return Result::all()
+            ->groupBy(fn (Result $result) => $result->gender.'|'.$result->weight_class.'|'.$result->event)
+            ->sum(fn ($group) => $group
+                ->filter(fn (Result $result) => $result->competition_date >= $since->format('Y-m-d'))
+                ->filter(fn (Result $result) => $group
+                    ->filter(fn (Result $earlier) => $earlier->competition_date < $result->competition_date)
+                    ->every(fn (Result $earlier) => $weight($earlier) < $weight($result)))
+                ->count());
     }
 
     /**

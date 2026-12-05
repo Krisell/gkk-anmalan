@@ -193,6 +193,11 @@ describe('slides', () => {
     expect(rotation([], [], null).map(slideKey)).not.toContain('results')
   })
 
+  it('gives the club records slide the records and how many were broken in the last year', () => {
+    const records = rotation([], [{ id: 3 }], [], 12)[0]
+    expect(records.data).toEqual({ records: [{ id: 3 }], recordsBroken: 12 })
+  })
+
   it('rotates the Christmas party slide by default until the party', () => {
     vi.setSystemTime(new Date('2026-12-05T20:00:00'))
     const party = rotation([]).find((slide) => slide.type === 'Julfest2026')

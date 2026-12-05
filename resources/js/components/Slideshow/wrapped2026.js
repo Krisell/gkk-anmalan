@@ -9,7 +9,9 @@
  * - Personal bests: lifts heavier than the lifter's best at earlier competitions, classic and equipped apart, as on
  *   the competition results slide (StyrkelyftResults::withPersonalBests). A lifter's first competition is not counted.
  * - Tons: the totals, and the bench press at bench press competitions.
- * - Club records: the records registered with a competition date in 2026 (goteborgkk.se/klubbrekord).
+ * - Club records: the records broken at competitions in 2026 (goteborgkk.se/klubbrekord), counting those beaten again
+ *   later in the year, as on the club records slide (SlideshowSnapshot::recordsBroken). The records table also keeps
+ *   rows that never were records (no heavier than the record at the time); they don't count.
  * - New members: from the board.
  */
 
@@ -24,7 +26,7 @@ export const NUMBERS = [
   { key: 'competitions', value: 19, label: 'tävlingar', note: 'från klubbserien till VM' },
   { key: 'pbs', value: 110, label: 'personbästa', note: 'på tävling, av 30 olika lyftare', accent: true },
   { key: 'debuts', value: 11, label: 'tävlingsdebuter', note: 'första tävlingen någonsin' },
-  { key: 'records', value: 15, label: 'nya klubbrekord', note: 'satta på tävling under året' },
+  { key: 'records', value: 12, label: 'nya klubbrekord', note: 'satta på tävling under året' },
   { key: 'kilos', value: 36.8, label: 'ton lyfta på tävling', note: '36 819 kg, ungefär sex elefanter' },
 ]
 

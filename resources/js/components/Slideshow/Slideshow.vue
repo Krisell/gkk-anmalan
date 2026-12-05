@@ -209,7 +209,12 @@ async function loadSlides(attempt = 0) {
     return
   }
 
-  slides.value = rotation(response.data.slides, response.data.records, response.data.results)
+  slides.value = rotation(
+    response.data.slides,
+    response.data.records,
+    response.data.results,
+    response.data.recordsBrokenLastYear,
+  )
   state.value = 'loaded'
   // Start on a slide in the rotation (or the logo, when none is).
   if (keepInRotation()) {

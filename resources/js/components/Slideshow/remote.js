@@ -104,7 +104,7 @@ const JULFEST_OVER = new Date('2026-12-06T00:00:00').getTime()
 const SLIDE_KEY = new RegExp(`^(${Object.values(BUILT_IN_KEYS).join('|')}|slide-\\d{1,9})$`)
 
 /**
- * All the screen's slides, in the order they rotate: the latest club records, GKK's competition results from the last
+ * All the screen's slides, in the order they rotate: the latest club records (and how many were broken in the last year), GKK's competition results from the last
  * 30 days (when there are any), the club's own slides, the clubs with the most lifters registered for SM in classic
  * bench press 2027, the house rules, the DM welcome, the Swish slide, the invitation to the Götaland championships 2027
  * the Christmas party (in the rotation by default until the party) and GKK Wrapped 2026 (the year in numbers).
@@ -112,10 +112,10 @@ const SLIDE_KEY = new RegExp(`^(${Object.values(BUILT_IN_KEYS).join('|')}|slide-
  * Which of them rotate is chosen in the live control (see inRotation); `rotates` is the default for a slide that has
  * not been chosen there: the club's own slides as they are set to visible or hidden, and the built-in ones as below.
  */
-export function rotation(slides, records = [], results = []) {
+export function rotation(slides, records = [], results = [], recordsBroken = null) {
   const own = Array.isArray(slides) ? slides.filter((slide) => slide && typeof slide === 'object') : []
   return [
-    { type: 'Klubbrekord', data: { records }, rotates: true },
+    { type: 'Klubbrekord', data: { records, recordsBroken }, rotates: true },
     // Shown until every page of results has been shown.
     ...(Array.isArray(results) && results.length
       ? [{ type: 'Resultat', data: { results }, rotates: true, duration: resultsDuration(results) }]

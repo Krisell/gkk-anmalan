@@ -55,6 +55,27 @@ test('the app serves the slides and club records', function () {
         ->assertJsonStructure(['slides', 'records', 'version']);
 });
 
+test('counts the club records broken in the last year, also those beaten again since', function () {
+    $this->travelTo('2026-12-04');
+    $squat = ['gender' => 'M', 'weight_class' => '120+', 'event' => 'Knäböj'];
+
+    Result::factory()->create([...$squat, 'competition_date' => '2025-11-01', 'result' => '320']);
+    // Broken, then beaten again: both count.
+    Result::factory()->create([...$squat, 'competition_date' => '2026-05-09', 'result' => '325']);
+    Result::factory()->create([...$squat, 'competition_date' => '2026-10-24', 'result' => '340']);
+    // Only equals the record at the time: not a record.
+    Result::factory()->create([...$squat, 'competition_date' => '2026-10-24', 'result' => '325']);
+    // Lighter than an older record in the same class: not a record.
+    Result::factory()->create(['gender' => 'F', 'weight_class' => '69', 'event' => 'Bänkpress', 'competition_date' => '2024-03-09', 'result' => '105']);
+    Result::factory()->create(['gender' => 'F', 'weight_class' => '69', 'event' => 'Bänkpress', 'competition_date' => '2026-09-12', 'result' => '100']);
+    // A first result in a class is a record; this one, set more than a year ago, is not counted.
+    Result::factory()->create(['gender' => 'F', 'weight_class' => '63', 'event' => 'Total', 'competition_date' => '2025-12-01', 'result' => '400']);
+    Result::factory()->create(['gender' => 'F', 'weight_class' => '57', 'event' => 'Total', 'competition_date' => '2025-12-05', 'result' => '380']);
+
+    expect(SlideshowSnapshot::recordsBroken(now()->subYear()))->toBe(3)
+        ->and(SlideshowSnapshot::build()['recordsBrokenLastYear'])->toBe(3);
+});
+
 test('the version changes when the slides or the records change', function () {
     $slide = Slide::factory()->create();
     $version = SlideshowSnapshot::build()['version'];

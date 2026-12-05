@@ -120,11 +120,18 @@ const props = defineProps({
     required: false,
     default: () => [],
   },
+  // Also part of the snapshot: how many records were broken in the last year, counting those beaten again since
+  // (SlideshowSnapshot::recordsBroken). Without it, the records set in the last year among those shown.
+  recordsBroken: {
+    type: Number,
+    required: false,
+    default: null,
+  },
 })
 
 const latest = computed(() => props.records[0] ?? null)
 const rest = computed(() => props.records.slice(1))
-const newCount = computed(() => props.records.filter(isNew).length)
+const newCount = computed(() => props.recordsBroken ?? props.records.filter(isNew).length)
 
 // "Herrar -83 kg", "Damer +84 kg", as on the results slide.
 function classLabel(record) {
