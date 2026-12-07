@@ -50,13 +50,11 @@ Auth::routes();
 Route::get('/!', [HomeController::class, 'exclamation']);
 Route::get('/', [HomeController::class, 'index']);
 
-Route::get('/dm', [HomeController::class, 'dm']);
 Route::redirect('/musik', '/musikhjalpen');
 Route::get('/dm2025', [HomeController::class, 'dm2025']);
-Route::get('/dm2026', [HomeController::class, 'dm']);
+Route::get('/dm2026', [HomeController::class, 'dm2026']);
 Route::get('/dm2026/inbjudan.pdf', [HomeController::class, 'dmInvitation']);
-Route::get('/gm', [HomeController::class, 'gm']);
-Route::get('/GM', [HomeController::class, 'gm']);
+Route::get('/gm2024', [HomeController::class, 'gm2024']);
 
 Route::get('/styrkelyft', [HomeController::class, 'powerlifting']);
 Route::get('/gkk', [HomeController::class, 'about']);

@@ -222,7 +222,7 @@
 
     
 
-    {{-- <a href="/gm" class="mt-6 block">
+    {{-- <a href="/gm2024" class="mt-6 block">
       <div class="rounded-sm p-2 border-gkk border-2">
         <p class="text-3xl leading-bold text-gkk">
           Götalandsmästerskapen 10-12 maj 2024

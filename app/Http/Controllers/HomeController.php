@@ -16,7 +16,7 @@ class HomeController extends Controller
         return view('landing', ['site' => 'landing']);
     }
 
-    public function dm()
+    public function dm2026()
     {
         return view('dm2026', ['site' => 'dm']);
     }
@@ -31,7 +31,7 @@ class HomeController extends Controller
         return view('dm2025', ['site' => 'dm']);
     }
 
-    public function gm()
+    public function gm2024()
     {
         return view('gm2024', ['site' => 'gm']);
     }
