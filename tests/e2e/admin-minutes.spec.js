@@ -40,7 +40,8 @@ test('An admin can write minutes and print them', async ({ page }) => {
 
   await page.screenshot({ path: 'test-results/minutes-editor.png', fullPage: true })
 
-  await page.getByRole('button', { name: 'Spara' }).first().click()
+  await page.getByRole('button', { name: 'Protokollalternativ' }).click()
+  await page.getByRole('menuitem', { name: 'Spara' }).click()
   await expect(page.getByText('Protokollet är sparat.')).toBeVisible()
   await expect(page).toHaveURL(/\/admin\/minutes\/\d+$/)
 
@@ -63,7 +64,8 @@ test('Minutes are reviewed by the adjuster and published to Dokument', async ({ 
   await page.getByPlaceholder('Rubrik').fill('Julfest')
   await page.locator('.rich-text-editor .tiptap').first().click()
   await page.keyboard.type('En budget godkändes.')
-  await page.getByRole('button', { name: 'Spara' }).first().click()
+  await page.getByRole('button', { name: 'Protokollalternativ' }).click()
+  await page.getByRole('menuitem', { name: 'Spara' }).click()
   await expect(page.getByText('Utkast', { exact: true })).toBeVisible()
 
   await page.getByRole('button', { name: 'Skicka för justering' }).click()
@@ -124,7 +126,8 @@ test('The agenda is shown beside the minutes and follows along when scrolling', 
   ])
 
   // Moving an item moves it in the agenda too.
-  await page.getByRole('button', { name: 'Flytta upp' }).nth(1).click()
+  await page.getByRole('button', { name: 'Alternativ för punkt 6' }).click()
+  await page.getByRole('menuitem', { name: 'Flytta upp' }).click()
   await expect(agenda.getByRole('listitem').nth(4)).toContainText('Inköp')
 
   await page.evaluate(() => window.scrollTo(0, 0))
@@ -137,7 +140,7 @@ test('The agenda is shown beside the minutes and follows along when scrolling', 
   await expect(agenda.locator('[aria-current]')).toContainText('Julfest')
   await page.screenshot({ path: 'test-results/minutes-agenda.png' })
 
-  await page.getByText('Visa dagordningen').click()
+  await page.getByLabel('Dölj dagordningen').click()
   await expect(agenda).toBeHidden()
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByText('Visa dagordningen').click()
@@ -189,6 +192,7 @@ test('Minutes are saved by themselves, and never over what someone else has save
   const other = await (await browser.newContext()).newPage()
   await login(other, { role: 'admin', first_name: 'Bo', last_name: 'Admin' })
   await other.goto(page.url())
+  await other.getByText('Mötesinformation').click()
   await place(page).fill('Annas plats')
   await expect(page.getByText('Ändringar sparas strax')).toBeVisible()
   await expect(page.getByText('Alla ändringar är sparade')).toBeVisible()
@@ -239,8 +243,34 @@ test('Items are dragged to a new place in the agenda, and actions are listed', a
 
   await page.waitForTimeout(400)
   await page.screenshot({ path: 'test-results/minutes-actions.png', fullPage: true })
-  await page.getByRole('button', { name: 'Spara' }).first().click()
+  await page.getByRole('button', { name: 'Protokollalternativ' }).click()
+  await page.getByRole('menuitem', { name: 'Spara' }).click()
   await expect(page.getByText('Protokollet är sparat.')).toBeVisible()
   await page.reload()
   await expect(page.getByLabel('Åtgärd', { exact: true })).toHaveValue('Synka om medlemsavgifter')
+})
+
+test('Focus mode keeps the minutes editable on a narrow screen', async ({ page }) => {
+  await login(page, { role: 'admin' })
+  await page.goto('/admin/minutes/new')
+  const navbar = page.locator('[data-cy="navbar"]')
+  await expect(navbar).toBeVisible()
+  await page.getByRole('button', { name: 'Fokusläge' }).click()
+  await expect(navbar).toBeHidden()
+  await page.setViewportSize({ width: 390, height: 844 })
+  const title = page.getByPlaceholder('Rubrik')
+  await title.fill('Ekonomiskt stöd vid internationella tävlingar och nya möjligheter för juniorer')
+  expect(await title.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true)
+  const body = page.locator('.rich-text-editor .tiptap').first()
+  await body.fill('En budget godkändes')
+  await body.press('Shift+ArrowLeft')
+  await expect(page.getByTitle('Fetstil (⌘B)')).toBeVisible()
+  await page.getByRole('button', { name: 'Avsluta fokusläge' }).click()
+  await expect(page.getByRole('button', { name: 'Fokusläge' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  await expect(page.getByText('Alla ändringar är sparade')).toBeVisible()
+  await page.reload()
+  await expect(page.getByPlaceholder('t.ex. Discord (distans)')).toBeHidden()
+  await page.getByText('Mötesinformation').click()
+  await expect(page.getByPlaceholder('t.ex. Discord (distans)')).toBeVisible()
 })

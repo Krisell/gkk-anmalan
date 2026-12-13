@@ -1,17 +1,16 @@
 <template>
-  <section class="mb-6 rounded-lg p-4 sm:p-5 ring-1" :class="tone">
+  <div v-if="workflow.status === 'draft'">
+    <Button class="disabled:opacity-50" :disabled="!adjuster || busy" @click="sendForReview">
+      <i class="fa fa-paper-plane mr-2"></i>Skicka för justering
+    </Button>
+    <p v-if="!adjuster" class="mt-1 text-xs text-slate-500">
+      Välj {{ annual ? 'två justerare' : 'justerare' }} under Deltagare
+    </p>
+  </div>
+  <section v-else class="mt-4 w-full rounded-lg p-4 sm:p-5 ring-1" :class="tone">
     <div class="flex flex-wrap items-start gap-3">
-      <div class="flex-1 min-w-[16rem]">
-        <template v-if="workflow.status === 'draft'">
-          <h2 class="font-semibold"><i class="fa fa-pencil mr-2"></i>Utkast</h2>
-          <p class="text-sm mt-1">
-            När protokollet är klart skickar du det till {{ annual ? 'protokolljusterarna' : 'protokolljusteraren' }}
-            <strong v-if="adjuster">{{ adjuster }}</strong
-            ><span v-else>({{ annual ? 'välj två' : 'välj en' }} under Deltagare)</span>.
-          </p>
-        </template>
-
-        <template v-else-if="workflow.status === 'review'">
+      <div class="flex-1 min-w-0 basis-64">
+        <template v-if="workflow.status === 'review'">
           <h2 class="font-semibold"><i class="fa fa-clock-o mr-2"></i>Väntar på justering av {{ adjuster }}</h2>
           <p class="text-sm mt-1">
             Skicka länken till {{ adjuster }}, t.ex. på Discord. Du kan fortsätta ändra – justeraren ser alltid den
@@ -47,9 +46,6 @@
       </div>
 
       <div class="flex flex-wrap gap-2">
-        <Button v-if="workflow.status === 'draft'" :disabled="!adjuster || busy" @click="sendForReview">
-          <i class="fa fa-paper-plane mr-2"></i>Skicka för justering
-        </Button>
         <Button v-if="workflow.status === 'changes_requested'" :disabled="busy" @click="sendForReview">
           <i class="fa fa-paper-plane mr-2"></i>Skicka igen
         </Button>
@@ -73,7 +69,7 @@
             :value="review.url"
             readonly
             :aria-label="`Länk till ${review.name}`"
-            class="field flex-1 font-mono text-xs"
+            class="field min-w-0 flex-1 font-mono text-xs"
             @focus="$event.target.select()"
           />
           <Button type="secondary" @click="copy(review.url)"><i class="fa fa-clipboard mr-2"></i>Kopiera länk</Button>
@@ -128,7 +124,6 @@ export default {
   computed: {
     tone() {
       return {
-        draft: 'bg-white ring-gray-900/5 text-gray-700',
         review: 'bg-blue-50 ring-blue-200 text-blue-900',
         changes_requested: 'bg-amber-50 ring-amber-200 text-amber-900',
         approved: 'bg-green-50 ring-green-200 text-green-900',

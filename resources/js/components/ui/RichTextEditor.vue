@@ -1,6 +1,6 @@
 <template>
-  <div class="rich-text-editor" :class="{ focused }">
-    <div v-if="showToolbar && editable && editor" class="toolbar" @mousedown.prevent>
+  <div class="rich-text-editor" :class="{ focused, 'document-mode': documentMode }">
+    <div v-if="(showToolbar || selectionToolbar) && editable && editor" class="toolbar" @mousedown.prevent>
       <button
         v-for="button in buttons"
         :key="button.title"
@@ -49,8 +49,10 @@ const {
   placeholder = '',
   minHeight = '96px',
   editable = true,
+  documentMode = false,
 } = defineProps({
   editable: { type: Boolean, default: true },
+  documentMode: Boolean,
   modelValue: String,
   jwt: String,
   placeholder: String,
@@ -63,6 +65,7 @@ const emit = defineEmits(['update:modelValue'])
 // ⌘U) and pasting images work either way.
 const showToolbar = ref(false)
 const focused = ref(false)
+const selectionToolbar = ref(false)
 const fileInput = useTemplateRef('fileInput')
 
 const imageFiles = (files) => Array.from(files || []).filter((file) => file.type.startsWith('image/'))
@@ -115,7 +118,13 @@ const editor = useEditor({
   },
   onUpdate: ({ editor }) => emit('update:modelValue', editor.isEmpty ? '' : editor.getHTML()),
   onFocus: () => (focused.value = true),
-  onBlur: () => (focused.value = false),
+  onSelectionUpdate: ({ editor }) => {
+    selectionToolbar.value = documentMode && editor.isFocused && !editor.state.selection.empty
+  },
+  onBlur: () => {
+    focused.value = false
+    selectionToolbar.value = false
+  },
 })
 
 onBeforeUnmount(() => editor.value?.destroy())
@@ -262,5 +271,29 @@ const buttons = [
 .rich-text-editor .toolbar-toggle.active {
   background: rgb(243 244 246);
   color: var(--color-gkk);
+}
+
+.rich-text-editor.document-mode {
+  border: none;
+}
+.document-mode .tiptap {
+  padding: 0.375rem 2rem 0.375rem 0;
+  font-size: 0.9375rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.document-mode .toolbar {
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  z-index: 5;
+  background: white;
+  border-radius: 0.625rem;
+  box-shadow: 0 3px 18px #17255420;
+}
+@media (hover: hover) {
+  .document-mode:not(:hover, :focus-within) .toolbar-toggle:not(.active) {
+    opacity: 0;
+  }
 }
 </style>

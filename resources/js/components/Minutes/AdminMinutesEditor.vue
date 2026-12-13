@@ -1,29 +1,72 @@
 <template>
-  <div class="container mx-auto max-w-3xl px-4 sm:px-0" :class="{ 'xl:max-w-5xl xl:px-4': showAgenda }">
-    <Breadcrumbs class="mb-6" :title="heading">
-      <div class="flex gap-2 ml-auto">
-        <Button v-if="id && !annual" type="secondary" @click="location(`/admin/minutes/new?copy=${id}`)">
-          <i class="fa fa-files-o mr-2"></i>Kopiera
-        </Button>
-        <Button v-if="id" type="secondary" @click="saveAndPrint"><i class="fa fa-print mr-2"></i>Skriv ut / PDF</Button>
-        <Button v-if="!locked" @click="save"><i class="fa fa-floppy-o mr-2"></i>Spara</Button>
+  <div
+    class="mx-auto max-w-[52rem] px-4 sm:px-6"
+    :class="{ 'xl:max-w-[72rem]': showAgenda, 'minutes-focus': focusMode }"
+  >
+    <header class="mb-7">
+      <div class="mb-3 flex items-center justify-between text-sm text-slate-500">
+        <a href="/admin/minutes" class="inline-flex items-center gap-2 hover:text-gkk"
+          ><ArrowLeft :size="16" /> Mötesprotokoll</a
+        >
+        <button
+          class="inline-flex cursor-pointer items-center gap-2 py-2 hover:text-gkk"
+          :aria-pressed="focusMode"
+          @click="focusMode = !focusMode"
+        >
+          <component :is="focusMode ? 'Minimize' : 'Maximize'" :size="15" />
+          {{ focusMode ? 'Avsluta fokusläge' : 'Fokusläge' }}
+        </button>
       </div>
-    </Breadcrumbs>
-
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <ToggleButton v-model="showAgenda">
-        <span class="ml-3 text-sm font-medium text-gray-700">Visa dagordningen</span>
-      </ToggleButton>
-      <p
-        v-if="!locked"
-        role="status"
-        class="text-sm"
-        :class="saveFailed ? 'font-medium text-red-700' : 'text-gray-500'"
-      >
-        {{ saveStatus }}
-      </p>
-    </div>
-
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="mr-auto min-w-0 max-sm:w-full">
+          <div class="flex flex-wrap items-center gap-3">
+            <h1 class="text-3xl font-bold tracking-tight text-gkk wrap-anywhere">{{ heading }}</h1>
+            <span
+              v-if="workflowState.status === 'draft'"
+              class="rounded-full bg-amber-100/70 px-2.5 py-1 text-xs font-medium text-amber-900"
+              >Utkast</span
+            >
+          </div>
+          <p class="mt-1.5 text-sm text-slate-500 wrap-anywhere">{{ meetingSummary }}</p>
+        </div>
+        <div class="max-sm:order-last max-sm:ml-auto">
+          <MinutesMenu label="Protokollalternativ" :actions="documentActions" />
+        </div>
+        <MinutesWorkflow
+          v-if="id"
+          :minutes-id="id"
+          :initial-workflow="workflowState"
+          :folders="folders"
+          :adjuster="adjusterNames"
+          :annual="annual"
+          :default-document-name="documentName"
+          :save="saveForReview"
+          @change="workflowState = $event"
+        />
+      </div>
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <button
+          v-if="!showAgenda"
+          class="flex cursor-pointer items-center gap-2 py-1 text-gkk"
+          @click="showAgenda = true"
+        >
+          <PanelLeftOpen :size="16" />Visa dagordningen
+        </button>
+        <p
+          v-if="!locked"
+          role="status"
+          class="ml-auto flex items-center gap-1.5"
+          :class="saveFailed || conflict ? 'text-red-700' : 'text-slate-500'"
+        >
+          <Check
+            v-if="id && !dirty && !saving && !saveFailed && !conflict"
+            :size="15"
+            class="text-emerald-700 motion-safe:animate-[pulse_1s_1]"
+          />
+          {{ saveStatus }}
+        </p>
+      </div>
+    </header>
     <section
       v-if="conflict"
       role="alert"
@@ -48,22 +91,16 @@
       </div>
     </section>
 
-    <div class="xl:flex xl:items-start xl:gap-6">
-      <MinutesAgenda v-if="showAgenda" :items="agenda" :disabled="locked" @move="moveTo" />
+    <div class="xl:flex xl:items-start xl:gap-8">
+      <MinutesAgenda
+        v-if="showAgenda"
+        :items="agenda"
+        :disabled="locked"
+        @move="moveTo"
+        @collapse="showAgenda = false"
+      />
 
       <div class="min-w-0 flex-1">
-        <MinutesWorkflow
-          v-if="id"
-          :minutes-id="id"
-          :initial-workflow="workflowState"
-          :folders="folders"
-          :adjuster="adjusterNames"
-          :annual="annual"
-          :default-document-name="documentName"
-          :save="saveForReview"
-          @change="workflowState = $event"
-        />
-
         <p
           v-if="copiedFrom && !id"
           class="mb-4 rounded-md bg-blue-50 px-4 py-2 text-sm text-blue-800 ring-1 ring-blue-200"
@@ -72,10 +109,10 @@
         </p>
 
         <!-- Approved minutes are locked, so what the adjuster approved is what gets published. -->
-        <fieldset :disabled="locked" class="min-w-0">
-          <section class="card">
-            <h2 class="card-title">Mötet</h2>
-            <div class="grid grid-cols-2 sm:grid-cols-6 gap-3">
+        <fieldset :disabled="locked" class="min-w-0 rounded-2xl border border-slate-200 bg-white px-5 sm:px-10 mb-12">
+          <details class="card" :open="!minutes.id">
+            <summary>Mötesinformation</summary>
+            <div class="grid grid-cols-2 sm:grid-cols-6 gap-3 [&>label]:min-w-0">
               <label v-if="!annual" class="col-span-2 sm:col-span-4">
                 <span class="label">Typ av möte</span>
                 <input v-model="form.meeting_type" list="meeting-types" class="field" />
@@ -110,13 +147,12 @@
                 <input v-model="form.location" class="field" placeholder="t.ex. Discord (distans)" />
               </label>
             </div>
-            <p v-if="!annual" class="text-xs text-gray-500 mt-2">
-              {{ form.meeting_type }} {{ form.number }}, verksamhetsåret {{ form.year }}
-            </p>
-          </section>
-
-          <section class="card">
-            <h2 class="card-title">Deltagare</h2>
+          </details>
+          <details class="card" :open="!minutes.id">
+            <summary>
+              Deltagare
+              <span class="ml-auto text-sm font-normal text-slate-500">{{ presentNames.length }} närvarande</span>
+            </summary>
             <p class="text-xs text-gray-500 mb-3">
               Klicka på ett namn för att växla mellan närvarande och frånvarande.
             </p>
@@ -127,12 +163,13 @@
                 class="inline-flex items-center rounded-full text-sm ring-1"
                 :class="
                   attendee.present
-                    ? 'bg-green-50 text-green-800 ring-green-300'
+                    ? 'bg-slate-50 text-slate-700 ring-slate-200'
                     : 'bg-gray-100 text-gray-500 ring-gray-300 line-through'
                 "
               >
                 <button class="pl-3 pr-1 py-1 cursor-pointer" @click="attendee.present = !attendee.present">
-                  <i class="fa mr-1" :class="attendee.present ? 'fa-check' : 'fa-times'"></i>{{ attendee.name }}
+                  <i class="fa mr-1" :class="attendee.present ? 'fa-check text-emerald-700' : 'fa-times'"></i
+                  >{{ attendee.name }}
                 </button>
                 <button
                   class="pr-3 pl-1 py-1 text-gray-400 hover:text-gray-700 cursor-pointer"
@@ -147,7 +184,7 @@
               <input
                 v-model="newAttendee"
                 list="member-names"
-                class="field flex-1"
+                class="field min-w-0 flex-1"
                 placeholder="Välj medlem eller skriv ett namn"
                 @input="addIfMember"
               />
@@ -170,24 +207,26 @@
                 <option v-for="name in presentNames" :key="name" :value="name" />
               </datalist>
             </div>
-          </section>
-
-          <section v-if="!annual" class="card">
-            <h2 class="card-title">Åtgärdslista</h2>
+          </details>
+          <details v-if="!annual" class="card" :open="!minutes.id || !!minutes.actions?.length">
+            <summary>
+              Åtgärdslista
+              <span class="ml-auto text-sm font-normal text-slate-500"
+                >{{ form.actions.filter((a) => !a.done).length }} kvar</span
+              >
+            </summary>
             <MinutesActions v-model:actions="form.actions" :names="presentNames" @add="addAction" />
-          </section>
-
-          <section class="card">
-            <h2 class="card-title">Dagordning</h2>
-
-            <ol class="space-y-1 mb-4 text-sm text-gray-500">
+          </details>
+          <section class="py-7">
+            <h2 class="mb-5 text-xs font-semibold tracking-widest text-slate-500 uppercase">Dagordning</h2>
+            <ol class="space-y-4 mb-6 text-sm leading-6 text-slate-600">
               <li
                 v-for="(item, index) in standardItems"
                 :id="`agenda-standard-${index}`"
                 :key="item.title"
                 class="flex scroll-mt-24 gap-2"
               >
-                <span class="w-6 shrink-0 font-semibold">{{ index + 1 }}.</span>
+                <span class="w-10 shrink-0 text-slate-500 tabular-nums">§ {{ index + 1 }}</span>
                 <span
                   ><span class="font-semibold">{{ item.title }}</span> — {{ item.body }}</span
                 >
@@ -198,27 +237,33 @@
               v-for="(item, index) in form.items"
               :id="`agenda-item-${item.uid}`"
               :key="item.uid"
-              class="scroll-mt-20 border-t border-gray-200 py-4"
+              class="scroll-mt-20 border-t border-slate-100 py-6"
             >
-              <div class="flex items-center gap-2 mb-2">
-                <span class="w-6 shrink-0 font-semibold text-gkk">{{ standardItems.length + index + 1 }}.</span>
-                <input v-model="item.title" class="field flex-1 font-semibold" placeholder="Rubrik" />
-                <button class="icon-button" :disabled="index === 0" aria-label="Flytta upp" @click="move(index, -1)">
-                  <i class="fa fa-arrow-up"></i>
-                </button>
-                <button
-                  class="icon-button"
-                  :disabled="index === form.items.length - 1"
-                  aria-label="Flytta ned"
-                  @click="move(index, 1)"
+              <div class="flex items-start gap-2 mb-2">
+                <span class="w-10 shrink-0 pt-1 text-sm text-slate-500 tabular-nums"
+                  >§ {{ standardItems.length + index + 1 }}</span
                 >
-                  <i class="fa fa-arrow-down"></i>
-                </button>
-                <button class="icon-button" aria-label="Ta bort punkt" @click="removeItem(index)">
-                  <i class="fa fa-trash-o"></i>
-                </button>
+                <textarea
+                  v-model="item.title"
+                  rows="1"
+                  class="item-title"
+                  placeholder="Rubrik"
+                  :aria-label="`Rubrik för punkt ${standardItems.length + index + 1}`"
+                  @keydown.enter.prevent
+                />
+                <MinutesMenu
+                  v-if="!locked"
+                  :label="`Alternativ för punkt ${standardItems.length + index + 1}`"
+                  :actions="[
+                    { label: 'Flytta upp', disabled: index === 0, run: () => move(index, -1) },
+                    { label: 'Flytta ned', disabled: index === form.items.length - 1, run: () => move(index, 1) },
+                    { label: 'Ta bort punkt', danger: true, run: () => removeItem(index) },
+                  ]"
+                />
               </div>
               <RichTextEditor
+                document-mode
+                min-height="44px"
                 :editable="!locked"
                 v-model="item.body"
                 :jwt="jwt"
@@ -226,18 +271,20 @@
               />
             </div>
 
-            <div class="flex justify-end border-t border-gray-200 py-3">
+            <div v-if="!locked" class="flex justify-end border-t border-gray-200 py-3">
               <Button type="secondary" @click="addItem"><i class="fa fa-plus mr-2"></i>Lägg till punkt</Button>
             </div>
 
-            <div v-if="!annual" id="agenda-other" class="scroll-mt-20 border-t border-gray-200 py-4">
+            <div v-if="!annual" id="agenda-other" class="scroll-mt-20 border-t border-slate-100 py-6">
               <div class="flex items-center gap-2 mb-2">
-                <span class="w-6 shrink-0 font-semibold text-gkk"
-                  >{{ standardItems.length + form.items.length + 1 }}.</span
+                <span class="w-10 shrink-0 text-slate-500 tabular-nums"
+                  >§ {{ standardItems.length + form.items.length + 1 }}</span
                 >
-                <span class="font-semibold">Övrigt</span>
+                <span class="text-lg font-semibold">Övrigt</span>
               </div>
               <RichTextEditor
+                document-mode
+                min-height="44px"
                 :editable="!locked"
                 v-model="form.other_business"
                 :jwt="jwt"
@@ -247,10 +294,10 @@
 
             <div v-if="!annual" id="agenda-next-meeting" class="scroll-mt-20 border-t border-gray-200 pt-4">
               <div class="flex items-center gap-2 mb-2">
-                <span class="w-6 shrink-0 font-semibold text-gkk"
-                  >{{ standardItems.length + form.items.length + 2 }}.</span
+                <span class="w-10 shrink-0 text-slate-500 tabular-nums"
+                  >§ {{ standardItems.length + form.items.length + 2 }}</span
                 >
-                <span class="font-semibold">Nästa möte</span>
+                <span class="text-lg font-semibold">Nästa möte</span>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <label>
@@ -269,13 +316,6 @@
             </div>
           </section>
         </fieldset>
-
-        <div class="flex justify-end gap-2 mb-12">
-          <Button v-if="id" type="secondary" @click="saveAndPrint"
-            ><i class="fa fa-print mr-2"></i>Skriv ut / PDF</Button
-          >
-          <Button v-if="!locked" @click="save"><i class="fa fa-floppy-o mr-2"></i>Spara</Button>
-        </div>
       </div>
     </div>
   </div>
@@ -283,10 +323,10 @@
 
 <script>
 import axios from 'axios'
-import Breadcrumbs from '../ui/Breadcrumbs.vue'
+import { ArrowLeft, Check, Maximize, Minimize, PanelLeftOpen } from 'lucide-vue-next'
 import Button from '../ui/Button.vue'
 import RichTextEditor from '../ui/RichTextEditor.vue'
-import ToggleButton from '../ui/ToggleButton.vue'
+import MinutesMenu from './MinutesMenu.vue'
 import MinutesActions from './MinutesActions.vue'
 import MinutesAgenda from './MinutesAgenda.vue'
 import MinutesWorkflow from './MinutesWorkflow.vue'
@@ -307,7 +347,19 @@ const AUTOSAVE_DELAY = 2000
 const RETRY_DELAY = 10000
 
 export default {
-  components: { Breadcrumbs, Button, MinutesActions, MinutesAgenda, MinutesWorkflow, RichTextEditor, ToggleButton },
+  components: {
+    ArrowLeft,
+    Check,
+    Maximize,
+    Minimize,
+    PanelLeftOpen,
+    Button,
+    MinutesActions,
+    MinutesAgenda,
+    MinutesWorkflow,
+    RichTextEditor,
+    MinutesMenu,
+  },
   props: ['minutes', 'workflow', 'folders', 'nextNumbers', 'members', 'copiedFrom', 'jwt'],
   setup() {
     // Shown from the start where it fits beside the form (Tailwind's xl).
@@ -317,6 +369,8 @@ export default {
     const minutes = this.minutes
     return {
       id: minutes.id || null,
+      focusMode: false,
+
       version: minutes.version || 1,
       form: {
         kind: minutes.kind || 'board',
@@ -359,6 +413,19 @@ export default {
         return `Årsmöte ${this.form.year}`
       }
       return this.id ? `${this.form.meeting_type} ${this.form.number}` : 'Nytt protokoll'
+    },
+    meetingSummary() {
+      const { date, start_time, end_time, location } = this.form
+      const day = date && new Date(date + 'T12:00').toLocaleDateString('sv-SE', { dateStyle: 'long' })
+      return [day, [start_time, end_time].filter(Boolean).join('–'), location].filter(Boolean).join(' · ')
+    },
+    documentActions() {
+      return [
+        !this.locked && { label: 'Spara', run: this.save },
+        this.id &&
+          !this.annual && { label: 'Kopiera', run: () => window.location.assign(`/admin/minutes/new?copy=${this.id}`) },
+        this.id && { label: 'Skriv ut / PDF', run: this.saveAndPrint },
+      ].filter(Boolean)
     },
     documentName() {
       return this.annual
@@ -512,7 +579,9 @@ export default {
       }
     },
     addItem() {
-      this.form.items.push(withUid({}))
+      const item = withUid({})
+      this.form.items.push(item)
+      this.$nextTick(() => document.querySelector(`#agenda-item-${item.uid} textarea`)?.focus())
     },
     removeItem(index) {
       const item = this.form.items[index]
@@ -671,10 +740,24 @@ export default {
 @reference '../../../css/main.css';
 
 .card {
-  @apply bg-white rounded-lg shadow-sm ring-1 ring-gray-900/5 p-4 sm:p-6 mb-6;
+  @apply border-b border-slate-100 py-4;
 }
-.card-title {
-  @apply text-lg font-semibold text-gkk mb-3;
+summary {
+  @apply flex items-center gap-3 cursor-pointer text-sm font-semibold text-slate-700 hover:text-gkk;
+}
+summary::before {
+  content: '';
+  @apply size-2 rotate-45 border-t border-r border-slate-400 transition-transform;
+}
+details[open] summary {
+  @apply mb-4;
+}
+details[open] summary::before {
+  @apply rotate-135;
+}
+.item-title {
+  field-sizing: content;
+  @apply min-w-0 flex-1 resize-none border-0 bg-transparent p-0 py-1 text-lg font-semibold leading-7 text-slate-900 focus:ring-0 focus:shadow-[0_1px_0_var(--color-gkk)];
 }
 .label {
   @apply block text-xs font-medium text-gray-600 mb-1;
@@ -682,7 +765,17 @@ export default {
 .field {
   @apply block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-xs hover:border-gray-400 focus:border-gkk focus:ring-1 focus:ring-gkk focus:outline-hidden;
 }
-.icon-button {
-  @apply w-8 h-8 rounded-md text-gray-500 hover:bg-gray-100 hover:text-gkk cursor-pointer disabled:opacity-30 disabled:cursor-default;
+</style>
+<style>
+#app:has(.minutes-focus) > div:first-child {
+  display: none;
+}
+#app:has(.minutes-focus),
+#app:has(.minutes-focus) > main,
+#app main > div:has(.minutes-focus) {
+  margin: 0;
+}
+.minutes-focus {
+  padding-top: 1.5rem;
 }
 </style>
