@@ -15,14 +15,27 @@ use Illuminate\Support\Facades\URL;
  * @property ?Carbon $next_meeting_at
  * @property array<int, array{name: string, present: bool}> $attendees
  * @property array<int, array{title: string, body: ?string}> $items
+ * @property ?array<int, array{text: string, responsible: ?string, due: ?string, done: bool, from: ?string}> $actions
+ * @property ?array<int, ?string> $approvals
+ * @property string $kind
+ * @property int $version
  */
 class MeetingMinutes extends Model
 {
     use SoftDeletes;
 
+    public const BOARD = 'board';
+
+    public const ANNUAL = 'annual';
+
     protected $table = 'meeting_minutes';
 
     protected $guarded = [];
+
+    protected $attributes = [
+        'kind' => self::BOARD,
+        'version' => 1,
+    ];
 
     protected $casts = [
         'date' => 'date:Y-m-d',
@@ -32,6 +45,8 @@ class MeetingMinutes extends Model
         'published_at' => 'datetime',
         'attendees' => 'array',
         'items' => 'array',
+        'actions' => 'array',
+        'approvals' => 'array',
     ];
 
     /** @return BelongsTo<User, $this> */
@@ -66,10 +81,56 @@ class MeetingMinutes extends Model
         return $this->approved_at !== null;
     }
 
-    /** The link for the adjuster, valid for two weeks. A new one is minted on every page load. */
-    public function reviewUrl(): string
+    public function isAnnual(): bool
     {
-        return URL::temporarySignedRoute('minutes.review', now()->addDays(14), ['minutes' => $this->id]);
+        return $this->kind === self::ANNUAL;
+    }
+
+    /**
+     * Who adjusts the minutes, by their place: one for a board meeting, two for an annual meeting.
+     *
+     * @return array<int, string>
+     */
+    public function adjusters(): array
+    {
+        return collect([1 => $this->adjuster, 2 => $this->isAnnual() ? $this->second_adjuster : null])
+            ->filter(fn ($name) => filled($name))
+            ->all();
+    }
+
+    /** How many adjusters the minutes need before they can be sent for review. */
+    public function neededAdjusters(): int
+    {
+        return $this->isAnnual() ? 2 : 1;
+    }
+
+    /** Notes an adjuster's approval. The minutes are approved, and locked, when every adjuster has approved them. */
+    public function approve(int $adjuster): void
+    {
+        $approvals = \array_replace($this->approvals ?? [], [$adjuster => now()->format('Y-m-d')]);
+        $complete = collect($this->adjusters())->keys()->every(fn ($place) => filled($approvals[$place] ?? null));
+
+        $this->update([
+            'approvals' => $approvals,
+            'review_comment' => null,
+            'approved_at' => $complete ? now() : null,
+            'approved_by_name' => $complete ? collect($this->adjusters())->implode(' och ') : null,
+        ]);
+    }
+
+    /** The link for an adjuster, valid for two weeks. A new one is minted on every page load. */
+    public function reviewUrl(int $adjuster = 1): string
+    {
+        return $this->signedReviewUrl('minutes.review', $adjuster, now()->addDays(14));
+    }
+
+    /** Links for the first adjuster look like they did before there could be two, so links already sent keep working. */
+    public function signedReviewUrl(string $route, int $adjuster, Carbon $expires): string
+    {
+        return URL::temporarySignedRoute($route, $expires, [
+            'minutes' => $this->id,
+            ...($adjuster === 1 ? [] : ['adjuster' => $adjuster]),
+        ]);
     }
 
     public function publishedUrl(): string
@@ -86,7 +147,13 @@ class MeetingMinutes extends Model
     {
         return [
             'status' => $this->status(),
-            'review_url' => \in_array($this->status(), ['review', 'changes_requested']) ? $this->reviewUrl() : null,
+            'reviews' => \in_array($this->status(), ['review', 'changes_requested'])
+                ? collect($this->adjusters())->map(fn ($name, $place) => [
+                    'name' => $name,
+                    'url' => $this->reviewUrl($place),
+                    'approved_at' => $this->approvals[$place] ?? null,
+                ])->values()->all()
+                : [],
             'review_comment' => $this->review_comment,
             'approved_at' => $this->approved_at?->format('Y-m-d'),
             'approved_by_name' => $this->approved_by_name,
@@ -98,7 +165,7 @@ class MeetingMinutes extends Model
 
     public static function nextNumberFor(int $year): int
     {
-        return (int) static::where('year', $year)->max('number') + 1;
+        return (int) static::where('kind', self::BOARD)->where('year', $year)->max('number') + 1;
     }
 
     /**
@@ -108,7 +175,7 @@ class MeetingMinutes extends Model
      */
     public static function nextNumbers(?self $except = null): array
     {
-        return static::query()
+        return static::where('kind', self::BOARD)
             ->when($except, fn ($query) => $query->whereKeyNot($except->getKey()))
             ->selectRaw('year, max(number) as number')
             ->groupBy('year')
@@ -121,12 +188,14 @@ class MeetingMinutes extends Model
      * A new, unsaved set of minutes that picks up where the latest meeting left off: its "next meeting" becomes
      * this meeting's date, time and place, and the same people are expected.
      *
+     * Actions that are not done yet follow along from the latest meeting.
+     *
      * With $copyOf, the content (type of meeting, people, roles and items) is copied from those minutes instead,
      * while the date, number and place still follow on from the latest meeting.
      */
     public static function draftFromLatest(?self $copyOf = null): self
     {
-        $latest = static::orderByDesc('date')->orderByDesc('id')->first();
+        $latest = static::where('kind', self::BOARD)->orderByDesc('date')->orderByDesc('id')->first();
         $source = $copyOf ?? $latest;
 
         $date = $latest->next_meeting_at ?? now();
@@ -149,12 +218,21 @@ class MeetingMinutes extends Model
                 ->values()
                 ->all(),
             'items' => $copyOf ? $copyOf->items : [['title' => '', 'body' => '']],
+            'actions' => collect($latest->actions ?? [])
+                ->reject(fn ($action) => $action['done'])
+                ->map(fn ($action) => [...$action, 'from' => $action['from'] ?? "{$latest->meeting_type} {$latest->number}, {$latest->year}"])
+                ->values()
+                ->all(),
             'other_business' => $copyOf->other_business ?? '',
         ]);
     }
 
     public function title(): string
     {
+        if ($this->isAnnual()) {
+            return "Årsmöte {$this->year}";
+        }
+
         return "{$this->meeting_type} {$this->number}, verksamhetsåret {$this->year}";
     }
 
@@ -179,13 +257,23 @@ class MeetingMinutes extends Model
 
     /**
      * Every item of the minutes, numbered: the standard opening items, the meeting's own items, "Övrigt" and
-     * "Nästa möte". Bodies are HTML.
+     * "Nästa möte". An annual meeting has its own standard items first, and nothing after its items. Bodies are HTML.
      *
      * @return array<int, array{number: int, title: string, body: string}>
      */
     public function numberedItems(): array
     {
-        $e = fn (?string $text) => e($text ?: '…');
+        $e = fn (string|int|null $text) => e($text ?: '…');
+        $own = collect($this->items)->map(fn ($item) => ['title' => $item['title'], 'body' => $item['body'] ?? ''])->all();
+
+        if ($this->isAnnual()) {
+            return $this->numbered([
+                ['title' => 'Fastställande av röstlängd', 'body' => "<p>Röstlängden fastställdes till {$e($this->voter_count)} röstberättigade.</p>"],
+                ['title' => 'Val av ordförande och sekreterare för mötet', 'body' => "<p>{$e($this->chair)} valdes till mötesordförande och {$e($this->secretary)} till sekreterare.</p>"],
+                ['title' => 'Val av protokolljusterare och rösträknare', 'body' => "<p>{$e($this->adjuster)} och {$e($this->second_adjuster)} valdes till protokolljusterare. Rösträknare: {$e($this->vote_counters)}.</p>"],
+                ...$own,
+            ]);
+        }
 
         $items = [
             ['title' => 'Mötets öppnande', 'body' => "<p>Mötesordförande {$e($this->chair)} öppnar mötet.</p>"],
@@ -195,11 +283,20 @@ class MeetingMinutes extends Model
             ],
             ['title' => 'Godkännande av föregående mötesprotokoll', 'body' => '<p>Föregående mötesprotokoll godkändes.</p>'],
             ['title' => 'Fastställande av dagordning', 'body' => '<p>Dagordningen fastställdes.</p>'],
-            ...collect($this->items)->map(fn ($item) => ['title' => $item['title'], 'body' => $item['body'] ?? ''])->all(),
+            ...$own,
             ['title' => 'Övrigt', 'body' => \trim(\strip_tags($this->other_business ?? '', '<img>')) === '' ? '<p>Inga övriga frågor.</p>' : $this->other_business],
             ['title' => 'Nästa möte', 'body' => '<p>'.e($this->nextMeetingText()).'</p>'],
         ];
 
+        return $this->numbered($items);
+    }
+
+    /**
+     * @param  array<int, array{title: string, body: string}>  $items
+     * @return array<int, array{number: int, title: string, body: string}>
+     */
+    private function numbered(array $items): array
+    {
         return collect($items)->values()->map(fn ($item, $index) => ['number' => $index + 1, ...$item])->all();
     }
 

@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * The club's annual meeting (årsmöte) for a year, with the preparations the board has checked off and the formal
@@ -45,7 +46,39 @@ class AnnualMeeting extends Model
         ['title' => 'Eventuella övriga frågor som anmälts under punkt 5. Beslut i fråga av större ekonomisk eller annan avgörande betydelse för föreningen eller medlemmarna får inte fattas om den inte varit med i kallelsen till mötet.'],
     ];
 
+    private const LANDING_CACHE_KEY = 'annual-meeting.landing';
+
     protected $guarded = [];
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => Cache::forget(self::LANDING_CACHE_KEY));
+        static::deleted(fn () => Cache::forget(self::LANDING_CACHE_KEY));
+    }
+
+    /**
+     * The meeting to show on the landing page: the next one, from when its notice is published until the day it is held.
+     * Cached, as the landing page otherwise needs no database and would keep it from scaling to zero.
+     *
+     * @return ?array{year: int, date: string, when: string, location: string}
+     */
+    public static function forLandingPage(): ?array
+    {
+        $meetings = Cache::remember(self::LANDING_CACHE_KEY, now()->addDay(), fn () => static::query()
+            ->whereNotNull('notice_published_at')
+            ->whereDate('date', '>=', today())
+            ->orderBy('date')
+            ->get()
+            ->map(fn (self $meeting) => [
+                'year' => $meeting->year,
+                'date' => $meeting->date->format('Y-m-d'),
+                'when' => $meeting->when(),
+                'location' => $meeting->location,
+            ])
+            ->all());
+
+        return collect($meetings)->first(fn ($meeting) => $meeting['date'] >= today()->format('Y-m-d'));
+    }
 
     protected function casts(): array
     {
@@ -63,10 +96,30 @@ class AnnualMeeting extends Model
         return $this->hasMany(AnnualMeetingTask::class);
     }
 
+    /** @return HasMany<AnnualMeetingDocument, $this> */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(AnnualMeetingDocument::class)->orderBy('id');
+    }
+
     /** @return BelongsTo<Document, $this> */
     public function noticeDocument(): BelongsTo
     {
         return $this->belongsTo(Document::class, 'notice_document_id');
+    }
+
+    /** The date and time, e.g. "lördag 13 februari 2027 kl. 10.00". */
+    public function when(): string
+    {
+        $day = $this->date->locale('sv')->isoFormat('dddd D MMMM YYYY');
+
+        return $this->time ? $day.' kl. '.\str_replace(':', '.', $this->time) : $day;
+    }
+
+    /** The page that gathers the meeting's notice and documents. */
+    public function pageUrl(): string
+    {
+        return "/arsmote/{$this->year}";
     }
 
     public function noticeUrl(): string
@@ -105,7 +158,7 @@ class AnnualMeeting extends Model
      */
     public function present(): array
     {
-        $this->load(['tasks.completedBy', 'noticeDocument']);
+        $this->load(['tasks.completedBy', 'noticeDocument', 'documents.document']);
 
         return [
             'year' => $this->year,
@@ -115,6 +168,14 @@ class AnnualMeeting extends Model
                 'completed_by' => $task->completedBy ? "{$task->completedBy->first_name} {$task->completedBy->last_name}" : null,
                 'completed_at' => $task->created_at->toIso8601String(),
             ])->values()->all(),
+            'documents' => $this->documents->map(fn (AnnualMeetingDocument $document) => [
+                'id' => $document->id,
+                'task_key' => $document->task_key,
+                'name' => $document->document?->name,
+                'url' => $document->document?->url,
+            ])->values()->all(),
+            'page_url' => url($this->pageUrl()),
+            'minutes_id' => MeetingMinutes::where('kind', MeetingMinutes::ANNUAL)->where('year', $this->year)->value('id'),
             'notice' => [
                 'time' => $this->time,
                 'location' => $this->location,

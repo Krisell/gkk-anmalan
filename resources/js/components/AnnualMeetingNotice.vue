@@ -120,6 +120,7 @@ import { computed, reactive, ref } from 'vue'
 import { FileText, Megaphone } from 'lucide-vue-next'
 import { useToast } from 'vue-toast-notification'
 import Button from './ui/Button.vue'
+import { annualMeetingFolder } from '../modules/AnnualMeeting.js'
 
 const props = defineProps({
   year: { type: Number, required: true },
@@ -148,7 +149,7 @@ const form = reactive({
     'De publiceras på föreningens hemsida under Dokument och på Discord, och anslås i klubblokalen.',
   matters: (props.notice?.matters ?? []).join('\n'),
 })
-const folderId = ref((props.folders.find((folder) => /årsmöte/i.test(folder.name)) ?? props.folders[0])?.id ?? null)
+const folderId = ref(annualMeetingFolder(props.folders)?.id ?? null)
 const documentName = ref(`Kallelse till årsmöte ${props.year}`)
 
 const published = computed(() => !!props.notice?.published_at)

@@ -6,10 +6,13 @@
         @case('review')
         @case('changes_requested')
             <h2>Justering av protokoll</h2>
-            <p>Hej {{ $minutes->adjuster }}! Läs igenom protokollet nedan och justera det om det stämmer.</p>
+            <p>Hej {{ $adjusterName }}! Läs igenom protokollet nedan och justera det om det stämmer.</p>
             @if ($minutes->status() === 'changes_requested')
                 <p class="warn">Du har bett om ändringar: ”{{ $minutes->review_comment }}”. Protokollet kan ha uppdaterats sedan dess.</p>
             @endif
+            @if ($hasApproved)
+                <p class="ok">✓ Du har justerat protokollet. Det blir klart när även den andra justeraren har gjort det.</p>
+            @else
             <div class="actions">
                 <form method="post" action="{{ $approveUrl }}">
                     @csrf
@@ -24,6 +27,7 @@
                     </form>
                 </details>
             </div>
+            @endif
             @break
         @case('approved')
         @case('published')

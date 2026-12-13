@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\DatabaseMaintenanceException;
+use App\Models\AnnualMeeting;
 use App\Models\BoardMember;
 use App\Models\CompetitionAdminTask;
 use App\Models\Event;
@@ -13,7 +14,14 @@ class HomeController extends Controller
 {
     public function index()
     {
-        return view('landing', ['site' => 'landing']);
+        try {
+            $annualMeeting = AnnualMeeting::forLandingPage();
+        } catch (DatabaseMaintenanceException) {
+            // The rest of the page needs no database, so it stays up during maintenance, without the annual meeting.
+            $annualMeeting = null;
+        }
+
+        return view('landing', ['site' => 'landing', 'annualMeeting' => $annualMeeting]);
     }
 
     public function dm2026()

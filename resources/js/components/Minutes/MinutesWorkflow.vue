@@ -5,9 +5,9 @@
         <template v-if="workflow.status === 'draft'">
           <h2 class="font-semibold"><i class="fa fa-pencil mr-2"></i>Utkast</h2>
           <p class="text-sm mt-1">
-            När protokollet är klart skickar du det till protokolljusteraren
+            När protokollet är klart skickar du det till {{ annual ? 'protokolljusterarna' : 'protokolljusteraren' }}
             <strong v-if="adjuster">{{ adjuster }}</strong
-            ><span v-else>(välj en under Deltagare)</span>.
+            ><span v-else>({{ annual ? 'välj två' : 'välj en' }} under Deltagare)</span>.
           </p>
         </template>
 
@@ -15,7 +15,9 @@
           <h2 class="font-semibold"><i class="fa fa-clock-o mr-2"></i>Väntar på justering av {{ adjuster }}</h2>
           <p class="text-sm mt-1">
             Skicka länken till {{ adjuster }}, t.ex. på Discord. Du kan fortsätta ändra – justeraren ser alltid den
-            senast sparade versionen.
+            senast sparade versionen.{{
+              annual ? ' Varje justerare har en egen länk. Om du ändrar något behöver båda justera igen.' : ''
+            }}
           </p>
         </template>
 
@@ -60,14 +62,23 @@
       </div>
     </div>
 
-    <div v-if="workflow.review_url" class="flex gap-2 mt-3">
-      <input
-        :value="workflow.review_url"
-        readonly
-        class="field flex-1 font-mono text-xs"
-        @focus="$event.target.select()"
-      />
-      <Button type="secondary" @click="copy"><i class="fa fa-clipboard mr-2"></i>Kopiera länk</Button>
+    <div v-for="review in workflow.reviews" :key="review.url" class="mt-3">
+      <p v-if="review.approved_at" class="text-sm font-medium text-green-800">
+        <i class="fa fa-check mr-2"></i>{{ review.name }} justerade {{ review.approved_at }}
+      </p>
+      <template v-else>
+        <p v-if="workflow.reviews.length > 1" class="mb-1 text-xs font-medium">Länk till {{ review.name }}</p>
+        <div class="flex gap-2">
+          <input
+            :value="review.url"
+            readonly
+            :aria-label="`Länk till ${review.name}`"
+            class="field flex-1 font-mono text-xs"
+            @focus="$event.target.select()"
+          />
+          <Button type="secondary" @click="copy(review.url)"><i class="fa fa-clipboard mr-2"></i>Kopiera länk</Button>
+        </div>
+      </template>
     </div>
 
     <form
@@ -99,7 +110,7 @@ import Button from '../ui/Button.vue'
 export default {
   components: { Button },
   // `save` saves the editor first, so what is sent for review is what is on screen. It resolves to false on failure.
-  props: ['minutesId', 'initialWorkflow', 'folders', 'adjuster', 'defaultDocumentName', 'save'],
+  props: ['minutesId', 'initialWorkflow', 'folders', 'adjuster', 'defaultDocumentName', 'save', 'annual'],
   emits: ['change'],
   data() {
     const folders = this.folders || []
@@ -175,8 +186,8 @@ export default {
         this.run(() => axios.delete(`/admin/minutes/${this.minutesId}/publish`), 'Protokollet är avpublicerat.')
       }
     },
-    async copy() {
-      await navigator.clipboard.writeText(this.workflow.review_url)
+    async copy(url) {
+      await navigator.clipboard.writeText(url)
       this.$toast.success('Länken är kopierad.')
     },
   },

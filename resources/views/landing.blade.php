@@ -48,6 +48,31 @@
   </div>
 
   <div class="space-y-6">
+    @if ($annualMeeting)
+      <article class="relative overflow-hidden rounded-3xl bg-white p-6 shadow-xl shadow-gkk/10 ring-1 ring-gkk/15 sm:p-10">
+        <div class="absolute -right-12 -top-12 h-48 w-48 rounded-full bg-gkk/5"></div>
+        <div class="relative flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+          <div>
+            <div class="mb-4 inline-flex items-center gap-2 rounded-full bg-gkk/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-gkk">
+              <i class="fa fa-calendar"></i> {{ $annualMeeting['when'] }}
+            </div>
+            <h3 class="text-2xl font-bold text-gray-900 sm:text-3xl">Årsmöte {{ $annualMeeting['year'] }}</h3>
+            <p class="mt-3 text-base leading-relaxed text-gray-600 sm:text-lg">
+              Alla medlemmar är välkomna! Plats: {{ $annualMeeting['location'] }}.
+            </p>
+          </div>
+          <div class="flex shrink-0 flex-wrap gap-3">
+            <a href="/arsmote/{{ $annualMeeting['year'] }}/kallelse" class="inline-flex items-center gap-2 rounded-full bg-gkk px-5 py-2.5 font-semibold text-white transition hover:bg-gkk-light">
+              Läs kallelsen <i class="fa fa-arrow-right"></i>
+            </a>
+            <a href="/arsmote/{{ $annualMeeting['year'] }}" class="inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-semibold text-gkk ring-1 ring-gkk/25 transition hover:bg-gkk/5">
+              Alla handlingar
+            </a>
+          </div>
+        </div>
+      </article>
+    @endif
+
     <article class="group relative grid overflow-hidden rounded-3xl bg-gkk shadow-xl shadow-gkk/20 md:grid-cols-5">
       <div class="relative h-56 overflow-hidden md:col-span-2 md:h-auto">
         <img src="{{ $img }}tavling-min.jpg" alt="" class="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105">
@@ -70,102 +95,6 @@
       </div>
     </article>
 
-    {{-- Årsmöte 2026 - kommenterat efter avslutat årsmöte, återanvänd nästa år
-    <div class="relative overflow-hidden rounded-xl bg-gradient-to-br from-gray-700 to-gray-800 p-6 sm:p-8 shadow-lg">
-        <div class="absolute top-0 right-0 -mt-4 -mr-4 h-24 w-24 rounded-full bg-white/5"></div>
-        <div class="absolute bottom-0 left-0 -mb-8 -ml-8 h-32 w-32 rounded-full bg-white/5"></div>
-        <div class="relative">
-          <div class="inline-block bg-white/20 text-white text-xs font-semibold uppercase tracking-wider px-3 py-1 rounded-full mb-4">
-            <i class="fa fa-calendar mr-1"></i> 7 februari 2026 kl 10:00
-          </div>
-          <h3 class="text-xl sm:text-2xl font-bold text-white mb-2">
-            Årsmöte 2026
-          </h3>
-          <p class="text-white/90 text-base sm:text-lg leading-relaxed mb-6">
-            Kallelse och föredragningslista för GKKs årsmöte. Alla medlemmar är välkomna!
-          </p>
-          <div class="sm:space-y-3 space-y-5">
-            <div>
-              <a href="https://firebasestorage.googleapis.com/v0/b/goteborg-kraftsportklubb.appspot.com/o/uploaded%2FDszgogxmrxsz3hOJauVM8p7gwj6Hnw.pdf?alt=media&token=523767fd-aeee-4167-92d2-f502aa1d4662" target="_blank" class="inline-flex items-center bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-lg transition-all duration-200 hover:translate-x-1">
-                <i class="fa fa-file-pdf-o mr-2"></i>
-                Kallelse och föredragningslista
-                <i class="fa fa-external-link ml-2 text-sm"></i>
-              </a>
-            </div>
-            <div>
-              <a href="https://firebasestorage.googleapis.com/v0/b/goteborg-kraftsportklubb.appspot.com/o/uploaded%2FTdyPoE0TYusCkmhZaqkw5tGyxa3eAA.pdf?alt=media&token=3ee8858a-678a-4e98-984b-2c70e9e4aa7d" target="_blank" class="inline-flex items-center bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-lg transition-all duration-200 hover:translate-x-1">
-                <i class="fa fa-file-pdf-o mr-2"></i>
-                Motion: Arvode till styrelsemedlemmar
-                <i class="fa fa-external-link ml-2 text-sm"></i>
-              </a>
-            </div>
-            <div>
-              <a href="https://firebasestorage.googleapis.com/v0/b/goteborg-kraftsportklubb.appspot.com/o/uploaded%2FYYfvl5TC5vL5NvdQNlJoVrHVnkYBDD.pdf?alt=media&token=7f664c81-54ab-4b52-a6de-825d6eb46172" target="_blank" class="inline-flex items-center bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-lg transition-all duration-200 hover:translate-x-1">
-                <i class="fa fa-file-pdf-o mr-2"></i>
-                Verksamhetsberättelse 2025
-                <i class="fa fa-external-link ml-2 text-sm"></i>
-              </a>
-            </div>
-            <div>
-              <a href="https://firebasestorage.googleapis.com/v0/b/goteborg-kraftsportklubb.appspot.com/o/uploaded%2FQSdFJd0OmEBcmCioe60ug4X2whj7AO.pdf?alt=media&token=7d841940-f7f0-4be9-a19b-bb2dfb558475" target="_blank" class="inline-flex items-center bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-lg transition-all duration-200 hover:translate-x-1">
-                <i class="fa fa-file-pdf-o mr-2"></i>
-                Verksamhetsplan 2026
-                <i class="fa fa-external-link ml-2 text-sm"></i>
-              </a>
-            </div>
-            <div>
-              <a href="https://firebasestorage.googleapis.com/v0/b/goteborg-kraftsportklubb.appspot.com/o/uploaded%2FSoeoOPllsyCQVpfGS9m8aQkSr9jiCq.pdf?alt=media&token=97ca8ceb-5d70-41ef-9eff-b4d9c25d1308" target="_blank" class="inline-flex items-center bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-lg transition-all duration-200 hover:translate-x-1">
-                <i class="fa fa-file-pdf-o mr-2"></i>
-                Revisionsberättelse 2025
-                <i class="fa fa-external-link ml-2 text-sm"></i>
-              </a>
-            </div>
-            <div>
-              <a href="https://firebasestorage.googleapis.com/v0/b/goteborg-kraftsportklubb.appspot.com/o/uploaded%2FpB9uYlSoXO7hip1x0BeC2saMChsyTm.pdf?alt=media&token=4e4cbe69-d45f-459c-bd16-617e600c8392" target="_blank" class="inline-flex items-center bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-lg transition-all duration-200 hover:translate-x-1">
-                <i class="fa fa-file-pdf-o mr-2"></i>
-                Valberedningens förslag 2026
-                <i class="fa fa-external-link ml-2 text-sm"></i>
-              </a>
-            </div>
-            <div>
-              <a href="https://firebasestorage.googleapis.com/v0/b/goteborg-kraftsportklubb.appspot.com/o/uploaded%2FpjYLYN7NyUgTlxW4Ypd9VgnblvtXUa.pdf?alt=media&token=27da4b32-b0d0-4a8b-bc8d-d2190220e3ec" target="_blank" class="inline-flex items-center bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-lg transition-all duration-200 hover:translate-x-1">
-                <i class="fa fa-file-pdf-o mr-2"></i>
-                Budgetbeskrivning 2026
-                <i class="fa fa-external-link ml-2 text-sm"></i>
-              </a>
-            </div>
-            <div>
-              <a href="https://firebasestorage.googleapis.com/v0/b/goteborg-kraftsportklubb.appspot.com/o/uploaded%2FkDHYic7TOoCdqWHnzG4P68UOcWP1xh.pdf?alt=media&token=5690eb30-56b5-4497-bade-606bb88cccb6" target="_blank" class="inline-flex items-center bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-lg transition-all duration-200 hover:translate-x-1">
-                <i class="fa fa-file-pdf-o mr-2"></i>
-                Budget 2026
-                <i class="fa fa-external-link ml-2 text-sm"></i>
-              </a>
-            </div>
-            <div>
-              <a href="https://firebasestorage.googleapis.com/v0/b/goteborg-kraftsportklubb.appspot.com/o/uploaded%2F0ZHr5N4dJ9hMCwrqQbFmyIZ9ZLxoDY.pdf?alt=media&token=67f4c436-8e05-4050-85a8-da7d7f4783bc" target="_blank" class="inline-flex items-center bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-lg transition-all duration-200 hover:translate-x-1">
-                <i class="fa fa-file-pdf-o mr-2"></i>
-                Resultaträkning
-                <i class="fa fa-external-link ml-2 text-sm"></i>
-              </a>
-            </div>
-            <div>
-              <a href="https://firebasestorage.googleapis.com/v0/b/goteborg-kraftsportklubb.appspot.com/o/uploaded%2FKU6Ci1znpmcXkYj4Y1LmbhbVAbgE3G.pdf?alt=media&token=d7b4caef-ab40-45e6-abe2-5781f40cd3e7" target="_blank" class="inline-flex items-center bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-lg transition-all duration-200 hover:translate-x-1">
-                <i class="fa fa-file-pdf-o mr-2"></i>
-                Balansräkning
-                <i class="fa fa-external-link ml-2 text-sm"></i>
-              </a>
-            </div>
-            <div>
-              <a href="https://firebasestorage.googleapis.com/v0/b/goteborg-kraftsportklubb.appspot.com/o/uploaded%2FAr9V5mNTs8BwsXTEDjITQlyCMpGwdj.pdf?alt=media&token=ad278c2d-ceef-439e-a304-e9e4afc1141d" target="_blank" class="inline-flex items-center bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-lg transition-all duration-200 hover:translate-x-1">
-                <i class="fa fa-file-pdf-o mr-2"></i>
-                Ekonomisk berättelse
-                <i class="fa fa-external-link ml-2 text-sm"></i>
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
-    --}}
     {{-- <div>
       <a 
         target="_blank"

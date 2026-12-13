@@ -87,7 +87,62 @@ test('An admin can create and publish the notice to the annual meeting', async (
   const pdf = await visitor.pdf({ path: 'test-results/notice.pdf', preferCSSPageSize: true })
   expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(1)
 
+  await visitor.goto('/')
+  await expect(visitor.getByRole('link', { name: 'Läs kallelsen' })).toBeVisible()
+  await visitor.locator('article', { hasText: 'Läs kallelsen' }).screenshot({ path: 'test-results/landing-card.png' })
+
   await page.goto('/member-documents')
   await page.getByPlaceholder(/^Sök/).fill('Kallelse')
   await expect(page.getByRole('link', { name: /Kallelse till årsmöte 2031/ })).toBeVisible()
+})
+
+test('Documents are gathered for the annual meeting, and its minutes start from a template', async ({ page }) => {
+  await login(page, { role: 'admin' })
+  await create(page, 'DocumentFolder', { name: 'Årsmöteshandlingar', order: 98, only_administrators: false })
+  // A year of its own, as the tests share a database.
+  await page.clock.setFixedTime(new Date('2032-12-01T12:00:00'))
+  await page.goto('/admin/annual-meeting')
+  await page.getByRole('button', { name: 'Spara datum' }).click()
+  await expect(page.getByText('Datumet är sparat')).toBeVisible()
+
+  // Stands in for Firebase, which the tests can't reach.
+  await page.evaluate(() => {
+    const ref = { getDownloadURL: async () => 'https://example.com/fil.pdf' }
+    window.firebase.auth = () => ({ signInWithCustomToken: async () => {} })
+    window.firebase.storage = () => ({ ref: () => ({ child: () => ({ put: async () => ({ ref }) }) }) })
+  })
+  await page.getByRole('button', { name: 'Ladda upp till Lägg ut verksamhetsberättelsen' }).click()
+  await expect(page.getByLabel('Namn', { exact: true })).toHaveValue('Verksamhetsberättelse 2032')
+  await page.getByLabel('Fil', { exact: true }).setInputFiles({
+    name: 'berattelse.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('x'),
+  })
+  await page.getByRole('button', { name: 'Lägg till' }).click()
+  await expect(page.getByRole('link', { name: 'Verksamhetsberättelse 2032' })).toBeVisible()
+  await expect(page.getByRole('checkbox', { name: 'Lägg ut verksamhetsberättelsen' })).toBeChecked()
+  await page.waitForTimeout(400) // The dialog fades out.
+  await page.screenshot({ path: 'test-results/annual-meeting-documents.png', fullPage: true })
+
+  await page.goto('/arsmote/2033')
+  await expect(page.getByRole('link', { name: 'Verksamhetsberättelse 2032' })).toBeVisible()
+  await page.waitForTimeout(400) // The page fades in.
+  await page.screenshot({ path: 'test-results/annual-meeting-page.png' })
+
+  await page.goto('/admin/annual-meeting')
+  await page.getByRole('link', { name: 'Skapa årsmötesprotokoll' }).click()
+  await expect(page.getByRole('heading', { name: 'Årsmöte 2033' })).toBeVisible()
+  await expect(page.getByPlaceholder('Rubrik')).toHaveCount(11)
+  await page.getByLabel('Antal röstberättigade').fill('27')
+  await page.getByLabel('Protokolljusterare 1').fill('Cia C')
+  await page.getByLabel('Protokolljusterare 2').fill('Dan D')
+  await expect(page.getByText('Cia C och Dan D valdes till protokolljusterare')).toBeVisible()
+  await expect(page.getByText('Alla ändringar är sparade')).toBeVisible()
+  await page.screenshot({ path: 'test-results/annual-minutes.png', fullPage: true })
+
+  // The decisions are not filled in, so sending it takes a confirmation.
+  page.once('dialog', (dialog) => dialog.accept())
+  await page.getByRole('button', { name: 'Skicka för justering' }).click()
+  await expect(page.getByLabel('Länk till Cia C')).toBeVisible()
+  await expect(page.getByLabel('Länk till Dan D')).toBeVisible()
 })

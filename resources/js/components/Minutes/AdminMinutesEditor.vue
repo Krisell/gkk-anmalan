@@ -1,23 +1,55 @@
 <template>
   <div class="container mx-auto max-w-3xl px-4 sm:px-0" :class="{ 'xl:max-w-5xl xl:px-4': showAgenda }">
-    <Breadcrumbs class="mb-6" :title="id ? `${form.meeting_type} ${form.number}` : 'Nytt protokoll'">
+    <Breadcrumbs class="mb-6" :title="heading">
       <div class="flex gap-2 ml-auto">
-        <Button v-if="id" type="secondary" @click="location(`/admin/minutes/new?copy=${id}`)">
+        <Button v-if="id && !annual" type="secondary" @click="location(`/admin/minutes/new?copy=${id}`)">
           <i class="fa fa-files-o mr-2"></i>Kopiera
         </Button>
         <Button v-if="id" type="secondary" @click="saveAndPrint"><i class="fa fa-print mr-2"></i>Skriv ut / PDF</Button>
-        <Button v-if="!locked" :disabled="saving" @click="save"
-          ><i class="fa fa-floppy-o mr-2"></i>{{ saving ? 'Sparar …' : 'Spara' }}</Button
-        >
+        <Button v-if="!locked" @click="save"><i class="fa fa-floppy-o mr-2"></i>Spara</Button>
       </div>
     </Breadcrumbs>
 
-    <ToggleButton v-model="showAgenda" class="mb-6">
-      <span class="ml-3 text-sm font-medium text-gray-700">Visa dagordningen</span>
-    </ToggleButton>
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <ToggleButton v-model="showAgenda">
+        <span class="ml-3 text-sm font-medium text-gray-700">Visa dagordningen</span>
+      </ToggleButton>
+      <p
+        v-if="!locked"
+        role="status"
+        class="text-sm"
+        :class="saveFailed ? 'font-medium text-red-700' : 'text-gray-500'"
+      >
+        {{ saveStatus }}
+      </p>
+    </div>
+
+    <section
+      v-if="conflict"
+      role="alert"
+      class="sticky top-20 z-10 mb-6 rounded-lg bg-amber-50 p-4 text-sm text-amber-900 shadow-md ring-1 ring-amber-300"
+    >
+      <template v-if="conflict.version">
+        <p class="font-semibold">
+          {{ conflict.updated_by || 'Någon annan' }} har sparat protokollet medan du hade det öppet
+        </p>
+        <p class="mt-1">
+          Dina senaste ändringar är inte sparade, men finns kvar här på sidan. Jämför med den sparade versionen och välj
+          vilken som ska gälla.
+        </p>
+      </template>
+      <p v-else class="font-semibold">{{ conflict.message }} Dina senaste ändringar är inte sparade.</p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <a :href="`/admin/minutes/${id}/print`" target="_blank" class="px-2 py-2 font-medium underline"
+          >Visa den sparade versionen</a
+        >
+        <Button type="secondary" @click="discard">Släng mina ändringar</Button>
+        <Button v-if="conflict.version" @click="overwrite">Spara min version ändå</Button>
+      </div>
+    </section>
 
     <div class="xl:flex xl:items-start xl:gap-6">
-      <MinutesAgenda v-if="showAgenda" :items="agenda" />
+      <MinutesAgenda v-if="showAgenda" :items="agenda" :disabled="locked" @move="moveTo" />
 
       <div class="min-w-0 flex-1">
         <MinutesWorkflow
@@ -25,9 +57,10 @@
           :minutes-id="id"
           :initial-workflow="workflowState"
           :folders="folders"
-          :adjuster="form.adjuster"
-          :default-document-name="`${form.meeting_type} ${form.number}, ${form.year} (${form.date})`"
-          :save="save"
+          :adjuster="adjusterNames"
+          :annual="annual"
+          :default-document-name="documentName"
+          :save="saveForReview"
           @change="workflowState = $event"
         />
 
@@ -43,7 +76,7 @@
           <section class="card">
             <h2 class="card-title">Mötet</h2>
             <div class="grid grid-cols-2 sm:grid-cols-6 gap-3">
-              <label class="col-span-2 sm:col-span-4">
+              <label v-if="!annual" class="col-span-2 sm:col-span-4">
                 <span class="label">Typ av möte</span>
                 <input v-model="form.meeting_type" list="meeting-types" class="field" />
                 <datalist id="meeting-types">
@@ -52,7 +85,7 @@
                   <option value="Konstituerande styrelsemöte" />
                 </datalist>
               </label>
-              <label>
+              <label v-if="!annual">
                 <span class="label">Nummer</span>
                 <input v-model.number="form.number" type="number" min="1" class="field" />
               </label>
@@ -77,7 +110,7 @@
                 <input v-model="form.location" class="field" placeholder="t.ex. Discord (distans)" />
               </label>
             </div>
-            <p class="text-xs text-gray-500 mt-2">
+            <p v-if="!annual" class="text-xs text-gray-500 mt-2">
               {{ form.meeting_type }} {{ form.number }}, verksamhetsåret {{ form.year }}
             </p>
           </section>
@@ -125,6 +158,10 @@
             </form>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+              <label v-if="annual">
+                <span class="label">Antal röstberättigade</span>
+                <input v-model.number="form.voter_count" type="number" min="0" class="field" />
+              </label>
               <label v-for="role in roles" :key="role.key">
                 <span class="label">{{ role.label }}</span>
                 <input v-model="form[role.key]" list="attendee-names" class="field" />
@@ -133,6 +170,11 @@
                 <option v-for="name in presentNames" :key="name" :value="name" />
               </datalist>
             </div>
+          </section>
+
+          <section v-if="!annual" class="card">
+            <h2 class="card-title">Åtgärdslista</h2>
+            <MinutesActions v-model:actions="form.actions" :names="presentNames" @add="addAction" />
           </section>
 
           <section class="card">
@@ -188,7 +230,7 @@
               <Button type="secondary" @click="addItem"><i class="fa fa-plus mr-2"></i>Lägg till punkt</Button>
             </div>
 
-            <div id="agenda-other" class="scroll-mt-20 border-t border-gray-200 py-4">
+            <div v-if="!annual" id="agenda-other" class="scroll-mt-20 border-t border-gray-200 py-4">
               <div class="flex items-center gap-2 mb-2">
                 <span class="w-6 shrink-0 font-semibold text-gkk"
                   >{{ standardItems.length + form.items.length + 1 }}.</span
@@ -203,7 +245,7 @@
               />
             </div>
 
-            <div id="agenda-next-meeting" class="scroll-mt-20 border-t border-gray-200 pt-4">
+            <div v-if="!annual" id="agenda-next-meeting" class="scroll-mt-20 border-t border-gray-200 pt-4">
               <div class="flex items-center gap-2 mb-2">
                 <span class="w-6 shrink-0 font-semibold text-gkk"
                   >{{ standardItems.length + form.items.length + 2 }}.</span
@@ -232,9 +274,7 @@
           <Button v-if="id" type="secondary" @click="saveAndPrint"
             ><i class="fa fa-print mr-2"></i>Skriv ut / PDF</Button
           >
-          <Button v-if="!locked" :disabled="saving" @click="save"
-            ><i class="fa fa-floppy-o mr-2"></i>{{ saving ? 'Sparar …' : 'Spara' }}</Button
-          >
+          <Button v-if="!locked" @click="save"><i class="fa fa-floppy-o mr-2"></i>Spara</Button>
         </div>
       </div>
     </div>
@@ -247,15 +287,27 @@ import Breadcrumbs from '../ui/Breadcrumbs.vue'
 import Button from '../ui/Button.vue'
 import RichTextEditor from '../ui/RichTextEditor.vue'
 import ToggleButton from '../ui/ToggleButton.vue'
+import MinutesActions from './MinutesActions.vue'
 import MinutesAgenda from './MinutesAgenda.vue'
 import MinutesWorkflow from './MinutesWorkflow.vue'
 import { remembered } from '../../modules/remembered.js'
 
 let uid = 0
 const withUid = (item) => ({ uid: ++uid, title: item.title || '', body: item.body || '' })
+const actionWithUid = (action) => ({
+  uid: ++uid,
+  text: action.text || '',
+  responsible: action.responsible || '',
+  due: action.due || '',
+  done: !!action.done,
+  from: action.from || null,
+})
+
+const AUTOSAVE_DELAY = 2000
+const RETRY_DELAY = 10000
 
 export default {
-  components: { Breadcrumbs, Button, MinutesAgenda, MinutesWorkflow, RichTextEditor, ToggleButton },
+  components: { Breadcrumbs, Button, MinutesActions, MinutesAgenda, MinutesWorkflow, RichTextEditor, ToggleButton },
   props: ['minutes', 'workflow', 'folders', 'nextNumbers', 'members', 'copiedFrom', 'jwt'],
   setup() {
     // Shown from the start where it fits beside the form (Tailwind's xl).
@@ -265,7 +317,9 @@ export default {
     const minutes = this.minutes
     return {
       id: minutes.id || null,
+      version: minutes.version || 1,
       form: {
+        kind: minutes.kind || 'board',
         meeting_type: minutes.meeting_type || 'Styrelsemöte',
         year: minutes.year,
         number: minutes.number,
@@ -276,6 +330,10 @@ export default {
         chair: minutes.chair || '',
         secretary: minutes.secretary || '',
         adjuster: minutes.adjuster || '',
+        second_adjuster: minutes.second_adjuster || '',
+        vote_counters: minutes.vote_counters || '',
+        voter_count: minutes.voter_count ?? '',
+        actions: (minutes.actions || []).map(actionWithUid),
         attendees: (minutes.attendees || []).map((attendee) => ({ ...attendee })),
         items: (minutes.items || []).map(withUid),
         other_business: minutes.other_business || '',
@@ -287,14 +345,62 @@ export default {
       newAttendee: '',
       saving: false,
       savedSnapshot: null,
-      roles: [
-        { key: 'chair', label: 'Mötesordförande' },
-        { key: 'secretary', label: 'Sekreterare' },
-        { key: 'adjuster', label: 'Protokolljusterare' },
-      ],
+      // Set when the minutes were saved by someone else, or locked, since they were opened here.
+      conflict: null,
+      saveFailed: false,
     }
   },
   computed: {
+    annual() {
+      return this.form.kind === 'annual'
+    },
+    heading() {
+      if (this.annual) {
+        return `Årsmöte ${this.form.year}`
+      }
+      return this.id ? `${this.form.meeting_type} ${this.form.number}` : 'Nytt protokoll'
+    },
+    documentName() {
+      return this.annual
+        ? `Protokoll årsmöte ${this.form.year}`
+        : `${this.form.meeting_type} ${this.form.number}, ${this.form.year} (${this.form.date})`
+    },
+    roles() {
+      return [
+        { key: 'chair', label: 'Mötesordförande' },
+        { key: 'secretary', label: 'Sekreterare' },
+        { key: 'adjuster', label: this.annual ? 'Protokolljusterare 1' : 'Protokolljusterare' },
+        ...(this.annual
+          ? [
+              { key: 'second_adjuster', label: 'Protokolljusterare 2' },
+              { key: 'vote_counters', label: 'Rösträknare' },
+            ]
+          : []),
+      ]
+    },
+    // Empty until every adjuster that is needed has been chosen.
+    adjusterNames() {
+      const names = this.annual ? [this.form.adjuster, this.form.second_adjuster] : [this.form.adjuster]
+      return names.every((name) => name.trim()) ? names.join(' och ') : ''
+    },
+    untitled() {
+      return this.form.items.some((item) => !item.title.trim())
+    },
+    saveStatus() {
+      if (this.conflict) {
+        return 'Inte sparat'
+      }
+      if (this.saving) {
+        return 'Sparar …'
+      }
+      if (this.saveFailed) {
+        return 'Det gick inte att spara automatiskt'
+      }
+      if (this.dirty) {
+        return this.untitled ? 'Sparas när alla punkter har en rubrik' : 'Ändringar sparas strax …'
+      }
+      return this.id ? 'Alla ändringar är sparade' : 'Sparas automatiskt när du börjar skriva'
+    },
     locked() {
       return ['approved', 'published'].includes(this.workflowState.status)
     },
@@ -307,6 +413,22 @@ export default {
     },
     standardItems() {
       const name = (value) => value || '…'
+      if (this.annual) {
+        return [
+          {
+            title: 'Fastställande av röstlängd',
+            body: `Röstlängden fastställdes till ${name(this.form.voter_count)} röstberättigade.`,
+          },
+          {
+            title: 'Val av ordförande och sekreterare för mötet',
+            body: `${name(this.form.chair)} valdes till mötesordförande och ${name(this.form.secretary)} till sekreterare.`,
+          },
+          {
+            title: 'Val av protokolljusterare och rösträknare',
+            body: `${name(this.form.adjuster)} och ${name(this.form.second_adjuster)} valdes till protokolljusterare. Rösträknare: ${name(this.form.vote_counters)}.`,
+          },
+        ]
+      }
       return [
         { title: 'Mötets öppnande', body: `Mötesordförande ${name(this.form.chair)} öppnar mötet.` },
         {
@@ -321,9 +443,13 @@ export default {
     agenda() {
       return [
         ...this.standardItems.map((item, index) => ({ id: `agenda-standard-${index}`, title: item.title })),
-        ...this.form.items.map((item) => ({ id: `agenda-item-${item.uid}`, title: item.title })),
-        { id: 'agenda-other', title: 'Övrigt' },
-        { id: 'agenda-next-meeting', title: 'Nästa möte' },
+        ...this.form.items.map((item) => ({ id: `agenda-item-${item.uid}`, title: item.title, movable: true })),
+        ...(this.annual
+          ? []
+          : [
+              { id: 'agenda-other', title: 'Övrigt' },
+              { id: 'agenda-next-meeting', title: 'Nästa möte' },
+            ]),
       ]
     },
     payload() {
@@ -332,19 +458,33 @@ export default {
         start_time: this.form.start_time || null,
         end_time: this.form.end_time || null,
         next_meeting_at: this.form.next_meeting_at || null,
+        voter_count: this.form.voter_count === '' ? null : this.form.voter_count,
         items: this.form.items.map(({ title, body }) => ({ title, body })),
+        // A row that is added but not written yet is left out.
+        actions: this.form.actions
+          .filter((action) => action.text.trim())
+          .map(({ text, responsible, due, done, from }) => ({ text, responsible, due: due || null, done, from })),
       }
     },
+    snapshot() {
+      return JSON.stringify(this.payload)
+    },
     dirty() {
-      return JSON.stringify(this.payload) !== this.savedSnapshot
+      return this.snapshot !== this.savedSnapshot
+    },
+  },
+  watch: {
+    snapshot() {
+      this.scheduleAutosave()
     },
   },
   mounted() {
-    this.savedSnapshot = this.id ? JSON.stringify(this.payload) : null
+    this.savedSnapshot = this.snapshot
     window.addEventListener('beforeunload', this.warnIfDirty)
     window.addEventListener('keydown', this.shortcut)
   },
   unmounted() {
+    clearTimeout(this.autosaveTimer)
     window.removeEventListener('beforeunload', this.warnIfDirty)
     window.removeEventListener('keydown', this.shortcut)
   },
@@ -388,34 +528,118 @@ export default {
       const [item] = items.splice(index, 1)
       items.splice(index + direction, 0, item)
     },
+    moveTo(from, to) {
+      const items = this.form.items
+      items.splice(to, 0, ...items.splice(from, 1))
+    },
+    addAction() {
+      this.form.actions.push(actionWithUid({}))
+    },
+    // Saves a while after the last change. New minutes are created this way too.
+    scheduleAutosave(delay = AUTOSAVE_DELAY) {
+      clearTimeout(this.autosaveTimer)
+      this.autosaveTimer = setTimeout(() => this.autosave(), delay)
+    },
+    async autosave() {
+      if (!this.dirty || this.locked || this.conflict || this.untitled) {
+        return
+      }
+      try {
+        await this.persist()
+      } catch (error) {
+        this.saveFailed = !this.conflict
+        // Only worth trying again by itself when the server couldn't be reached or failed.
+        if (!error.response || error.response.status >= 500) {
+          this.scheduleAutosave(RETRY_DELAY)
+        }
+      }
+    },
+    // Sends one save at a time, so that each is made to the version the one before it resulted in.
+    async persist() {
+      while (this.inFlight) {
+        await this.inFlight.catch(() => {})
+      }
+      if (this.conflict) {
+        throw new Error('The minutes have been changed by someone else.')
+      }
+      this.inFlight = this.send()
+      try {
+        await this.inFlight
+      } finally {
+        this.inFlight = null
+      }
+    },
+    async send() {
+      const { payload, snapshot } = this
+      this.saving = true
+      try {
+        const { data } = this.id
+          ? await axios.put(`/admin/minutes/${this.id}`, { ...payload, version: this.version })
+          : await axios.post('/admin/minutes', payload)
+        if (!this.id) {
+          this.id = data.id
+          window.history.replaceState(null, '', `/admin/minutes/${data.id}`)
+        }
+        this.version = data.version
+        this.savedSnapshot = snapshot
+        this.saveFailed = false
+      } catch (error) {
+        if (error.response?.status === 409) {
+          this.conflict = error.response.data
+        }
+        throw error
+      } finally {
+        this.saving = false
+      }
+    },
     async save() {
       if (this.locked) {
         return true
       }
-      if (this.form.items.some((item) => !item.title.trim())) {
+      if (this.untitled) {
         this.$toast.error('Alla punkter behöver en rubrik.')
         return false
       }
 
-      this.saving = true
+      clearTimeout(this.autosaveTimer)
       try {
-        const payload = this.payload
-        if (this.id) {
-          await axios.put(`/admin/minutes/${this.id}`, payload)
-        } else {
-          const { data } = await axios.post('/admin/minutes', payload)
-          this.id = data.id
-          window.history.replaceState(null, '', `/admin/minutes/${data.id}`)
-        }
-        this.savedSnapshot = JSON.stringify(payload)
+        await this.persist()
         this.$toast.success('Protokollet är sparat.')
         return true
       } catch (error) {
         const errors = error.response?.data?.errors
-        this.$toast.error(errors ? Object.values(errors)[0][0] : 'Det gick inte att spara. Försök igen.')
+        this.$toast.error(
+          this.conflict
+            ? 'Protokollet är inte sparat. Välj först vilken version som ska gälla.'
+            : errors
+              ? Object.values(errors)[0][0]
+              : 'Det gick inte att spara. Försök igen.',
+        )
         return false
-      } finally {
-        this.saving = false
+      }
+    },
+    async saveForReview() {
+      // The template for annual meetings has "…" where the decisions go.
+      const unfilled = [...this.standardItems, ...this.form.items].some((item) => item.body.includes('…'))
+      if (
+        this.annual &&
+        unfilled &&
+        !window.confirm('Det finns fortfarande ”…” kvar i protokollet. Vill du skicka det ändå?')
+      ) {
+        return false
+      }
+      return this.save()
+    },
+    overwrite() {
+      this.version = this.conflict.version
+      this.conflict = null
+      return this.save()
+    },
+    discard() {
+      if (window.confirm('Släng dina ändringar och öppna den sparade versionen?')) {
+        // Nothing to warn about when leaving.
+        this.savedSnapshot = this.snapshot
+        window.location.reload()
       }
     },
     async saveAndPrint() {

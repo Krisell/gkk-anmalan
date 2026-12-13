@@ -176,3 +176,71 @@ test('A long agenda scrolls along to the current item', async ({ page }) => {
   await page.evaluate(() => window.scrollTo(0, 0))
   await expect(first).toBeInViewport({ ratio: 1 })
 })
+
+test('Minutes are saved by themselves, and never over what someone else has saved', async ({ page, browser }) => {
+  await login(page, { role: 'admin', first_name: 'Anna', last_name: 'Admin' })
+  await page.goto('/admin/minutes/new')
+  const place = (on) => on.getByPlaceholder('t.ex. Discord (distans)')
+  await page.getByPlaceholder('Rubrik').fill('Julfest')
+  await expect(page).toHaveURL(/\/admin\/minutes\/\d+$/)
+  await expect(page.getByText('Alla ändringar är sparade')).toBeVisible()
+
+  // Someone else opens the same minutes, and Anna saves a change.
+  const other = await (await browser.newContext()).newPage()
+  await login(other, { role: 'admin', first_name: 'Bo', last_name: 'Admin' })
+  await other.goto(page.url())
+  await place(page).fill('Annas plats')
+  await expect(page.getByText('Ändringar sparas strax')).toBeVisible()
+  await expect(page.getByText('Alla ändringar är sparade')).toBeVisible()
+
+  // The other's change is stopped but still on the page, and can be saved by choice.
+  await place(other).fill('Bos plats')
+  await expect(other.getByText('Anna Admin har sparat protokollet medan du hade det öppet')).toBeVisible()
+  await expect(place(other)).toHaveValue('Bos plats')
+  await other.screenshot({ path: 'test-results/minutes-conflict.png' })
+  await page.reload()
+  await expect(place(page)).toHaveValue('Annas plats')
+
+  await other.getByRole('button', { name: 'Spara min version ändå' }).click()
+  await expect(other.getByText('Alla ändringar är sparade')).toBeVisible()
+  await page.reload()
+  await expect(place(page)).toHaveValue('Bos plats')
+})
+
+test('Items are dragged to a new place in the agenda, and actions are listed', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await login(page, { role: 'admin' })
+  await page.goto('/admin/minutes/new')
+  for (const [index, title] of ['Första', 'Andra', 'Tredje'].entries()) {
+    if (index > 0) {
+      await page.getByRole('button', { name: 'Lägg till punkt' }).click()
+    }
+    await page.getByPlaceholder('Rubrik').nth(index).fill(title)
+  }
+  await page.getByRole('button', { name: 'Lägg till åtgärd' }).click()
+  await page.getByLabel('Åtgärd', { exact: true }).fill('Synka om medlemsavgifter')
+  await page.getByLabel('Ansvarig').fill('Kassören')
+  await page.getByLabel('Klart senast').fill('2027-01-10')
+
+  await page.evaluate(() => window.scrollTo(0, 0))
+  const agenda = page.getByRole('navigation', { name: 'Dagordning' })
+  const from = await agenda.getByRole('button', { name: 'Tredje' }).boundingBox()
+  const to = await agenda.getByRole('button', { name: 'Första' }).boundingBox()
+  await page.mouse.move(from.x + 60, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 60, from.y - 10, { steps: 5 })
+  await page.mouse.move(to.x + 60, to.y + 4, { steps: 10 })
+  await page.mouse.up()
+
+  await expect(page.getByPlaceholder('Rubrik').nth(0)).toHaveValue('Tredje')
+  await expect(page.getByPlaceholder('Rubrik').nth(1)).toHaveValue('Första')
+  await expect(page.getByPlaceholder('Rubrik').nth(2)).toHaveValue('Andra')
+  await expect(agenda.getByRole('listitem').nth(4)).toContainText('Tredje')
+
+  await page.waitForTimeout(400)
+  await page.screenshot({ path: 'test-results/minutes-actions.png', fullPage: true })
+  await page.getByRole('button', { name: 'Spara' }).first().click()
+  await expect(page.getByText('Protokollet är sparat.')).toBeVisible()
+  await page.reload()
+  await expect(page.getByLabel('Åtgärd', { exact: true })).toHaveValue('Synka om medlemsavgifter')
+})

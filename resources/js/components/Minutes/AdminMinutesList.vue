@@ -12,9 +12,7 @@
         class="flex flex-wrap items-center gap-3 px-6 py-3 border-b border-gray-200 last:border-b-0"
       >
         <a :href="`/admin/minutes/${item.id}`" class="flex-1 min-w-0">
-          <div class="text-sm font-medium text-gray-900">
-            <i class="fa fa-book mr-3"></i>{{ item.meeting_type }} {{ item.number }}, {{ item.year }}
-          </div>
+          <div class="text-sm font-medium text-gray-900"><i class="fa fa-book mr-3"></i>{{ title(item) }}</div>
           <div class="text-xs text-gray-500 mt-1">
             {{ item.date }}
             <span class="ml-2 rounded-full px-2 py-0.5 font-medium" :class="statuses[item.status].class">
@@ -25,7 +23,7 @@
         <Button type="secondary" @click="window.open(`/admin/minutes/${item.id}/print`, '_blank')">
           <i class="fa fa-print mr-2"></i>Skriv ut
         </Button>
-        <Button type="secondary" @click="location(`/admin/minutes/new?copy=${item.id}`)">
+        <Button v-if="item.kind !== 'annual'" type="secondary" @click="location(`/admin/minutes/new?copy=${item.id}`)">
           <i class="fa fa-files-o mr-2"></i>Kopiera
         </Button>
         <Button @click="location(`/admin/minutes/${item.id}`)">Redigera</Button>
@@ -40,7 +38,7 @@
       </div>
     </div>
 
-    <Modal ref="deleteModal" :title="`Radera ${selected && selected.meeting_type} ${selected && selected.number}?`">
+    <Modal ref="deleteModal" :title="`Radera ${selected && title(selected)}?`">
       <template #footer="{ close }">
         <div class="flex gap-2 items-center justify-center mt-4">
           <Button type="secondary" @click="close">Nej</Button>
@@ -75,6 +73,9 @@ export default {
     }
   },
   methods: {
+    title(item) {
+      return item.kind === 'annual' ? `Årsmöte ${item.year}` : `${item.meeting_type} ${item.number}, ${item.year}`
+    },
     confirmDelete(item) {
       this.selected = item
       this.$refs.deleteModal.show()

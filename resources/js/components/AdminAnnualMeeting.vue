@@ -133,6 +133,32 @@
       @change="meetings[$event.year] = $event"
     />
 
+    <section
+      v-if="meeting.date"
+      class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-white p-5 shadow-xs ring-1 ring-gray-900/5 sm:p-6"
+    >
+      <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-gkk/5 text-gkk">
+        <Files class="size-5" stroke-width="2" />
+      </span>
+      <div class="min-w-48 flex-1">
+        <h2 class="font-semibold text-gray-900">Handlingar</h2>
+        <p class="text-sm text-gray-500">
+          {{ meeting.documents.length === 1 ? '1 fil uppladdad' : `${meeting.documents.length} filer uppladdade` }}.
+          Ladda upp under varje uppgift nedan, så samlas allt på en sida att dela.
+          {{ meeting.notice.published_at ? '' : 'Sidan öppnas för alla när kallelsen är publicerad.' }}
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <Button type="secondary" @click="copyPageUrl">Kopiera länk</Button>
+        <a
+          :href="meeting.page_url"
+          target="_blank"
+          class="inline-flex items-center rounded-md border border-gkk bg-white px-4 py-2 text-sm leading-5 font-medium text-gkk transition hover:bg-gray-200"
+          >Visa sidan</a
+        >
+      </div>
+    </section>
+
     <ToggleButton v-model="overview" class="mt-6">
       <span class="ml-3 text-sm font-medium text-gray-700">Visa som översikt</span>
     </ToggleButton>
@@ -254,8 +280,35 @@
                   </span>
                 </span>
               </label>
+              <AnnualMeetingDocuments
+                v-if="task.upload"
+                :year="year"
+                :task="task"
+                :documents="documentsFor(task)"
+                :folders="folders"
+                :jwt="jwt"
+                @change="meetings[$event.year] = $event"
+              />
             </li>
           </ul>
+
+          <div v-if="step.meeting" class="flex flex-wrap items-center gap-3 border-t border-gray-100 px-4 py-3 sm:px-5">
+            <p class="min-w-48 flex-1 text-sm text-gray-500">
+              {{
+                meeting.minutes_id
+                  ? 'Protokollet för årsmötet är påbörjat.'
+                  : 'Ett protokoll med stadgarnas punkter, två justerare, rösträknare och valen ifyllda i förväg.'
+              }}
+            </p>
+            <a
+              v-if="meeting.date"
+              :href="meeting.minutes_id ? `/admin/minutes/${meeting.minutes_id}` : `/admin/minutes/new?annual=${year}`"
+              class="inline-flex items-center gap-2 rounded-md bg-gkk px-4 py-2 text-sm leading-5 font-medium text-white transition hover:bg-gkk-light"
+            >
+              {{ meeting.minutes_id ? 'Öppna protokollet' : 'Skapa årsmötesprotokoll' }}
+            </a>
+            <span v-else class="text-sm text-gray-500">Spara mötesdatumet först.</span>
+          </div>
         </section>
       </li>
     </ol>
@@ -266,10 +319,12 @@
 import axios from 'axios'
 import moment from 'moment'
 import { computed, reactive, ref } from 'vue'
-import { CalendarClock, Check, CircleCheck, Clock, Info, LoaderCircle, TriangleAlert } from 'lucide-vue-next'
+import { CalendarClock, Check, CircleCheck, Clock, Files, Info, LoaderCircle, TriangleAlert } from 'lucide-vue-next'
 import { useToast } from 'vue-toast-notification'
+import AnnualMeetingDocuments from './AnnualMeetingDocuments.vue'
 import AnnualMeetingNotice from './AnnualMeetingNotice.vue'
 import Breadcrumbs from './ui/Breadcrumbs.vue'
+import Button from './ui/Button.vue'
 import ToggleButton from './ui/ToggleButton.vue'
 import Dates from '../modules/Date.js'
 import { remembered } from '../modules/remembered.js'
@@ -284,8 +339,10 @@ import {
 
 const props = defineProps({
   initialMeetings: { type: Array, default: () => [] },
-  // The document folders the notice can be published in.
+  // The document folders the notice and the documents can be published in.
   folders: { type: Array, default: () => [] },
+  // For uploading files.
+  jwt: { type: String, default: '' },
 })
 
 const inputClass =
@@ -307,7 +364,7 @@ const years = computed(() => {
 
   return [...new Set([...Object.keys(meetings).map(Number), upcoming - 1, upcoming, upcoming + 1, upcoming + 2])].sort()
 })
-const meeting = computed(() => meetings[year.value] ?? { year: year.value, date: null, tasks: [] })
+const meeting = computed(() => meetings[year.value] ?? { year: year.value, date: null, tasks: [], documents: [] })
 const suggestions = computed(() => suggestedDates(year.value))
 const lastAllowed = computed(() => lastAllowedDate(year.value))
 const date = computed(() => picked[year.value] ?? meeting.value.date ?? suggestions.value.at(-1))
@@ -410,6 +467,13 @@ function pickDate(value) {
   if (value.startsWith(`${year.value}-`)) {
     picked[year.value] = value
   }
+}
+
+const documentsFor = (task) => meeting.value.documents.filter((document) => document.task_key === task.key)
+
+async function copyPageUrl() {
+  await navigator.clipboard.writeText(meeting.value.page_url)
+  useToast().success('Länken är kopierad.', { position: 'top' })
 }
 
 function showError(text) {

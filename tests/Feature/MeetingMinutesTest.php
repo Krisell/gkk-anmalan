@@ -1,5 +1,7 @@
 <?php
 
+use App\AnnualMeetingMinutesTemplate;
+use App\Models\AnnualMeeting;
 use App\Models\Document;
 use App\Models\DocumentFolder;
 use App\Models\MeetingMinutes;
@@ -190,7 +192,7 @@ test('minutes can be sent to the adjuster, who approves them through a signed li
     $this->postJson("/admin/minutes/{$minutes->id}/review")
         ->assertOk()
         ->assertJsonPath('status', 'review')
-        ->assertJson(fn ($json) => $json->where('review_url', fn ($url) => \str_contains($url, 'signature='))->etc());
+        ->assertJson(fn ($json) => $json->has('reviews', 1)->where('reviews.0.url', fn ($url) => \str_contains($url, 'signature='))->etc());
 
     Auth::logout();
 
@@ -288,4 +290,144 @@ test('minutes published to an admin only folder are hidden from members', functi
 
     loginAdmin();
     $this->get($minutes->publishedUrl())->assertOk();
+});
+
+describe('saving the same minutes from two places', function () {
+    test('a save based on an older version is stopped, and says who saved', function () {
+        $first = User::factory()->create(['role' => 'admin', 'first_name' => 'Carl', 'last_name' => 'Öberg']);
+        $minutes = savedMinutes();
+        $url = "/admin/minutes/{$minutes->id}";
+
+        login($first);
+        $this->putJson($url, minutesPayload(['location' => 'Carls plats', 'version' => 1]))->assertOk()->assertJsonPath('version', 2);
+
+        loginAdmin();
+        $this->putJson($url, minutesPayload(['location' => 'Min plats', 'version' => 1]))
+            ->assertConflict()
+            ->assertJsonPath('version', 2)
+            ->assertJsonPath('updated_by', 'Carl Öberg');
+        expect($minutes->fresh()->location)->toBe('Carls plats');
+
+        // Choosing to overwrite is to save again with the version that was reported.
+        $this->putJson($url, minutesPayload(['location' => 'Min plats', 'version' => 2]))->assertOk()->assertJsonPath('version', 3);
+        expect($minutes->fresh()->location)->toBe('Min plats');
+    });
+
+    test('a save without changes keeps the version', function () {
+        loginAdmin();
+        $id = $this->postJson('/admin/minutes', minutesPayload(['actions' => []]))->json('id');
+
+        $this->putJson("/admin/minutes/{$id}", minutesPayload(['actions' => [], 'version' => 1]))->assertOk()->assertJsonPath('version', 1);
+    });
+});
+
+describe('actions', function () {
+    $action = fn (array $attributes = []) => ['text' => 'Boka lokal', 'responsible' => 'Ida Anemyr', 'due' => '2026-10-01', 'done' => false, 'from' => null, ...$attributes];
+
+    test('open actions follow along to the next board meeting, with where they came from', function () use ($action) {
+        savedMinutes(['actions' => [$action(), $action(['text' => 'Köp magnesium', 'done' => true]), $action(['text' => 'Äldre', 'from' => 'Styrelsemöte 5, 2026'])]]);
+
+        expect(collect(MeetingMinutes::draftFromLatest()->actions)->pluck('from', 'text')->all())
+            ->toBe(['Boka lokal' => 'Styrelsemöte 7, 2026', 'Äldre' => 'Styrelsemöte 5, 2026']);
+    });
+
+    test('are saved and printed with the minutes', function () use ($action) {
+        loginAdmin();
+        $id = $this->postJson('/admin/minutes', minutesPayload(['actions' => [$action()]]))->assertCreated()->json('id');
+
+        $this->get("/admin/minutes/{$id}/print")->assertSeeInOrder(['Åtgärdslista', 'Boka lokal', 'Ida Anemyr', '2026-10-01', 'Pågår']);
+        $this->postJson('/admin/minutes', minutesPayload(['actions' => [$action(['text' => ''])]]))->assertJsonValidationErrors('actions.0.text');
+    });
+});
+
+describe('the annual meeting', function () {
+    function annualMinutes(array $overrides = []): MeetingMinutes
+    {
+        $meeting = AnnualMeeting::firstOrCreate(['year' => 2027], ['date' => '2027-02-13', 'time' => '10:00', 'location' => 'Majorna', 'matters' => ['Ny <stadga>']]);
+        $minutes = AnnualMeetingMinutesTemplate::for($meeting);
+        $minutes->fill(['chair' => 'Anna A', 'secretary' => 'Bo B', 'adjuster' => 'Cia C', 'second_adjuster' => 'Dan D', 'vote_counters' => 'Eva E', 'voter_count' => 25, ...$overrides])->save();
+
+        return $minutes;
+    }
+
+    test('has minutes with the items of the statutes', function () {
+        loginAdmin();
+        $minutes = annualMinutes();
+
+        $this->get("/admin/minutes/{$minutes->id}/print")
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Årsmöte 2027',
+                '1. Fastställande av röstlängd', '25 röstberättigade',
+                '2. Val av ordförande', 'Anna A valdes till mötesordförande och Bo B till sekreterare',
+                '3. Val av protokolljusterare och rösträknare', 'Cia C och Dan D', 'Eva E',
+                '4. Fråga om mötet har utlysts på rätt sätt',
+                '8. Fråga om ansvarsfrihet',
+                '11. Behandling av styrelsens förslag', 'Ny &lt;stadga&gt;',
+                '12. Val', 'Revisorssuppleant',
+                '13. Övriga frågor',
+                '14. Mötets avslutande',
+            ], false)
+            ->assertDontSee('Nästa möte')
+            ->assertDontSee('Frånvarande');
+    });
+
+    test('opens the minutes that exist rather than starting new ones', function () {
+        loginAdmin();
+        $this->get('/admin/minutes/new?annual=2027')->assertNotFound();
+
+        AnnualMeeting::create(['year' => 2027, 'date' => '2027-02-13']);
+        $this->get('/admin/minutes/new?annual=2027')->assertOk();
+
+        $minutes = annualMinutes();
+        $this->get('/admin/minutes/new?annual=2027')->assertRedirect("/admin/minutes/{$minutes->id}");
+        $this->get("/admin/minutes/new?copy={$minutes->id}")->assertNotFound();
+    });
+
+    test('does not affect the board meetings that follow', function () {
+        savedMinutes(['year' => 2027, 'number' => 3, 'date' => '2027-01-24', 'chair' => 'Carl Öberg', 'next_meeting_at' => null]);
+        annualMinutes();
+
+        expect(MeetingMinutes::draftFromLatest()->chair)->toBe('Carl Öberg')
+            ->and(MeetingMinutes::nextNumberFor(2027))->toBe(4)
+            ->and(MeetingMinutes::nextNumbers())->toBe([2027 => 4]);
+    });
+
+    test('needs both adjusters to approve', function () {
+        loginAdmin();
+        $minutes = annualMinutes(['second_adjuster' => null]);
+        $this->postJson("/admin/minutes/{$minutes->id}/review")->assertUnprocessable();
+        $minutes->update(['second_adjuster' => 'Cia C']);
+        $this->postJson("/admin/minutes/{$minutes->id}/review")->assertUnprocessable();
+        $minutes->update(['second_adjuster' => 'Dan D']);
+
+        $reviews = $this->postJson("/admin/minutes/{$minutes->id}/review")->assertOk()->assertJsonCount(2, 'reviews')->json('reviews');
+        Auth::logout();
+
+        $approve = fn (int $adjuster) => $this->post($minutes->signedReviewUrl('minutes.review.approve', $adjuster, now()->addHour()));
+        $this->get($reviews[1]['url'])->assertOk()->assertSee('Hej Dan D!');
+        // Which adjuster it is can't be changed in the link.
+        $this->get(\str_replace('adjuster=2', 'adjuster=1', $reviews[1]['url']))->assertForbidden();
+
+        $approve(2)->assertRedirect();
+        expect($minutes->fresh()->status())->toBe('review');
+        $this->get($reviews[1]['url'])->assertSee('Du har justerat protokollet');
+        $this->get($reviews[0]['url'])->assertSee('Hej Cia C!')->assertSee('Något behöver ändras');
+
+        $approve(1)->assertRedirect();
+        expect($minutes->fresh())->status()->toBe('approved')->approved_by_name->toBe('Cia C och Dan D');
+    });
+
+    test('an approval no longer counts when the text has changed', function () {
+        loginAdmin();
+        $minutes = annualMinutes(['review_requested_at' => now()]);
+        $minutes->approve(1);
+
+        $payload = fn (string $location) => [...minutesPayload(), ...$minutes->fresh()->only(['kind', 'items', 'adjuster', 'second_adjuster']), 'location' => $location];
+        $this->putJson("/admin/minutes/{$minutes->id}", $payload('Ny plats'))->assertOk();
+        expect($minutes->fresh()->approvals)->toBeNull();
+
+        $minutes->fresh()->approve(2);
+        expect($minutes->fresh()->status())->toBe('review');
+    });
 });

@@ -7,7 +7,8 @@ export const STATUTES_URL =
 
 // What has to happen around the annual meeting, from the club's statutes (v2.1, adopted 2022-02-19). Each step's
 // deadline is counted from the meeting's date, and `source` is the paragraph that sets it (none when the deadline is our
-// own recommendation). `short` is what the overview shows. Checked off tasks are saved by their key, so keep the keys when changing the texts.
+// own recommendation). `short` is what the overview shows, and
+// `upload` suggests a name for the document that belongs to the task. Checked off tasks are saved by their key, so keep the keys when changing the texts.
 const STEPS = [
   {
     offset: { months: -2 },
@@ -91,6 +92,7 @@ const STEPS = [
       },
       {
         key: 'nominations',
+        upload: (year) => `Valberedningens förslag ${year}`,
         short: 'Valberedningens förslag',
         title: 'Presentera valberedningens förslag',
         description: 'Även namnen på övriga som har föreslagits.',
@@ -116,6 +118,7 @@ const STEPS = [
     tasks: [
       {
         key: 'annual-report',
+        upload: (year) => `Verksamhetsberättelse ${year - 1}`,
         short: 'Verksamhetsberättelse',
         title: 'Lägg ut verksamhetsberättelsen',
         owner: 'Styrelsen',
@@ -123,6 +126,7 @@ const STEPS = [
       },
       {
         key: 'financial-statements',
+        upload: (year) => `Årsbokslut ${year - 1}`,
         short: 'Årsbokslut',
         title: 'Lägg ut årsbokslutet',
         owner: 'Kassören',
@@ -130,6 +134,7 @@ const STEPS = [
       },
       {
         key: 'publish-audit-report',
+        upload: (year) => `Revisionsberättelse ${year - 1}`,
         short: 'Revisionsberättelse',
         title: 'Lägg ut revisionsberättelsen',
         owner: 'Styrelsen',
@@ -137,6 +142,7 @@ const STEPS = [
       },
       {
         key: 'plan-and-budget',
+        upload: (year) => `Verksamhetsplan och budget ${year}`,
         short: 'Verksamhetsplan och budget',
         title: 'Lägg ut verksamhetsplan och budget',
         owner: 'Styrelsen',
@@ -144,6 +150,7 @@ const STEPS = [
       },
       {
         key: 'proposals',
+        upload: (year) => `Förslag och motioner ${year}`,
         short: 'Förslag och motioner',
         title: 'Lägg ut styrelsens förslag och motionerna med yttranden',
         description: 'Däribland förslaget till medlemsavgifter.',
@@ -223,4 +230,9 @@ export function suggestedDates(year) {
 /** The meeting to prepare for: this year's until the end of March, when its follow-up is done, then next year's. */
 export function upcomingYear(today) {
   return moment(today).month() < 3 ? moment(today).year() : moment(today).year() + 1
+}
+
+/** The document folder to suggest for the meeting's documents: the one named after it, or else the first. */
+export function annualMeetingFolder(folders) {
+  return folders.find((folder) => /årsmöte/i.test(folder.name)) ?? folders[0]
 }

@@ -22,6 +22,11 @@
     .item .body figure { margin: 6pt 0; }
     .item .body figcaption { display: none; }
     .item .body a { color: inherit; }
+    .actions-list { margin-top: 18pt; }
+    .actions-list h3 { font-size: 10.5pt; margin: 0 0 4pt; }
+    .actions-list table { width: 100%; border-collapse: collapse; }
+    .actions-list th, .actions-list td { padding: 4pt 8pt 4pt 0; border-bottom: 1px solid #ccc; text-align: left; vertical-align: top; }
+    .actions-list tr { break-inside: avoid; }
     .approval { margin-top: 24pt; padding-top: 8pt; border-top: 1px solid #ccc; font-style: italic; }
     .panel { max-width: 210mm; margin: 24px auto 0; padding: 16px 20px; background: #fff; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.15); font: 14px/1.5 Helvetica, Arial, sans-serif; }
     .panel h2 { font-size: 16px; margin: 0 0 6px; }

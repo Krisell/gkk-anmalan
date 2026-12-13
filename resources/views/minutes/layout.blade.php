@@ -26,7 +26,10 @@
 
     <div class="attendance">
         <p>Närvarande: {{ implode(', ', $minutes->presentNames()) }}</p>
-        <p>Frånvarande: {{ implode(', ', $minutes->absentNames()) }}</p>
+        {{-- Who didn't come is only of interest when everyone was expected, as at a board meeting. --}}
+        @unless ($minutes->isAnnual())
+            <p>Frånvarande: {{ implode(', ', $minutes->absentNames()) }}</p>
+        @endunless
     </div>
 
     @foreach ($minutes->numberedItems() as $item)
@@ -36,6 +39,25 @@
             <div class="body">{!! $item['body'] !!}</div>
         </section>
     @endforeach
+
+    @if ($minutes->actions)
+        <section class="actions-list">
+            <h3>Åtgärdslista</h3>
+            <table>
+                <thead><tr><th>Åtgärd</th><th>Ansvarig</th><th>Klart senast</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach ($minutes->actions as $action)
+                        <tr>
+                            <td>{{ $action['text'] }}</td>
+                            <td>{{ $action['responsible'] ?? '' }}</td>
+                            <td>{{ $action['due'] ?? '' }}</td>
+                            <td>{{ $action['done'] ? 'Klar' : 'Pågår' }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </section>
+    @endif
 
     @if ($minutes->approved_at)
         <p class="approval">Justerat {{ $minutes->approved_at->format('Y-m-d') }} av {{ $minutes->approved_by_name }}.</p>

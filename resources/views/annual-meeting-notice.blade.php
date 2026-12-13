@@ -1,6 +1,5 @@
 @php
     $day = fn ($date) => $date->locale('sv')->isoFormat('D MMMM YYYY');
-    $when = $meeting->date->locale('sv')->isoFormat('dddd D MMMM YYYY').' kl. '.str_replace(':', '.', $meeting->time);
 @endphp
 <!doctype html>
 <html lang="sv">
@@ -48,6 +47,7 @@
     @if ($isAdmin)
         <a href="/admin/annual-meeting">← Årsmöte</a>
     @endif
+    <a href="{{ $meeting->pageUrl() }}">Alla handlingar</a>
     <button onclick="window.print()">Skriv ut / spara som PDF</button>
 </div>
 @unless ($meeting->notice_published_at)
@@ -66,7 +66,7 @@
     <p>Medlemmarna i Göteborg Kraftsportklubb kallas härmed till ordinarie årsmöte.</p>
 
     <dl class="facts">
-        <dt>Tid</dt><dd>{{ $when }}</dd>
+        <dt>Tid</dt><dd>{{ $meeting->when() }}</dd>
         <dt>Plats</dt><dd>{{ $meeting->location }}</dd>
     </dl>
 
