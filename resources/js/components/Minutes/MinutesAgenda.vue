@@ -1,5 +1,6 @@
 <template>
   <nav
+    ref="list"
     aria-label="Dagordning"
     class="mb-6 rounded-lg bg-white p-4 shadow-sm ring-1 ring-gray-900/5 xl:sticky xl:top-24 xl:mb-0 xl:max-h-[calc(100dvh-7.5rem)] xl:w-60 xl:shrink-0 xl:overflow-y-auto"
   >
@@ -24,7 +25,7 @@
 </template>
 
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 
 // Each item's id is the id of its element on the page.
 const props = defineProps({
@@ -34,6 +35,7 @@ const props = defineProps({
 // Just below the fixed header, and the scroll margin that a clicked item stops at.
 const REACHED_AT = 120
 
+const list = ref(null)
 const current = ref(null)
 
 // The current item is the last one that has reached the top of the window. The last items may be too far down to
@@ -46,10 +48,25 @@ function updateCurrent() {
   current.value = (atBottom ? props.items : reached).at(-1)?.id ?? null
 }
 
+const scrollBehavior = () => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth')
+
 function scrollTo(id) {
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  document.getElementById(id)?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' })
+  document.getElementById(id)?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
 }
+
+// Keeps the current item in the middle of a list too long for the window. Only the list itself is scrolled, as
+// scrollIntoView would move the page too.
+watch(
+  current,
+  () => {
+    const item = list.value?.querySelector('[aria-current]')
+    const listBox = list.value?.getBoundingClientRect()
+    const itemBox = item?.getBoundingClientRect()
+    const top = item ? itemBox.top + itemBox.height / 2 - (listBox.top + listBox.height / 2) : -list.value?.scrollTop
+    list.value?.scrollBy({ top, behavior: scrollBehavior() })
+  },
+  { flush: 'post' },
+)
 
 onMounted(() => {
   updateCurrent()

@@ -144,3 +144,35 @@ test('The agenda is shown beside the minutes and follows along when scrolling', 
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.screenshot({ path: 'test-results/minutes-agenda-mobile.png' })
 })
+
+test('A long agenda scrolls along to the current item', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 700 })
+  await login(page, { role: 'admin' })
+  await page.goto('/admin/minutes/new')
+  for (let index = 0; index < 14; index++) {
+    if (index > 0) {
+      await page.getByRole('button', { name: 'Lägg till punkt' }).click()
+    }
+    await page
+      .getByPlaceholder('Rubrik')
+      .nth(index)
+      .fill(`En punkt med en ganska lång rubrik ${index + 1}`)
+  }
+
+  const agenda = page.getByRole('navigation', { name: 'Dagordning' })
+  const first = agenda.getByRole('button', { name: 'Mötets öppnande' })
+  const last = agenda.getByRole('button', { name: 'Nästa möte' })
+
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await expect(first).toBeInViewport({ ratio: 1 })
+  await expect(last).not.toBeInViewport()
+
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await expect(last).toHaveAttribute('aria-current', 'true')
+  await expect(last).toBeInViewport({ ratio: 1 })
+  await page.waitForTimeout(600) // Let the smooth scrolling finish.
+  await page.screenshot({ path: 'test-results/minutes-agenda-long.png' })
+
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await expect(first).toBeInViewport({ ratio: 1 })
+})
