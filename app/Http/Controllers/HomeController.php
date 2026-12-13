@@ -61,11 +61,6 @@ class HomeController extends Controller
         return view('about', ['site' => 'about', 'board' => $board]);
     }
 
-    public function provaPa()
-    {
-        return view('prova-pa', ['site' => 'prova-pa']);
-    }
-
     public function member()
     {
         return view('member', ['site' => 'member']);

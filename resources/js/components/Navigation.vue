@@ -285,6 +285,13 @@ export default {
           admin: true,
         },
         {
+          href: '/admin/prova-pa',
+          title: 'Prova på-tävling',
+          description: 'Hantera anmälningar',
+          icon: 'trophy',
+          admin: true,
+        },
+        {
           href: '/admin/board',
           title: 'Styrelsen',
           description: 'Om GKK-sidan',

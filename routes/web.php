@@ -34,6 +34,8 @@ use App\Http\Controllers\NewsController;
 use App\Http\Controllers\NewsEmailController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProvaPaController;
+use App\Http\Controllers\ProvaPaRegistrationAdminController;
 use App\Http\Controllers\RankingController;
 use App\Http\Controllers\RecordsController;
 use App\Http\Controllers\ResultsController;
@@ -67,7 +69,8 @@ Route::get('/dokument', [HomeController::class, 'documents']);
 // The annual meeting's documents and notice, open to everyone with the link once it is published.
 Route::get('/arsmote/{year}', [AnnualMeetingDocumentController::class, 'index'])->where('year', '20\d\d');
 Route::get('/arsmote/{year}/kallelse', [AnnualMeetingNoticeController::class, 'show'])->where('year', '20\d\d');
-Route::get('/prova-pa', [HomeController::class, 'provaPa']);
+Route::get('/prova-pa', [ProvaPaController::class, 'show']);
+Route::post('/prova-pa', [ProvaPaController::class, 'register'])->middleware('throttle:10,1');
 // Links and printable signs for the competition secretaries.
 Route::view('/sek', 'sek');
 
@@ -213,6 +216,13 @@ Route::prefix('admin')->middleware(['auth', AdminMiddleware::class])->group(func
             Route::get('/{item}/recipients', [NewsEmailController::class, 'recipients']);
             Route::post('/{item}/send', [NewsEmailController::class, 'send']);
         });
+    });
+
+    Route::prefix('prova-pa')->controller(ProvaPaRegistrationAdminController::class)->group(function () {
+        Route::get('/', 'index');
+        Route::post('/', 'store');
+        Route::put('/{registration}', 'update');
+        Route::delete('/{registration}', 'destroy');
     });
 
     Route::prefix('board')->controller(BoardMemberController::class)->group(function () {

@@ -82,14 +82,14 @@
         <div class="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/5"></div>
         <div class="relative">
           <div class="mb-4 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white">
-            <i class="fa fa-calendar"></i> 15 februari 2026
+            <i class="fa fa-calendar"></i> Söndag 28 februari 2027
           </div>
           <h3 class="text-2xl font-bold text-white sm:text-3xl">Prova på-tävling i styrkelyft</h3>
           <p class="mt-3 text-base leading-relaxed text-white/85 sm:text-lg">
-            Tack till alla tävlande och GKKare som ställde upp som funktionärer! Fler prova-på-tävlingar kommer, men är du sugen på Styrkelyft så föreslår vi att du kommer och provtränar hos oss.
+            Nyfiken på hur det känns att kliva upp på tävlingsflaket? Kom och testa under avslappnade former. Du behöver varken licens, specialutrustning eller tävlingsvana, och vi hjälper dig hela vägen.
           </p>
-          <a href="/medlem" class="mt-6 inline-flex items-center gap-2 rounded-full bg-white/10 px-5 py-2.5 font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/20">
-            Kom och provträna <i class="fa fa-arrow-right transition-transform group-hover:translate-x-1"></i>
+          <a href="/prova-pa" class="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 font-semibold text-gkk shadow-lg shadow-black/20 transition hover:-translate-y-0.5 hover:shadow-xl">
+            Läs mer och anmäl dig <i class="fa fa-arrow-right transition-transform group-hover:translate-x-1"></i>
           </a>
         </div>
       </div>
