@@ -30,7 +30,7 @@ const TYPES = [
 
 /**
  * What kind of document a URL points at, for its icon and a short label. Uploaded files live in Firebase Storage,
- * where the file name (and so the extension) is URL-encoded into the path; published minutes are pages on this site.
+ * where the file name (and so the extension) is URL-encoded into the path; published minutes and notices are pages on this site.
  */
 export function documentType(url) {
   let parsed
@@ -42,6 +42,10 @@ export function documentType(url) {
 
   if (parsed.origin === window.location.origin && parsed.pathname.startsWith('/member-documents/minutes/')) {
     return { label: 'Protokoll', icon: FileText, classes: 'bg-gkk/5 text-gkk' }
+  }
+
+  if (parsed.origin === window.location.origin && /^\/arsmote\/\d+\/kallelse$/.test(parsed.pathname)) {
+    return { label: 'Kallelse', icon: FileText, classes: 'bg-gkk/5 text-gkk' }
   }
 
   let path = parsed.pathname

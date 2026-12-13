@@ -7,6 +7,7 @@ use App\Http\Controllers\AdminPaymentsController;
 use App\Http\Controllers\AdminPaymentToolsController;
 use App\Http\Controllers\AdminSlideshowController;
 use App\Http\Controllers\AnnualMeetingController;
+use App\Http\Controllers\AnnualMeetingNoticeController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BoardMemberController;
 use App\Http\Controllers\CompetitionAdminTaskController;
@@ -62,6 +63,8 @@ Route::get('/gkk', [HomeController::class, 'about']);
 Route::get('/medlem', [HomeController::class, 'member']);
 Route::redirect('/member', '/medlem');
 Route::get('/dokument', [HomeController::class, 'documents']);
+// The notice to the annual meeting, open to everyone with the link once it is published.
+Route::get('/arsmote/{year}/kallelse', [AnnualMeetingNoticeController::class, 'show'])->where('year', '20\d\d');
 Route::get('/prova-pa', [HomeController::class, 'provaPa']);
 // Links and printable signs for the competition secretaries.
 Route::view('/sek', 'sek');
@@ -222,6 +225,12 @@ Route::prefix('admin')->middleware(['auth', AdminMiddleware::class])->group(func
         Route::get('/', 'index');
         Route::put('/{year}', 'update')->where('year', '20\d\d');
         Route::put('/{year}/tasks/{key}', 'updateTask')->where(['year' => '20\d\d', 'key' => '[a-z-]{1,64}']);
+    });
+
+    Route::prefix('annual-meeting/{year}/notice')->controller(AnnualMeetingNoticeController::class)->where(['year' => '20\d\d'])->group(function () {
+        Route::put('/', 'update');
+        Route::post('/publish', 'publish');
+        Route::delete('/publish', 'unpublish');
     });
 
     Route::prefix('minutes')->controller(MeetingMinutesController::class)->group(function () {

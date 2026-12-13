@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AnnualMeeting;
-use App\Models\AnnualMeetingTask;
+use App\Models\DocumentFolder;
 use Illuminate\Http\Request;
 
 class AnnualMeetingController extends Controller
@@ -11,10 +11,11 @@ class AnnualMeetingController extends Controller
     public function index()
     {
         return view('admin.annual-meeting', [
-            'meetings' => AnnualMeeting::with('tasks.completedBy')
+            'meetings' => AnnualMeeting::with(['tasks.completedBy', 'noticeDocument'])
                 ->orderBy('year')
                 ->get()
-                ->map(fn (AnnualMeeting $meeting) => $this->present($meeting)),
+                ->map(fn (AnnualMeeting $meeting) => $meeting->present()),
+            'folders' => DocumentFolder::where('only_administrators', false)->orderBy('order')->get(['id', 'name']),
         ]);
     }
 
@@ -24,7 +25,12 @@ class AnnualMeetingController extends Controller
             'date' => ['required', 'date_format:Y-m-d', "after_or_equal:{$year}-01-01", "before_or_equal:{$year}-12-31"],
         ]);
 
-        return $this->present(AnnualMeeting::updateOrCreate(['year' => $year], $data));
+        $meeting = AnnualMeeting::firstOrNew(['year' => $year]);
+        abort_if($meeting->notice_published_at !== null, 409, 'Kallelsen är publicerad. Avpublicera den för att byta datum.');
+
+        $meeting->fill($data)->save();
+
+        return $meeting->present();
     }
 
     public function updateTask(Request $request, int $year, string $key)
@@ -39,21 +45,6 @@ class AnnualMeetingController extends Controller
             $meeting->tasks()->where('key', $key)->delete();
         }
 
-        return $this->present($meeting);
-    }
-
-    private function present(AnnualMeeting $meeting): array
-    {
-        $meeting->load('tasks.completedBy');
-
-        return [
-            'year' => $meeting->year,
-            'date' => $meeting->date?->format('Y-m-d'),
-            'tasks' => $meeting->tasks->map(fn (AnnualMeetingTask $task) => [
-                'key' => $task->key,
-                'completed_by' => $task->completedBy ? "{$task->completedBy->first_name} {$task->completedBy->last_name}" : null,
-                'completed_at' => $task->created_at->toIso8601String(),
-            ])->values()->all(),
-        ];
+        return $meeting->present();
     }
 }

@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { test, login } from './helpers.ts'
+import { test, login, create } from './helpers.ts'
 
 test('An admin can plan the annual meeting', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-28T12:00:00'))
@@ -24,6 +24,19 @@ test('An admin can plan the annual meeting', async ({ page }) => {
 
   await page.screenshot({ path: 'test-results/admin-annual-meeting.png', fullPage: true })
 
+  // The overview has only short points, and is remembered.
+  await page.getByText('Visa som översikt').click()
+  const overview = page.getByRole('list', { name: 'Översikt' })
+  await expect(overview.getByText('Datum och lokal (klart)')).toBeVisible()
+  await expect(overview.getByText('Motionsstopp')).toBeVisible()
+  await expect(page.getByRole('checkbox', { name: 'Bestäm datum och boka lokal' })).toBeHidden()
+  await page.reload()
+  await expect(overview).toBeVisible()
+  await page.waitForTimeout(400) // The page fades in.
+  await page.screenshot({ path: 'test-results/admin-annual-meeting-overview.png' })
+  await page.getByText('Visa som översikt').click()
+  await expect(overview).toBeHidden()
+
   // Both the date and the task are still there after a reload, but not for another year.
   await page.reload()
   await expect(page.getByLabel('Mötesdatum')).toHaveValue('2027-02-27')
@@ -35,4 +48,45 @@ test('An admin can plan the annual meeting', async ({ page }) => {
   await page.reload()
   await expect(page.getByText('Datumet är sparat')).toBeVisible()
   await page.screenshot({ path: 'test-results/admin-annual-meeting-mobile.png', fullPage: true })
+})
+
+test('An admin can create and publish the notice to the annual meeting', async ({ page, browser }) => {
+  await login(page, { role: 'admin' })
+  // Last, as only the first folder starts open and the other tests count on theirs.
+  await create(page, 'DocumentFolder', { name: 'Årsmöteshandlingar', order: 99, only_administrators: false })
+  // A year of its own, as the tests share a database.
+  await page.clock.setFixedTime(new Date('2030-12-01T12:00:00'))
+  await page.goto('/admin/annual-meeting')
+
+  await expect(page.getByRole('button', { name: 'Skapa kallelse' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Spara datum' }).click()
+  await page.getByRole('button', { name: 'Skapa kallelse' }).click()
+  await page.getByLabel('Plats').fill('Konferensrummet på Friskis och Svettis i Majorna')
+  await page.getByLabel('Frågor av väsentlig betydelse').fill('Förslag om ändring av stadgarna, 3 kap 1 §')
+  await page.waitForTimeout(400) // The page fades in.
+  await page.screenshot({ path: 'test-results/notice-form.png', fullPage: true })
+
+  const popup = page.waitForEvent('popup')
+  await page.getByRole('button', { name: 'Spara och förhandsgranska' }).click()
+  const draft = await popup
+  await expect(draft.getByText('Utkast.')).toBeVisible()
+  await draft.close()
+
+  await page.getByRole('button', { name: 'Publicera', exact: true }).click()
+  await expect(page.getByText('under Dokument i mappen ”Årsmöteshandlingar”')).toBeVisible()
+  const url = await page.getByLabel('Direktlänk till kallelsen').inputValue()
+  await page.screenshot({ path: 'test-results/notice-published.png' })
+
+  // Anyone with the link can read it, without logging in.
+  const visitor = await (await browser.newContext()).newPage()
+  await visitor.goto(new URL(url).pathname)
+  await expect(visitor.getByRole('heading', { name: 'Kallelse till årsmöte 2031' })).toBeVisible()
+  await expect(visitor.getByText('lördag 22 februari 2031 kl. 10.00')).toBeVisible()
+  await expect(visitor.getByText('Utkast.')).toBeHidden()
+  await visitor.screenshot({ path: 'test-results/notice.png', fullPage: true })
+  await visitor.pdf({ path: 'test-results/notice.pdf', preferCSSPageSize: true, printBackground: true })
+
+  await page.goto('/member-documents')
+  await page.getByPlaceholder(/^Sök/).fill('Kallelse')
+  await expect(page.getByRole('link', { name: /Kallelse till årsmöte 2031/ })).toBeVisible()
 })

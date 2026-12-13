@@ -63,7 +63,8 @@ test('the page gets the saved meetings', function () {
 
     $meetings = $this->get('/admin/annual-meeting')->assertOk()->viewData('meetings');
 
-    expect($meetings->all())->toBe([['year' => 2027, 'date' => '2027-02-27', 'tasks' => []]]);
+    expect($meetings)->toHaveCount(1)
+        ->and($meetings[0])->toMatchArray(['year' => 2027, 'date' => '2027-02-27', 'tasks' => []]);
 });
 
 test('a non admin cant see or change the annual meeting', function () {

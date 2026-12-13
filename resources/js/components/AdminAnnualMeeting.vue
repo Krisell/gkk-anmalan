@@ -123,7 +123,59 @@
       {{ overdueCount === 1 ? '1 uppgift har' : `${overdueCount} uppgifter har` }} passerat sin frist.
     </p>
 
-    <ol class="relative mt-8">
+    <AnnualMeetingNotice
+      :key="year"
+      :year="year"
+      :date="meeting.date"
+      :date-is-saved="dateIsSaved"
+      :notice="meeting.notice"
+      :folders="folders"
+      @change="meetings[$event.year] = $event"
+    />
+
+    <ToggleButton v-model="overview" class="mt-6">
+      <span class="ml-3 text-sm font-medium text-gray-700">Visa som översikt</span>
+    </ToggleButton>
+
+    <ol
+      v-if="overview"
+      aria-label="Översikt"
+      class="mt-4 divide-y divide-gray-100 overflow-hidden rounded-2xl bg-white shadow-xs ring-1 ring-gray-900/5"
+    >
+      <li
+        v-for="step in steps"
+        :key="step.tasks[0].key"
+        class="flex gap-4 px-4 py-3 sm:px-5"
+        :class="{ 'bg-gkk/5': step.meeting }"
+      >
+        <div class="w-24 shrink-0">
+          <p class="font-bold whitespace-nowrap text-gkk">{{ dayOf(step.deadline) }} {{ monthOf(step.deadline) }}</p>
+          <p class="text-xs" :class="isOverdue(step) ? 'font-semibold text-red-700' : 'text-gray-500'">
+            {{ statusText(step) }}
+          </p>
+        </div>
+        <ul class="min-w-0 flex-1 space-y-0.5 text-sm">
+          <li v-if="step.meeting" class="font-bold text-gkk">Årsmöte</li>
+          <li v-for="note in step.notes" :key="note.short" class="flex gap-2 font-medium text-gkk">
+            <Info class="mt-0.5 size-4 shrink-0" stroke-width="2.25" />{{ note.short }}
+          </li>
+          <li
+            v-for="task in step.tasks"
+            :key="task.key"
+            class="flex gap-2"
+            :class="completed[task.key] ? 'text-gray-400' : 'text-gray-900'"
+          >
+            <Check v-if="completed[task.key]" class="mt-0.5 size-4 shrink-0 text-green-600" stroke-width="2.5" />
+            <span v-else class="flex size-4 shrink-0 items-center justify-center pt-1" aria-hidden="true">
+              <span class="size-1.5 rounded-full bg-gray-300"></span>
+            </span>
+            <span>{{ task.short }}<span v-if="completed[task.key]" class="sr-only"> (klart)</span></span>
+          </li>
+        </ul>
+      </li>
+    </ol>
+
+    <ol v-else class="relative mt-4">
       <li v-for="(step, index) in steps" :key="step.tasks[0].key" class="relative flex gap-4 pb-6 sm:gap-6">
         <div
           v-if="index < steps.length - 1"
@@ -216,8 +268,11 @@ import moment from 'moment'
 import { computed, reactive, ref } from 'vue'
 import { CalendarClock, Check, CircleCheck, Clock, Info, LoaderCircle, TriangleAlert } from 'lucide-vue-next'
 import { useToast } from 'vue-toast-notification'
+import AnnualMeetingNotice from './AnnualMeetingNotice.vue'
 import Breadcrumbs from './ui/Breadcrumbs.vue'
+import ToggleButton from './ui/ToggleButton.vue'
 import Dates from '../modules/Date.js'
+import { remembered } from '../modules/remembered.js'
 import {
   STATUTES_URL as statutesUrl,
   TASK_COUNT as taskCount,
@@ -229,6 +284,8 @@ import {
 
 const props = defineProps({
   initialMeetings: { type: Array, default: () => [] },
+  // The document folders the notice can be published in.
+  folders: { type: Array, default: () => [] },
 })
 
 const inputClass =
@@ -242,6 +299,8 @@ const meetings = reactive(Object.fromEntries(props.initialMeetings.map((meeting)
 const picked = reactive({})
 const saving = reactive({})
 const savingDate = ref(false)
+// Only the deadlines with a few words for each task.
+const overview = remembered('annual-meeting-overview', false)
 
 const years = computed(() => {
   const upcoming = upcomingYear(today)
@@ -364,8 +423,10 @@ async function saveDate() {
     const { data } = await axios.put(`/admin/annual-meeting/${savedYear}`, { date: date.value })
     meetings[savedYear] = data
     delete picked[savedYear]
-  } catch {
-    showError('Det gick inte att spara datumet. Försök igen.')
+  } catch (error) {
+    // Says why when the date is locked by a published notice.
+    const locked = error.response?.status === 409
+    showError(locked ? error.response.data.message : 'Det gick inte att spara datumet. Försök igen.')
   } finally {
     savingDate.value = false
   }

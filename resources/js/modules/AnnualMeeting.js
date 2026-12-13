@@ -7,32 +7,41 @@ export const STATUTES_URL =
 
 // What has to happen around the annual meeting, from the club's statutes (v2.1, adopted 2022-02-19). Each step's
 // deadline is counted from the meeting's date, and `source` is the paragraph that sets it (none when the deadline is our
-// own recommendation). Checked off tasks are saved by their key, so keep the keys when changing the texts.
+// own recommendation). `short` is what the overview shows. Checked off tasks are saved by their key, so keep the keys when changing the texts.
 const STEPS = [
   {
     offset: { months: -2 },
     tasks: [
-      { key: 'book-venue', title: 'Bestäm datum och boka lokal', owner: 'Styrelsen' },
+      { key: 'book-venue', short: 'Datum och lokal', title: 'Bestäm datum och boka lokal', owner: 'Styrelsen' },
       {
         key: 'announce-date',
+        short: 'Förvarning till medlemmarna',
         title: 'Förvarna medlemmarna om datumet och sista dag för motioner',
         owner: 'Styrelsen',
       },
       {
         key: 'ask-incumbents',
+        short: 'Fråga dem vars mandat går ut',
         title: 'Fråga dem vars mandat går ut om de ställer upp igen',
         description: 'Informera sedan medlemmarna om avsägelser, och om att de får föreslå kandidater.',
         owner: 'Valberedningen',
         source: '4 kap 2 §',
       },
     ],
-    notes: [{ text: 'Sista dag att bli beviljad medlemskap för att få rösträtt på mötet.', source: '3 kap 4 §' }],
+    notes: [
+      {
+        short: 'Sista dag för medlemskap med rösträtt',
+        text: 'Sista dag att bli beviljad medlemskap för att få rösträtt på mötet.',
+        source: '3 kap 4 §',
+      },
+    ],
   },
   {
     offset: { months: -1 },
     tasks: [
       {
         key: 'accounts-to-auditors',
+        short: 'Räkenskaper till revisorerna',
         title: 'Lämna räkenskaperna till revisorerna',
         description: 'Årsbokslut med resultat- och balansräkning för det gångna året.',
         owner: 'Kassören',
@@ -45,29 +54,44 @@ const STEPS = [
     tasks: [
       {
         key: 'motions',
+        short: 'Yttranden över motionerna',
         title: 'Samla in motionerna och skriv yttranden över dem',
         description: 'Yttrandena ska vara skriftliga och läggs ut med de övriga handlingarna.',
         owner: 'Styrelsen',
         source: '3 kap 2 §',
       },
     ],
-    notes: [{ text: 'Sista dag för medlemmar att lämna in motioner.', source: '3 kap 2 §' }],
+    notes: [{ short: 'Motionsstopp', text: 'Sista dag för medlemmar att lämna in motioner.', source: '3 kap 2 §' }],
   },
   {
     offset: { weeks: -3 },
     tasks: [
       {
         key: 'notice',
+        short: 'Kallelse och föredragningslista',
         title: 'Skicka kallelse och förslag till föredragningslista',
         description:
           'Ska ange var handlingarna finns, och ta upp stadgeändringar och andra väsentliga frågor. Vänta gärna tills motionstiden har gått ut.',
         owner: 'Styrelsen',
         source: '3 kap 1 §',
       },
-      { key: 'notice-forum', title: 'Publicera kallelsen på Discord', owner: 'Styrelsen', source: '3 kap 1 §' },
-      { key: 'notice-venue', title: 'Anslå kallelsen i klubblokalen', owner: 'Styrelsen', source: '3 kap 1 §' },
+      {
+        key: 'notice-forum',
+        short: 'Kallelse på Discord',
+        title: 'Publicera kallelsen på Discord',
+        owner: 'Styrelsen',
+        source: '3 kap 1 §',
+      },
+      {
+        key: 'notice-venue',
+        short: 'Kallelse i klubblokalen',
+        title: 'Anslå kallelsen i klubblokalen',
+        owner: 'Styrelsen',
+        source: '3 kap 1 §',
+      },
       {
         key: 'nominations',
+        short: 'Valberedningens förslag',
         title: 'Presentera valberedningens förslag',
         description: 'Även namnen på övriga som har föreslagits.',
         owner: 'Valberedningen',
@@ -80,6 +104,7 @@ const STEPS = [
     tasks: [
       {
         key: 'audit-report',
+        short: 'Revisionsberättelse till styrelsen',
         title: 'Lämna revisionsberättelsen till styrelsen',
         owner: 'Revisorerna',
         source: '5 kap 1 §',
@@ -89,17 +114,37 @@ const STEPS = [
   {
     offset: { weeks: -1 },
     tasks: [
-      { key: 'annual-report', title: 'Lägg ut verksamhetsberättelsen', owner: 'Styrelsen', source: '3 kap 1 §' },
-      { key: 'financial-statements', title: 'Lägg ut årsbokslutet', owner: 'Kassören', source: '3 kap 1 §' },
+      {
+        key: 'annual-report',
+        short: 'Verksamhetsberättelse',
+        title: 'Lägg ut verksamhetsberättelsen',
+        owner: 'Styrelsen',
+        source: '3 kap 1 §',
+      },
+      {
+        key: 'financial-statements',
+        short: 'Årsbokslut',
+        title: 'Lägg ut årsbokslutet',
+        owner: 'Kassören',
+        source: '3 kap 1 §',
+      },
       {
         key: 'publish-audit-report',
+        short: 'Revisionsberättelse',
         title: 'Lägg ut revisionsberättelsen',
         owner: 'Styrelsen',
         source: '3 kap 1 §',
       },
-      { key: 'plan-and-budget', title: 'Lägg ut verksamhetsplan och budget', owner: 'Styrelsen', source: '3 kap 1 §' },
+      {
+        key: 'plan-and-budget',
+        short: 'Verksamhetsplan och budget',
+        title: 'Lägg ut verksamhetsplan och budget',
+        owner: 'Styrelsen',
+        source: '3 kap 1 §',
+      },
       {
         key: 'proposals',
+        short: 'Förslag och motioner',
         title: 'Lägg ut styrelsens förslag och motionerna med yttranden',
         description: 'Däribland förslaget till medlemsavgifter.',
         owner: 'Styrelsen',
@@ -113,6 +158,7 @@ const STEPS = [
     tasks: [
       {
         key: 'voting-register',
+        short: 'Röstlängd',
         title: 'Ta fram röstlängden',
         description:
           'Rösträtt har den som fyller minst 12 år under året, har varit medlem i minst två månader och har betalat avgiften.',
@@ -121,6 +167,7 @@ const STEPS = [
       },
       {
         key: 'chair-and-secretary',
+        short: 'Förslag på mötesfunktionärer',
         title: 'Ha förslag på mötesordförande, sekreterare, justerare och rösträknare',
         owner: 'Styrelsen',
       },
@@ -131,12 +178,14 @@ const STEPS = [
     tasks: [
       {
         key: 'constituent-meeting',
+        short: 'Konstituerande möte',
         title: 'Håll konstituerande möte och besluta om firmateckning',
         owner: 'Nya styrelsen',
         source: '1 kap 6 §',
       },
       {
         key: 'publish-minutes',
+        short: 'Årsmötesprotokoll',
         title: 'Justera och publicera årsmötesprotokollet',
         owner: 'Nya styrelsen',
       },
