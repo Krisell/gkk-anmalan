@@ -108,8 +108,8 @@
 
     <h2>Rösträtt</h2>
     <p>
-        Rösträtt har den medlem som fyller minst 12 år under {{ $meeting->year }}, har beviljats medlemskap senast den
-        {{ $day($meeting->membershipDeadline()) }} och vars medlemsavgift finns på klubbens konto senast vid årsmötet.
+        Rösträtt har den medlem som har beviljats medlemskap senast den {{ $day($meeting->membershipDeadline()) }} och vars
+        medlemsavgift finns på klubbens konto senast vid årsmötet.
         Övriga medlemmar har yttrande- och förslagsrätt. Den som har förhinder får företrädas av ett ombud. Ett ombud får
         bara företräda en medlem.
     </p>
