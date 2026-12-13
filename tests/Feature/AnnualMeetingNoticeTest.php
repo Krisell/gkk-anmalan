@@ -11,7 +11,7 @@ function meetingWithNotice(array $attributes = []): AnnualMeeting
         'date' => '2027-02-27',
         'time' => '10:00',
         'location' => 'Konferensrummet',
-        'documents_location' => 'på hemsidan under Dokument',
+        'documents_location' => 'De publiceras på hemsidan.',
         ...$attributes,
     ]);
 }
@@ -53,7 +53,7 @@ test('the notice has what the statutes require', function () {
         ->assertSee('Konferensrummet')
         ->assertSee('Ändring av <b>stadgarna</b>')
         ->assertSee('Fråga om ansvarsfrihet för styrelsen')
-        ->assertSeeInOrder(['senast den 20 februari 2027', 'på hemsidan under Dokument'])
+        ->assertSeeInOrder(['tillgängliga senast den 20 februari 2027.', 'De publiceras på hemsidan.'])
         ->assertSee('styrelsen senast den 30 januari 2027')
         ->assertSee('27 december 2026')
         ->assertSee('Utkast.');

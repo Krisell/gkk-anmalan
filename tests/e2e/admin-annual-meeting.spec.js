@@ -84,7 +84,8 @@ test('An admin can create and publish the notice to the annual meeting', async (
   await expect(visitor.getByText('lördag 22 februari 2031 kl. 10.00')).toBeVisible()
   await expect(visitor.getByText('Utkast.')).toBeHidden()
   await visitor.screenshot({ path: 'test-results/notice.png', fullPage: true })
-  await visitor.pdf({ path: 'test-results/notice.pdf', preferCSSPageSize: true, printBackground: true })
+  const pdf = await visitor.pdf({ path: 'test-results/notice.pdf', preferCSSPageSize: true })
+  expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(1)
 
   await page.goto('/member-documents')
   await page.getByPlaceholder(/^Sök/).fill('Kallelse')

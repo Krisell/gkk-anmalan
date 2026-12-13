@@ -27,7 +27,20 @@
         .signature { margin-top: 22pt !important; break-inside: avoid; }
         .draft { max-width: 210mm; margin: 24px auto 0; padding: 12px 20px; background: #fffbeb; color: #92400e; border-radius: 8px; border: 1px solid #fde68a; }
         @media (max-width: 600px) { .page { margin: 0; padding: 24px 18px; } }
-        @media print { .draft { display: none; } }
+        /* Tighter than on screen, so that it fits on a single page. */
+        @page { margin: 12mm 18mm; }
+        @media print {
+            .draft { display: none; }
+            body { font-size: 10pt; line-height: 1.35; }
+            .letterhead { padding-bottom: 7pt; margin-bottom: 10pt; }
+            .letterhead img { width: 44pt; height: 44pt; }
+            .facts { margin: 8pt 0; }
+            .page h2 { font-size: 11pt; margin: 9pt 0 2pt; }
+            .page > p { margin-bottom: 3pt; }
+            .page li { margin-bottom: 1pt; }
+            .page ol ol { margin-top: 1.5pt; }
+            .signature { margin-top: 11pt !important; }
+        }
     </style>
 </head>
 <body>
@@ -86,8 +99,8 @@
     <h2>Handlingar</h2>
     <p>
         Verksamhetsberättelse, årsbokslut, revisorernas berättelse, verksamhetsplan med budget samt styrelsens förslag och
-        inkomna motioner med styrelsens yttrande finns senast den {{ $day($meeting->documentsDeadline()) }} tillgängliga
-        {{ rtrim($meeting->documents_location, '.') }}.
+        inkomna motioner med styrelsens yttrande finns tillgängliga senast den {{ $day($meeting->documentsDeadline()) }}.
+        {{ \Illuminate\Support\Str::ucfirst(rtrim($meeting->documents_location, '. ')) }}.
     </p>
 
     <h2>Motioner</h2>
@@ -98,7 +111,7 @@
         Rösträtt har den medlem som fyller minst 12 år under {{ $meeting->year }}, har beviljats medlemskap senast den
         {{ $day($meeting->membershipDeadline()) }} och vars medlemsavgift finns på klubbens konto senast vid årsmötet.
         Övriga medlemmar har yttrande- och förslagsrätt. Den som har förhinder får företrädas av ett ombud. Ett ombud får
-        bara företräda en medlem, men vårdnadshavare får företräda sina omyndiga barn.
+        bara företräda en medlem.
     </p>
 
     <p class="signature">

@@ -55,7 +55,7 @@
         </label>
       </div>
       <label class="block">
-        <span :class="labelClass">Var handlingarna finns</span>
+        <span :class="labelClass">Var handlingarna finns (hel mening)</span>
         <input v-model="form.documents_location" required maxlength="255" :class="inputClass" />
       </label>
       <label class="block">
@@ -144,7 +144,8 @@ const form = reactive({
   time: props.notice?.time ?? '10:00',
   location: props.notice?.location ?? '',
   documents_location:
-    props.notice?.documents_location ?? 'på föreningens hemsida under Dokument, på Discord och i klubblokalen',
+    props.notice?.documents_location ??
+    'De publiceras på föreningens hemsida under Dokument och på Discord, och anslås i klubblokalen.',
   matters: (props.notice?.matters ?? []).join('\n'),
 })
 const folderId = ref((props.folders.find((folder) => /årsmöte/i.test(folder.name)) ?? props.folders[0])?.id ?? null)
