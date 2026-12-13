@@ -8,8 +8,8 @@
     </Breadcrumbs>
 
     <p class="mb-6 text-sm text-gray-600">
-      Anmälningar från formuläret hamnar här och mejlas till info@gkk-styrkelyft.se. Ändringar du gör här mejlas inte
-      till någon.
+      Anmälningar från formuläret hamnar här och mejlas till info@gkk-styrkelyft.se, och den anmälda får en bekräftelse
+      via mejl. Ändringar du gör här mejlas inte till någon.
     </p>
 
     <form

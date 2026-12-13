@@ -1,5 +1,6 @@
 <?php
 
+use App\Mail\ProvaPaConfirmationMail;
 use App\Mail\ProvaPaRegistrationMail;
 use App\Models\ProvaPaRegistration;
 use Illuminate\Support\Facades\Mail;
@@ -49,7 +50,7 @@ it('emails the registration to the club', function () {
         ->assertDontSee('Skicka anmälan');
 
     expect(ProvaPaRegistration::sole()->deadlift)->toBeNull();
-    Mail::assertSentCount(1);
+    Mail::assertSentCount(2);
     Mail::assertSent(ProvaPaRegistrationMail::class, function (ProvaPaRegistrationMail $mail) {
         $mail->assertTo('info@gkk-styrkelyft.se');
         $mail->assertHasReplyTo('anna@example.com');
@@ -82,6 +83,51 @@ it('leaves out the other lifts for bench press only, and the fee for members', f
     });
 });
 
+it('confirms the registration with how to pay', function () {
+    Mail::fake();
+
+    $this->followingRedirects()
+        ->post('/prova-pa', provaPaRegistration())
+        ->assertSee('Vi har skickat en bekräftelse med betalningsinformation');
+
+    Mail::assertSent(ProvaPaConfirmationMail::class, function (ProvaPaConfirmationMail $mail) {
+        $mail->assertTo('anna@example.com');
+        $mail->assertHasReplyTo('info@gkk-styrkelyft.se');
+        $mail->assertSeeInHtml('123-581 34 56');
+        $mail->assertSeeInHtml('846-0891');
+        $mail->assertSeeInHtml('300 kr');
+        // The address is not verified, so nothing the visitor wrote is sent to it.
+        $mail->assertDontSeeInHtml('Anna');
+
+        return true;
+    });
+});
+
+it('does not ask members to pay', function () {
+    Mail::fake();
+
+    $this->post('/prova-pa', provaPaRegistration(['member' => '1']));
+
+    Mail::assertSent(ProvaPaConfirmationMail::class, function (ProvaPaConfirmationMail $mail) {
+        $mail->assertSeeInHtml('behöver du inte betala');
+        $mail->assertDontSeeInHtml('123-581 34 56');
+
+        return true;
+    });
+});
+
+it('limits the confirmations to one address, but still registers', function () {
+    Mail::fake();
+
+    foreach (\range(1, 6) as $i) {
+        $this->post('/prova-pa', provaPaRegistration(['name' => "Person {$i}"]));
+    }
+
+    expect(ProvaPaRegistration::count())->toBe(6);
+    Mail::assertSent(ProvaPaRegistrationMail::class, 6);
+    Mail::assertSent(ProvaPaConfirmationMail::class, 5);
+});
+
 it('explains what is missing and keeps what was filled in', function () {
     Mail::fake();
 
@@ -108,7 +154,8 @@ it('keeps the registration when the email could not be sent', function () {
 
     $this->followingRedirects()
         ->post('/prova-pa', provaPaRegistration())
-        ->assertSee('Tack för din anmälan!');
+        ->assertSee('Tack för din anmälan!')
+        ->assertDontSee('Vi har skickat en bekräftelse');
 
     expect(ProvaPaRegistration::sole()->email)->toBe('anna@example.com');
 });

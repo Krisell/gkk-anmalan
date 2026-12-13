@@ -170,6 +170,11 @@
             @endif
             Vi ses söndag 28 februari kl. 10.00!
           </p>
+          @if ($registered['confirmed'])
+            <p class="mt-3 leading-relaxed text-gray-600">
+              Vi har skickat en bekräftelse{{ $registered['member'] ? '' : ' med betalningsinformation' }} till din e-post. Titta i skräpposten om du inte hittar den.
+            </p>
+          @endif
           <a href="/prova-pa?ny=1#anmalan" class="mt-6 inline-block {{ $link }}">Anmäl en till person</a>
         </div>
       @elseif (! $registrationOpen)
