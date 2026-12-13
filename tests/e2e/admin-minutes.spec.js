@@ -96,3 +96,51 @@ test('Minutes are reviewed by the adjuster and published to Dokument', async ({ 
   await expect(published.getByText('En budget godkändes.')).toBeVisible()
   await expect(published.getByText(/Justerat .* av Philip Waagiström/)).toBeVisible()
 })
+
+test('The agenda is shown beside the minutes and follows along when scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await login(page, { role: 'admin' })
+  await page.goto('/admin/minutes/new')
+
+  const agenda = page.getByRole('navigation', { name: 'Dagordning' })
+  const titles = ['Julfest', 'Inköp', 'Årsmöte', 'Ungdomsträning']
+  for (const [index, title] of titles.entries()) {
+    if (index > 0) {
+      await page.getByRole('button', { name: 'Lägg till punkt' }).click()
+    }
+    await page.getByPlaceholder('Rubrik').nth(index).fill(title)
+  }
+  await expect(agenda.getByRole('listitem')).toHaveText([
+    /1\..*Mötets öppnande/,
+    /2\..*Sekreterare och protokolljusterare/,
+    /3\..*Godkännande av föregående mötesprotokoll/,
+    /4\..*Fastställande av dagordning/,
+    /5\..*Julfest/,
+    /6\..*Inköp/,
+    /7\..*Årsmöte/,
+    /8\..*Ungdomsträning/,
+    /9\..*Övrigt/,
+    /10\..*Nästa möte/,
+  ])
+
+  // Moving an item moves it in the agenda too.
+  await page.getByRole('button', { name: 'Flytta upp' }).nth(1).click()
+  await expect(agenda.getByRole('listitem').nth(4)).toContainText('Inköp')
+
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await agenda.getByRole('button', { name: 'Julfest' }).click()
+  await expect(agenda).toBeInViewport({ ratio: 1 })
+  await expect(page.getByPlaceholder('Rubrik').nth(1)).toBeInViewport()
+  await page.waitForTimeout(1000) // Let the smooth scrolling finish.
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(200)
+  await expect(agenda).toBeInViewport({ ratio: 1 })
+  await expect(agenda.locator('[aria-current]')).toContainText('Julfest')
+  await page.screenshot({ path: 'test-results/minutes-agenda.png' })
+
+  await page.getByText('Visa dagordningen').click()
+  await expect(agenda).toBeHidden()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByText('Visa dagordningen').click()
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.screenshot({ path: 'test-results/minutes-agenda-mobile.png' })
+})
