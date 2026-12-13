@@ -6,6 +6,7 @@ use App\Http\Controllers\AdminCreateAccountsController;
 use App\Http\Controllers\AdminPaymentsController;
 use App\Http\Controllers\AdminPaymentToolsController;
 use App\Http\Controllers\AdminSlideshowController;
+use App\Http\Controllers\AnnualMeetingController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BoardMemberController;
 use App\Http\Controllers\CompetitionAdminTaskController;
@@ -215,6 +216,12 @@ Route::prefix('admin')->middleware(['auth', AdminMiddleware::class])->group(func
         Route::post('/order', 'order');
         Route::put('/{member}', 'update');
         Route::delete('/{member}', 'destroy');
+    });
+
+    Route::prefix('annual-meeting')->controller(AnnualMeetingController::class)->group(function () {
+        Route::get('/', 'index');
+        Route::put('/{year}', 'update')->where('year', '20\d\d');
+        Route::put('/{year}/tasks/{key}', 'updateTask')->where(['year' => '20\d\d', 'key' => '[a-z-]{1,64}']);
     });
 
     Route::prefix('minutes')->controller(MeetingMinutesController::class)->group(function () {

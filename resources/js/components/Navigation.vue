@@ -278,6 +278,13 @@ export default {
           admin: true,
         },
         {
+          href: '/admin/annual-meeting',
+          title: 'Årsmöte',
+          description: 'Frister och förberedelser',
+          icon: 'calendar-check-o',
+          admin: true,
+        },
+        {
           href: '/admin/board',
           title: 'Styrelsen',
           description: 'Om GKK-sidan',
