@@ -219,8 +219,10 @@
           </fieldset>
 
           <fieldset>
-            <legend class="{{ $label }}">Ungefärliga startvikter i kilo <span class="font-normal text-gray-500">(valfritt)</span></legend>
-            <p class="mt-1 text-sm text-gray-600">Vikten du vill börja på i varje lyft. Gissa gärna, den hjälper oss om vi behöver dela in i grupper.</p>
+            <legend class="{{ $label }}">Ungefärliga startvikter i kilo <span class="ml-1 inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Frivilligt</span></legend>
+            <p class="mt-2 text-sm leading-relaxed text-gray-600">
+              Vet du inte än? Lämna tomt eller gissa. <strong class="text-gray-900">Du kan ändra dina startvikter ända tills tävlingen börjar, även under uppvärmningen.</strong> En gissning hjälper oss om vi behöver dela in i grupper.
+            </p>
             <div class="mt-3 grid gap-4 sm:grid-cols-3">
               @foreach (['squat' => 'Knäböj', 'bench' => 'Bänkpress', 'deadlift' => 'Marklyft'] as $name => $text)
                 <div class="{{ $name === 'bench' ? '' : 'group-has-[#event-bankpress:checked]/form:hidden' }}">
