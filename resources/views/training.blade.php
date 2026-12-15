@@ -11,7 +11,9 @@
     ['12W4X av Valdemar Alsin', 'Ett styrkelyftsprogram på 12 veckor med fyra pass i veckan och toppning mot ett maxtest. Fyll i ditt 1RM så räknas föreslagna vikter ut. Gör en egen kopia av kalkylarket.', null, 'https://docs.google.com/spreadsheets/d/1a5spSlVqdDJ7JLfZm6eyDkgyOhZDSHcPbnjs7ZiFbWg/edit?usp=sharing', 'sheets'],
   ];
   // Programs from outside the club: [title, description, url].
-  $externalPrograms = [];
+  $externalPrograms = [
+    ['Styrkelabbet', 'Många gratis träningsprogram för att bli starkare eller bygga muskler. Våga börja med ett nybörjarprogram även om du har tränat en del tidigare.', 'https://www.styrkelabbet.se/traningsprogram/'],
+  ];
   // General training advice: [icon, title, text].
   $advice = [
     ['fa-medkit', 'Undvik skador', 'Den bästa träningen är den du kan fortsätta med. Lyssna på kroppen, och glöm inte återhämtningen.'],
@@ -59,8 +61,8 @@
 @if ($externalPrograms)
   {{-- Externa program --}}
   <section class="mx-auto max-w-7xl px-4 pt-20 sm:px-6 lg:px-8">
-    <x-section-heading eyebrow="Tips" title="Externa program" />
-    <div class="mt-8 grid gap-4 md:grid-cols-3">
+    <x-section-heading eyebrow="Externa program" title="Fler träningsprogram" />
+    <div class="mt-8 grid gap-6 md:grid-cols-2">
       @foreach ($externalPrograms as [$title, $description, $url])
         <a href="{{ $url }}" target="_blank" rel="noopener noreferrer" class="group flex flex-col rounded-2xl bg-white p-6 shadow-md shadow-gkk/5 ring-1 ring-gray-900/5 transition duration-300 hover:-translate-y-1 hover:shadow-xl">
           <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-gkk/10 text-gkk transition-colors group-hover:bg-gkk group-hover:text-white">
