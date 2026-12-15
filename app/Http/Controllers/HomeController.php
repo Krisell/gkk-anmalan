@@ -71,6 +71,11 @@ class HomeController extends Controller
         return view('documents', ['site' => 'documents']);
     }
 
+    public function training()
+    {
+        return view('training', ['site' => 'training']);
+    }
+
     public function inside()
     {
         $news = auth()->id() ? NewsItem::orderBy('published_at_date', 'desc')->orderBy('created_at', 'desc')->get() : [];

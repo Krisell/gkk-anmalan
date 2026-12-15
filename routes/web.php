@@ -66,6 +66,8 @@ Route::get('/gkk', [HomeController::class, 'about']);
 Route::get('/medlem', [HomeController::class, 'member']);
 Route::redirect('/member', '/medlem');
 Route::get('/dokument', [HomeController::class, 'documents']);
+Route::get('/traning', [HomeController::class, 'training']);
+Route::redirect('/traningsprogram', '/traning');
 // The annual meeting's documents and notice, open to everyone with the link once it is published.
 Route::get('/arsmote/{year}', [AnnualMeetingDocumentController::class, 'index'])->where('year', '20\d\d');
 Route::get('/arsmote/{year}/kallelse', [AnnualMeetingNoticeController::class, 'show'])->where('year', '20\d\d');

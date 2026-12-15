@@ -21,6 +21,7 @@
           <li><a href="/styrkelyft" class="transition hover:text-white">Styrkelyft</a></li>
           <li><a href="/gkk" class="transition hover:text-white">Om GKK & styrelsen</a></li>
           <li><a href="/medlem" class="transition hover:text-white">Medlemskap & provträning</a></li>
+          <li><a href="/traning" class="transition hover:text-white">Träning & träningsprogram</a></li>
           <li><a href="/klubbrekord" class="transition hover:text-white">Klubbrekord</a></li>
           <li><a href="/dokument" class="transition hover:text-white">Dokument & länkar</a></li>
         </ul>

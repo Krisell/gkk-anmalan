@@ -16,10 +16,6 @@
     ['Integritetspolicy', 'Föreningens policy', 'https://goteborg-kraftsportklubb.web.app/img/gkk-integritetspolicy.pdf'],
     ['Samarbete med SportRehab', 'Läs mer om samarbetet (PDF)', $storage.'uploaded%2FpUSeLCEIjkrZnfyjNXw7DEIrrlsBTH.pdf?alt=media&token=97fb01f5-6a40-4c7d-9d2e-8605b1893163'],
   ];
-  $programs = [
-    ['Beard Press', 'Ett bänkpressprogram av Karl Malmberg (@kraftkarlos)', 'https://goteborg-kraftsportklubb.web.app/img/beardpress-logo-excel.png', $storage.'documents%2FBeard-Press%202021-02-14.xlsx?alt=media&token=30924370-12aa-4ddf-8bf1-2fd45cc70717'],
-    ['Carl Öbergs bänkpressprogram', 'Hög volym och hög intensitet. Riktar sig till dig med år av dedikerad bänkpressträning.', 'https://goteborg-kraftsportklubb.web.app/img/hemside-bild.png', $storage.'documents%2FBa%CC%88nkprogram%20CalleO%CC%88berg.xlsx?alt=media&token=731f217f-fe83-4950-88b6-402515862445'],
-  ];
   $logos = [
     ['Tvåfärg mot ljus bakgrund', false, $storage.'static%2FTva%CC%8Afa%CC%88rg-pa%CC%8A-ljus-bakgrund.png?alt=media&token=be907bc2-2491-45e6-ae62-a5a78b080d41'],
     ['Tvåfärg mot mörk bakgrund', true, $storage.'static%2FTva%CC%8Afa%CC%88rg-pa%CC%8A-mo%CC%88rk-bakgrund-300x300.png?alt=media&token=f1942878-84fa-4519-a051-08bbec625fa7'],
@@ -66,26 +62,6 @@
           <p class="text-sm text-gray-500">{{ $description }}</p>
         </div>
         <i class="fa fa-external-link text-gray-300 transition-colors group-hover:text-gkk"></i>
-      </a>
-    @endforeach
-  </div>
-</section>
-
-{{-- Träningsprogram --}}
-<section class="mx-auto max-w-7xl px-4 pt-20 sm:px-6 lg:px-8">
-  <x-section-heading eyebrow="Träning" title="Träningsprogram" />
-  <div class="mt-8 grid gap-6 md:grid-cols-2">
-    @foreach ($programs as [$title, $description, $image, $url])
-      <a href="{{ $url }}" target="_blank" class="group flex items-center gap-5 rounded-2xl bg-white p-6 shadow-md shadow-gkk/5 ring-1 ring-gray-900/5 transition duration-300 hover:-translate-y-1 hover:shadow-xl">
-        <img src="{{ $image }}" alt="{{ $title }}" class="h-20 w-20 shrink-0 rounded-xl object-cover shadow-sm">
-        <div class="min-w-0 flex-1">
-          <h3 class="font-bold text-gray-900 transition-colors group-hover:text-gkk">{{ $title }}</h3>
-          <p class="mt-1 text-sm leading-relaxed text-gray-600">{{ $description }}</p>
-          <span class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700 ring-1 ring-green-200">
-            <i class="fa fa-file-excel-o"></i> Excelfil
-          </span>
-        </div>
-        <i class="fa fa-download text-gray-300 transition-colors group-hover:text-gkk"></i>
       </a>
     @endforeach
   </div>

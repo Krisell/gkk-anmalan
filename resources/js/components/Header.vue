@@ -312,6 +312,7 @@ export default {
         { name: 'Styrkelyft', href: '/styrkelyft', site: 'powerlifting' },
         { name: 'Om GKK', href: '/gkk', site: 'about' },
         { name: 'Medlemskap', href: '/medlem', site: 'member' },
+        { name: 'Träning', href: '/traning', site: 'training' },
         { name: 'Länkar', href: '/dokument', site: 'documents' },
         { name: 'Klubbrekord', href: '/klubbrekord', site: 'records' },
       ]

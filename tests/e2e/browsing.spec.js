@@ -15,6 +15,9 @@ test('homepage has title and links to intro page', async ({ page }) => {
   await page.locator('[data-cy="navbar"] > a[href="/medlem"]').click()
   await expect(page.locator('body')).toContainText('Vill du bli medlem?')
 
+  await page.locator('[data-cy="navbar"] > a[href="/traning"]').click()
+  await expect(page.locator('body')).toContainText('Carl Öbergs bänkpressprogram')
+
   await page.locator('[data-cy="navbar"] > a[href="/dokument"]').click()
   await expect(page.locator('body')).toContainText('Samarbete med SportRehab')
 
