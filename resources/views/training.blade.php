@@ -22,6 +22,7 @@
     ['fa-line-chart', 'Progression över tid', 'Du blir starkare genom att gradvis öka belastningen. Små ökningar i vikt, reps eller set ger stora resultat på sikt.'],
     ['fa-bed', 'Återhämtning', 'Sömn, mat och vilodagar är lika viktiga som själva träningen.'],
     ['fa-book', 'Skriv träningsdagbok', 'Anteckna vad du lyfter, i en app eller på valfritt sätt. Då ser du hur du utvecklas över tid och lär dig känna igen kroppens signaler.'],
+    ['fa-users', 'Gå med i en styrkelyftsförening', 'Stark på riktigt blir du genom att träna med andra med samma mål, och dessutom får du betydligt bättre teknik på köpet. Att tävla är valfritt men rekommenderas!'],
   ];
 @endphp
 
