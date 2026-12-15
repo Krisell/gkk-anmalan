@@ -13,6 +13,7 @@
   // Programs from outside the club: [title, description, url].
   $externalPrograms = [
     ['Styrkelabbet', 'Många gratis träningsprogram för att bli starkare eller bygga muskler. Våga börja med ett nybörjarprogram även om du har tränat en del tidigare.', 'https://www.styrkelabbet.se/traningsprogram/'],
+    ['Lift Vault', 'Ett mycket stort bibliotek med gratis träningsprogram i kalkylark, bland annat för styrkelyft. På engelska.', 'https://liftvault.com/programs/'],
   ];
   // General training advice: [icon, title, text].
   $advice = [

@@ -7,7 +7,8 @@ test('the training page lists the training programs', function () {
         ->assertSee('Beard Press')
         ->assertSee('Carl Öbergs bänkpressprogram')
         ->assertSee('12W4X av Valdemar Alsin')
-        ->assertSee('https://www.styrkelabbet.se/traningsprogram/');
+        ->assertSee('https://www.styrkelabbet.se/traningsprogram/')
+        ->assertSee('https://liftvault.com/programs/');
 });
 
 test('the old training programs address redirects to the training page', function () {
