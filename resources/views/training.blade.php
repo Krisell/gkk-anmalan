@@ -18,7 +18,7 @@
   $advice = [
     ['fa-medkit', 'Undvik skador', 'Den bästa träningen är den du kan fortsätta med. Lyssna på kroppen, och glöm inte återhämtningen.'],
     ['fa-calendar-check-o', 'Var konsekvent', 'Regelbunden träning vecka efter vecka ger resultat över tid. Hitta ett upplägg som passar ditt liv och håll fast vid det.'],
-    ['fa-crosshairs', 'Fokusera på tekniken', 'Bra teknik gör lyften säkrare och starkare. Be gärna en klubbkamrat att titta, och filma gärna dina set för att kunna studera tekniken.'],
+    ['fa-crosshairs', 'Fokusera på tekniken', 'Bra teknik gör lyften säkrare och starkare. Be gärna en klubbkamrat att titta, och filma dina set för att kunna studera tekniken.'],
     ['fa-line-chart', 'Progression över tid', 'Du blir starkare genom att gradvis öka belastningen. Små ökningar i vikt, reps eller set ger stora resultat på sikt.'],
     ['fa-bed', 'Återhämtning', 'Sömn, mat och vilodagar är lika viktiga som själva träningen.'],
     ['fa-book', 'Skriv träningsdagbok', 'Anteckna vad du lyfter, i en app eller på valfritt sätt. Då ser du hur du utvecklas över tid och lär dig känna igen kroppens signaler.'],
