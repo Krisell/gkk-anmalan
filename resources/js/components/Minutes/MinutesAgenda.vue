@@ -24,11 +24,7 @@
         <button
           type="button"
           class="flex w-full cursor-pointer gap-2 rounded-md px-2 py-1.5 text-left transition hover:bg-gkk/5 hover:text-gkk"
-          :class="
-            item.id === current
-              ? 'bg-gkk/7 font-semibold text-gkk shadow-[inset_3px_0_var(--color-gkk)]'
-              : 'text-slate-600'
-          "
+          :class="item.id === current ? 'bg-gkk/7 font-semibold text-gkk' : 'text-slate-600'"
           :aria-current="item.id === current ? 'true' : undefined"
           @click="scrollTo(item.id)"
         >
