@@ -27,6 +27,23 @@ test('profile shows last helper date when user has recent helper activity', func
     $response->assertViewHas('lastHelperDate', $event->fresh()->date);
 });
 
+test('profile shows the last helper date when the user has also helped at an event without a date', function () {
+    $user = User::factory()->create();
+
+    foreach (['2026-05-01', null, '2026-06-01'] as $date) {
+        EventRegistration::factory()->create([
+            'user_id' => $user->id,
+            'event_id' => Event::factory()->create(['date' => $date])->id,
+            'presence_confirmed' => true,
+        ]);
+    }
+
+    $this->actingAs($user)
+        ->get('/profile')
+        ->assertSuccessful()
+        ->assertViewHas('lastHelperDate', '2026-06-01');
+});
+
 test('profile shows no last helper date when user has no confirmed presence', function () {
     $user = User::factory()->create([
         'created_at' => now()->subMonths(3),
