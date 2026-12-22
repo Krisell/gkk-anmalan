@@ -36,6 +36,6 @@ class AuthController extends Controller
             return redirect(request('to', '/insidan'));
         }
 
-        return redirect("/register?email={$email}");
+        return redirect()->route('register', ['email' => $email]);
     }
 }
