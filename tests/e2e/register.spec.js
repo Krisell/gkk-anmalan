@@ -48,6 +48,19 @@ test('Missing data triggers validation errors and user error messages', async ({
   await expect(page.getByText('Välkommen till GKK!')).toBeVisible()
 })
 
+test('An address from Google sign-in without an account is explained and filled in', async ({ page }) => {
+  // The braces would become 2 if Vue compiled the address as template code
+  const email = 'kurt+{{1+1}}@example.com'
+  await page.goto(`/register?email=${encodeURIComponent(email)}`)
+
+  await expect(page.getByText(`Det finns inget konto med adressen ${email} än.`)).toBeVisible()
+  await expect(page.getByLabel('Epost')).toHaveValue(email)
+
+  await page.locator('form').getByRole('link', { name: 'logga in' }).click()
+  await expect(page.getByRole('heading', { name: 'Välkommen tillbaka' })).toBeVisible()
+  await expect(page.getByLabel('Epost')).toHaveValue('')
+})
+
 test('A new user can accept agreements', async ({ page }) => {
   const user = await login(page)
   await update(

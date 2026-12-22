@@ -53,7 +53,10 @@ class RegisterController extends Controller
             return view('auth.register', ['data' => $data]);
         }
 
-        return view('auth.register');
+        // Google sign-in sends addresses without an account here. Anything in the link that isn't an address is ignored.
+        return view('auth.register', [
+            'emailWithoutAccount' => \filter_var(request('email'), FILTER_VALIDATE_EMAIL),
+        ]);
     }
 
     /**
@@ -70,6 +73,11 @@ class RegisterController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
         ], [
+            'first_name.*' => 'Skriv ett förnamn, högst 255 tecken.',
+            'last_name.*' => 'Skriv ett efternamn, högst 255 tecken.',
+            'birth_year.*' => 'Skriv ditt födelseår med 4 siffror.',
+            'email.unique' => 'Epostadressen används redan av ett konto. Logga in, eller återställ lösenordet om du har glömt det.',
+            'email.*' => 'Skriv en giltig epostadress.',
             'password.confirmed' => 'Lösenorden är inte lika.',
             'password.*' => 'Lösenordet måste vara minst 6 tecken.',
         ]);

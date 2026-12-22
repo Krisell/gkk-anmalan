@@ -15,16 +15,21 @@
           @endforeach
         </ul>
       </div>
+    @elseif ($emailWithoutAccount ?? false)
+      <div class="flex gap-3 rounded-xl bg-gkk/5 p-4 text-sm text-gray-600 ring-1 ring-gkk/10">
+        <i class="fa fa-info-circle mt-0.5 text-gkk"></i>
+        <span class="min-w-0 break-words">Det finns inget konto med adressen {{ $emailWithoutAccount }} än. Skapa ett här, eller <a href="/login" data-auth-tab="login" class="font-semibold text-gkk hover:underline">logga in</a> med den adress du registrerade dig med.</span>
+      </div>
     @endif
 
     <div class="grid gap-5 sm:grid-cols-2">
       <div>
         <label for="first_name" class="{{ $label }}">Förnamn</label>
-        <input id="first_name" value="{{ $data->firstName ?? old('first_name') }}" name="first_name" type="text" autocomplete="given-name" required class="{{ $input }}">
+        <input id="first_name" value="{{ old('first_name', $data->firstName ?? '') }}" name="first_name" type="text" autocomplete="given-name" required class="{{ $input }}">
       </div>
       <div>
         <label for="last_name" class="{{ $label }}">Efternamn</label>
-        <input id="last_name" value="{{ $data->lastName ?? old('last_name') }}" name="last_name" type="text" autocomplete="family-name" required class="{{ $input }}">
+        <input id="last_name" value="{{ old('last_name', $data->lastName ?? '') }}" name="last_name" type="text" autocomplete="family-name" required class="{{ $input }}">
       </div>
     </div>
 
@@ -35,7 +40,7 @@
 
     <div>
       <label for="register_email" class="{{ $label }}">Epost</label>
-      <input id="register_email" value="{{ $data->email ?? ($mode === 'register' ? old('email') : '') }}" name="email" type="email" autocomplete="email" required class="{{ $input }}">
+      <input id="register_email" value="{{ $mode === 'register' ? old('email', $data->email ?? $emailWithoutAccount ?? '') : '' }}" name="email" type="email" autocomplete="email" required class="{{ $input }}">
     </div>
 
     <div class="grid gap-5 sm:grid-cols-2">
