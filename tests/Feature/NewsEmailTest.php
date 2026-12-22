@@ -4,7 +4,14 @@ use App\Mail\NewsMail;
 use App\Models\EmailSend;
 use App\Models\NewsItem;
 use App\Models\User;
+use Illuminate\Mail\Transport\ArrayTransport;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Mail;
+use Symfony\Component\Mailer\Envelope;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mime\Exception\RfcComplianceException;
+use Symfony\Component\Mime\RawMessage;
 
 test('the news email page can be accessed by administrators only', function () {
     $item = NewsItem::create([
@@ -154,6 +161,69 @@ test('sending a news email to all active members logs each send and skips inacti
     expect($response->json('count'))->toBe($sentCount)
         ->and($sentCount)->toBeGreaterThanOrEqual(3);
 });
+
+test('an empty list of recipients is an error and not everyone', function (mixed $userIds) {
+    Mail::fake();
+
+    $item = NewsItem::create(['title' => 'T', 'body' => 'B']);
+
+    loginAdmin();
+
+    $this->postJson("/admin/news/email/{$item->id}/send", [
+        'title' => $item->title,
+        'body' => $item->body,
+        'user_ids' => $userIds,
+    ])->assertJsonValidationErrors('user_ids');
+
+    Mail::assertNothingSent();
+    expect(EmailSend::count())->toBe(0);
+})->with([
+    'empty list' => [[]],
+    'null' => [null],
+]);
+
+test('a news email that fails for one member is still sent to the others', function (string $email, string $exception) {
+    Exceptions::fake();
+
+    // Keeps the emails in memory, except the one to the address that fails.
+    $transport = new class extends ArrayTransport
+    {
+        public function send(RawMessage $message, ?Envelope $envelope = null): ?SentMessage
+        {
+            if ($message->getTo()[0]->getAddress() === 'fails@example.com') {
+                throw new TransportException('Down');
+            }
+
+            return parent::send($message, $envelope);
+        }
+    };
+    Mail::mailer()->setSymfonyTransport($transport);
+
+    $item = NewsItem::create(['title' => 'T', 'body' => 'B']);
+    $before = User::factory()->create();
+    $failing = User::factory()->create(['first_name' => 'Anna', 'last_name' => 'Andersson', 'email' => $email]);
+    $after = User::factory()->create();
+
+    loginAdmin();
+
+    $this->postJson("/admin/news/email/{$item->id}/send", [
+        'title' => $item->title,
+        'body' => $item->body,
+        'user_ids' => [$before->id, $failing->id, $after->id],
+    ])->assertOk()->assertExactJson([
+        'count' => 2,
+        'failed' => [['id' => $failing->id, 'name' => 'Anna Andersson']],
+        'message' => '2 mail skickade, 1 misslyckades.',
+    ]);
+
+    expect($transport->messages())->toHaveCount(2)
+        ->and(EmailSend::pluck('user_id')->all())->toEqualCanonicalizing([$before->id, $after->id]);
+
+    Exceptions::assertReported($exception);
+})->with([
+    'the mail service fails' => ['fails@example.com', TransportException::class],
+    'the address is not valid' => ['anna@@example.com', RfcComplianceException::class],
+]);
 
 test('a news email can be sent to a specific subset of users', function () {
     Mail::fake();

@@ -49,6 +49,14 @@
 
         <p v-if="status === 'test-successful'" class="text-sm text-green-700 mb-2">Testmail skickat!</p>
         <p v-if="status === 'send-successful'" class="text-sm text-green-700 mb-2">{{ sendMessage }}</p>
+        <div v-if="status === 'send-incomplete'" class="text-sm text-red-700 mb-2">
+          <p>{{ sendMessage }} De som inte fick mailet är valda i listan, så att du kan försöka igen:</p>
+          <p class="max-h-32 overflow-y-auto">{{ failedNames }}</p>
+        </div>
+        <p v-if="status === 'send-failed'" class="text-sm text-red-700 mb-2">
+          Utskicket avbröts. Listan visar vilka som har fått mailet, och de som är kvar är valda. Utskicket kan ha
+          fortsatt en stund ändå, så vänta en minut och klicka på ”Uppdatera lista” innan du försöker igen.
+        </p>
 
         <div class="border-t border-gray-200 my-5"></div>
 
@@ -64,9 +72,12 @@
           </button>
         </div>
 
-        <div v-if="!recipientsLoaded" class="text-sm text-gray-500">Hämtar mottagare ...</div>
+        <p v-if="recipientsFailed" class="text-sm text-red-700">
+          Mottagarna kunde inte hämtas. Klicka på ”Uppdatera lista” för att försöka igen.
+        </p>
+        <div v-else-if="!recipientsLoaded" class="text-sm text-gray-500">Hämtar mottagare ...</div>
 
-        <div v-if="recipientsLoaded">
+        <div v-if="recipientsLoaded && !recipientsFailed">
           <p class="text-xs text-gray-600 mb-3">
             {{ selectedCount }} av {{ recipients.length }} aktiva medlemmar valda. {{ alreadySentCount }} har redan fått
             detta mail.
@@ -117,9 +128,11 @@ export default {
     return {
       status: '',
       sendMessage: '',
+      failedNames: '',
       recipients: [],
       selectedIds: [],
       recipientsLoaded: false,
+      recipientsFailed: false,
       loadingRecipients: false,
       sendoutOpen: false,
       sending: false,
@@ -170,14 +183,25 @@ export default {
     loadRecipients() {
       const isFirstLoad = !this.recipientsLoaded
       this.loadingRecipients = true
-      axios
+      return axios
         .get(`/admin/news/email/${this.item.id}/recipients`)
         .then((response) => {
+          const previouslySentAt = new Map(this.recipients.map((r) => [r.id, r.sent_at]))
           this.recipients = response.data.recipients
           this.recipientsLoaded = true
-          if (isFirstLoad && this.selectedIds.length === 0) {
+          this.recipientsFailed = false
+          if (isFirstLoad) {
             this.selectUnsent()
+          } else {
+            // Those who have got the email since the last time should not get it again when the admin tries again
+            this.selectedIds = this.recipients
+              .filter((r) => this.selectedIds.includes(r.id) && r.sent_at === previouslySentAt.get(r.id))
+              .map((r) => r.id)
           }
+        })
+        .catch(() => {
+          // An old list could make the admin send the email twice to the same members, so it is hidden
+          this.recipientsFailed = true
         })
         .finally(() => {
           this.loadingRecipients = false
@@ -216,11 +240,16 @@ export default {
           user_ids: this.selectedIds,
         })
         .then((response) => {
+          const failed = response.data.failed
           this.sendMessage = response.data.message
-          this.status = 'send-successful'
-          this.selectedIds = []
-          this.loadRecipients()
+          this.failedNames = failed.map((r) => r.name).join(', ')
+          this.status = failed.length > 0 ? 'send-incomplete' : 'send-successful'
+          this.selectedIds = failed.map((r) => r.id)
         })
+        .catch(() => {
+          this.status = 'send-failed'
+        })
+        .then(() => this.loadRecipients())
         .finally(() => {
           this.sending = false
         })
