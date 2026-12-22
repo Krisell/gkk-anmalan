@@ -838,7 +838,8 @@ export default {
     },
     presentLastYear(registrations) {
       return registrations.filter(
-        (registration) => registration.presence_confirmed && Date.withinAYear(registration.event.date),
+        // The event is null when it has been deleted
+        ({ event, presence_confirmed }) => presence_confirmed && event && Date.withinAYear(event.date),
       ).length
     },
     canImpersonate(account) {

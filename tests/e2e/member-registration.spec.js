@@ -59,7 +59,12 @@ test('A lifter without explicit approval can register for a competition', async 
 })
 
 test('A lifter without approval cant register for a competition', async ({ page }) => {
-  await login(page, { role: 'member', explicit_registration_approval: false })
+  // The email makes sure that it is a new user, and not one that another test has registered helper activity for
+  await login(page, {
+    role: 'member',
+    explicit_registration_approval: false,
+    email: `without-approval-${Date.now()}@example.com`,
+  })
 
   const competition = await create(page, 'Competition', { date: '2030-01-01' })
 
