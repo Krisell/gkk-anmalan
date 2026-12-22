@@ -50,6 +50,20 @@ test('lifters competing the same day are marked', function () {
     $this->assertEquals($userA, $competingUsers[0]);
 });
 
+test('lifters competing the same day are sent to the page as a list, also when someone is in two competitions', function () {
+    $event = Event::factory()->create(['date' => now()->addDays(10)]);
+    [$competitionA, $competitionB] = Competition::factory()->count(2)->create(['date' => $event->date]);
+    $inBoth = CompetitionRegistration::factory()->for($competitionA)->create()->user_id;
+    CompetitionRegistration::factory()->for($competitionB)->create(['user_id' => $inBoth]);
+    $last = CompetitionRegistration::factory()->for($competitionB)->create()->user_id;
+
+    loginAdmin();
+    $competingUsers = $this->get("/admin/events/$event->id")->viewData('competingUsers');
+
+    // A gap in the keys would make it a JSON object, which the page can't use
+    expect($competingUsers->toJson())->toBe("[{$inBoth},{$last}]");
+});
+
 test('an admin can update an event registration', function () {
     $event = Event::factory()->create();
     $user = User::factory()->create(['role' => 'admin']);
