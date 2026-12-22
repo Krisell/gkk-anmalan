@@ -44,8 +44,11 @@ Automatiska tester och granskning av kodstil kan köras genom `bin/alltest.sh`, 
 composer lint
 composer static
 composer test
+npm run test:unit
 npm run test:e2e
 ```
+
+För varje PR, och vid push till `master`, kör GitHub Actions samma granskningar och tester samt `npx vp check` (formatering, lint och typer i frontend) och produktionsbygget, se [.github/workflows/tests.yml](.github/workflows/tests.yml). Undantaget är e2e-testerna (Playwright), som bara körs lokalt.
 
 ## Konton
 
