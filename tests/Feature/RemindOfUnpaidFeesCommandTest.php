@@ -1,6 +1,7 @@
 <?php
 
 use App\Mail\UnpaidFeeReminderMail;
+use App\Models\Competition;
 use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
@@ -285,6 +286,64 @@ test('command sends correct email content', function () {
                \str_contains($renderedMail, $payment->year) &&
                \str_contains($renderedMail, $payment->sek_amount);
     });
+});
+
+test('command shows the amount to pay after discount', function () {
+    $user = User::factory()->create(['first_name' => 'Jane', 'last_name' => 'Smith']);
+
+    Payment::factory()->create([
+        'user_id' => $user->id,
+        'type' => 'SSFLICENSE',
+        'year' => 2026,
+        'sek_amount' => 1050,
+        'sek_discount' => 300,
+        'state' => null,
+        'fortnox_invoice_emailed_at' => now()->subDays(45),
+    ]);
+
+    $this->artisan('gkk:remind-of-unpaid-fees')
+        ->expectsQuestion('Which payment type do you want to check?', 'ALL')
+        ->expectsQuestion('Do you want to remind all users or select a specific user?', 'ALL')
+        ->expectsPromptsTable(
+            headers: ['User', 'Payment Type', 'Year', 'Amount'],
+            rows: [['Jane Smith', 'SSFLICENSE', 2026, 750]],
+        )
+        ->expectsConfirmation('Vill du skicka påminnelser via email till 1 användare?', 'no')
+        ->assertSuccessful();
+});
+
+test('email shows the amount to pay after discount', function (int $amount, int $discount, int $toPay) {
+    $payment = Payment::factory()->create(['sek_amount' => $amount, 'sek_discount' => $discount]);
+
+    (new UnpaidFeeReminderMail($payment->user, $payment))
+        ->assertSeeInHtml("Belopp: {$toPay} SEK");
+})->with([
+    'no discount' => [1050, 0, 1050],
+    'discount' => [1050, 300, 750],
+    'discount above the amount' => [300, 400, 0],
+]);
+
+test('email names the fee the way members see it elsewhere', function (string $type, string $name) {
+    $payment = Payment::factory()->create(['type' => $type]);
+
+    (new UnpaidFeeReminderMail($payment->user, $payment))
+        ->assertSeeInHtml("Avgiften gäller: {$name}")
+        ->assertDontSeeInHtml('Tävling:');
+})->with([
+    ['MEMBERSHIP', 'Medlemsavgift'],
+    ['SSFLICENSE', 'Tävlingslicens'],
+    ['COMPETITION', 'Tävlingsavgift'],
+    ['OTHER', 'Övrig avgift'],
+]);
+
+test('email names the competition of a competition fee', function () {
+    $payment = Payment::factory()->create([
+        'type' => 'COMPETITION',
+        'competition_id' => Competition::factory()->create(['name' => 'KM i styrkelyft'])->id,
+    ]);
+
+    (new UnpaidFeeReminderMail($payment->user, $payment))
+        ->assertSeeInHtml('Tävling: KM i styrkelyft');
 });
 
 test('command allows selecting a single user to remind', function () {

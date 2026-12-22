@@ -30,8 +30,9 @@ class UnpaidFeeReminderMail extends Mailable
 
         $map = [
             'COMPETITION' => 'Tävlingsavgift',
-            'SSF_LICENSE' => 'SSF-licens',
+            'SSFLICENSE' => 'Tävlingslicens',
             'MEMBERSHIP' => 'Medlemsavgift',
+            'OTHER' => 'Övrig avgift',
         ];
 
         $this->typeText = $map[$payment->type] ?? $payment->type;

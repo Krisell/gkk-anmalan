@@ -7,8 +7,11 @@ Du har en obetald avgift som behöver betalas.
 
 **Detaljer**<br>
 ℹ️ Avgiften gäller: {{ $typeText }}<br>
+@if ($payment->competition)
+ℹ️ Tävling: {{ $payment->competition->name }}<br>
+@endif
 ℹ️ År: {{ $payment->year }}<br>
-ℹ️ Belopp: {{ $payment->sek_amount }} SEK<br>
+ℹ️ Belopp: {{ $payment->amountToPay() }} SEK<br>
 
 Om du loggar in på Insidan och klickar på "Profil" kan du se dina obetalda fakturor.
 
