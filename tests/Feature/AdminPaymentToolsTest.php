@@ -16,6 +16,20 @@ function mockFortnoxToken(): void
     app()->instance(Fortnox::class, $mock);
 }
 
+/** Runs a tool like the page does: one request per row, continuing after the last handled one. */
+function runPaymentTool(string $tool, array $params = []): array
+{
+    $rows = [];
+
+    do {
+        $row = test()->postJson("/admin/payment-tools/{$tool}/execute", $params)->assertOk()->json();
+        $rows[] = $row;
+        $params['after_id'] = $row['id'] ?? null;
+    } while ($row['remaining'] > 0 && \count($rows) < 10);
+
+    return $rows;
+}
+
 // --- Auth ---
 
 test('unauthenticated users cannot access payment tools', function () {
@@ -792,6 +806,27 @@ test('execute sync customers reports error status on fortnox failure', function 
     expect($user->fresh()->fortnox_customer_id)->toBeNull();
 });
 
+test('sync customers tries every user once when fortnox rejects some of them', function () {
+    $admin = loginAdmin();
+    $admin->update(['fortnox_customer_id' => 'CUST-admin']);
+    mockFortnoxToken();
+
+    $users = User::factory(3)->create(['fortnox_customer_id' => null]);
+
+    Http::fake(fn ($request) => $request['Customer']['Email'] === $users[1]->email
+        ? Http::response(['Customer' => ['CustomerNumber' => 'CUST-new']], 201)
+        : Http::response(['ErrorInformation' => ['error' => 1, 'message' => 'Ogiltig e-postadress.', 'code' => 1]], 400));
+
+    $rows = runPaymentTool('sync-customers');
+
+    expect(\array_column($rows, 'id'))->toBe($users->modelKeys());
+    expect(\array_column($rows, 'status'))->toBe(['error', 'ok', 'error']);
+    expect(\array_column($rows, 'remaining'))->toBe([2, 1, 0]);
+    expect($rows[0]['message'])->toBe("{$users[0]->first_name} {$users[0]->last_name}: Ogiltig e-postadress.");
+    expect($users[1]->fresh()->fortnox_customer_id)->toBe('CUST-new');
+    Http::assertSentCount(3);
+});
+
 test('execute create invoices processes one payment per call and reports remaining', function () {
     loginAdmin();
     mockFortnoxToken();
@@ -824,6 +859,35 @@ test('execute create invoices processes one payment per call and reports remaini
     expect($response->json('status'))->toBe('ok');
     expect($response->json('remaining'))->toBe(1);
     expect(Payment::whereNotNull('fortnox_invoice_document_number')->count())->toBe(1);
+});
+
+test('create invoices tries every payment once when a member lacks a customer number', function () {
+    loginAdmin();
+    mockFortnoxToken();
+
+    $withoutNumber = User::factory()->create(['fortnox_customer_id' => null]);
+    $withNumber = User::factory()->create(['fortnox_customer_id' => 'CUST123']);
+    $payments = collect([$withoutNumber, $withNumber])->map(fn ($user) => Payment::factory()->create([
+        'user_id' => $user->id,
+        'type' => 'MEMBERSHIP',
+        'year' => 2026,
+    ]));
+
+    Http::fake([
+        'https://api.fortnox.se/3/articles/*' => Http::response(['Article' => []], 200),
+        'https://api.fortnox.se/3/invoices' => fn ($request) => $request['Invoice']['CustomerNumber'] === 'CUST123'
+            ? Http::response(['Invoice' => ['DocumentNumber' => 'INV-1']], 201)
+            : Http::response(['ErrorInformation' => ['error' => 1, 'message' => 'Kunde inte hitta kund.', 'code' => 2000433]], 400),
+    ]);
+
+    $rows = runPaymentTool('create-invoices', ['type' => 'MEMBERSHIP', 'year' => 2026]);
+
+    expect(\array_column($rows, 'id'))->toBe($payments->pluck('id')->all());
+    expect(\array_column($rows, 'status'))->toBe(['error', 'ok']);
+    expect(\array_column($rows, 'remaining'))->toBe([1, 0]);
+    expect($rows[0]['message'])->toEndWith("{$withoutNumber->last_name}: Kunde inte hitta kund.");
+    expect($payments[0]->fresh()->fortnox_invoice_document_number)->toBeNull();
+    expect($payments[1]->fresh()->fortnox_invoice_document_number)->toBe('INV-1');
 });
 
 test('execute create invoices returns processed false when nothing remains', function () {
@@ -864,6 +928,35 @@ test('execute email invoices processes one invoice per call and reports remainin
     expect($response->json('status'))->toBe('ok');
     expect($response->json('remaining'))->toBe(1);
     expect(Payment::whereNotNull('fortnox_invoice_emailed_at')->count())->toBe(1);
+});
+
+test('email invoices keeps an invoice that fortnox could not send, so that it can be sent again', function () {
+    loginAdmin();
+    mockFortnoxToken();
+
+    $payments = collect(['101', '102'])->map(fn ($number) => Payment::factory()->create([
+        'fortnox_invoice_document_number' => $number,
+        'fortnox_invoice_emailed_at' => null,
+    ]));
+
+    Http::fake([
+        'https://api.fortnox.se/3/invoices/101/email' => Http::sequence()->push('', 500)->push(['Invoice' => []], 200),
+        'https://api.fortnox.se/3/invoices/102/email' => Http::response(['Invoice' => []], 200),
+    ]);
+
+    $rows = runPaymentTool('email-invoices');
+
+    expect(\array_column($rows, 'status'))->toBe(['error', 'ok']);
+    expect(\array_column($rows, 'remaining'))->toBe([1, 0]);
+    expect($rows[0]['message'])->toBe("Kunde inte skicka faktura 101 till {$payments[0]->user->email}: HTTP 500");
+    expect($payments[0]->fresh()->fortnox_invoice_emailed_at)->toBeNull();
+    expect($payments[1]->fresh()->fortnox_invoice_emailed_at)->not->toBeNull();
+
+    // A new run starts from the beginning and only has the failed one left.
+    $rows = runPaymentTool('email-invoices');
+
+    expect(\array_column($rows, 'id'))->toBe([$payments[0]->id]);
+    expect($payments[0]->fresh()->fortnox_invoice_emailed_at)->not->toBeNull();
 });
 
 test('execute email invoices returns processed false when nothing remains', function () {
@@ -926,6 +1019,29 @@ test('execute verify payments leaves unpaid invoices unchanged', function () {
     expect($response->json('paid'))->toBeFalse();
     expect($response->json('status'))->toBe('unpaid');
     expect($payment->fresh()->state)->toBeNull();
+});
+
+test('verify payments checks every invoice once and reaches the ones after an unpaid invoice', function () {
+    loginAdmin();
+    mockFortnoxToken();
+
+    $payments = collect(['101', '102', '103'])->map(fn ($number) => Payment::factory()->create([
+        'fortnox_invoice_document_number' => $number,
+    ]));
+
+    Http::fake([
+        'https://api.fortnox.se/3/invoices/101' => Http::response(['Invoice' => ['FinalPayDate' => null]], 200),
+        'https://api.fortnox.se/3/invoices/102' => Http::response([], 500),
+        'https://api.fortnox.se/3/invoices/103' => Http::response(['Invoice' => ['FinalPayDate' => '2026-04-15']], 200),
+    ]);
+
+    $rows = runPaymentTool('verify-payments');
+
+    expect(\array_column($rows, 'id'))->toBe($payments->pluck('id')->all());
+    expect(\array_column($rows, 'status'))->toBe(['unpaid', 'error', 'paid']);
+    expect(\array_column($rows, 'remaining'))->toBe([2, 1, 0]);
+    expect($payments->map(fn ($payment) => $payment->fresh()->state)->all())->toBe([null, null, 'PAID']);
+    Http::assertSentCount(3);
 });
 
 test('execute verify payments returns processed false when nothing remains', function () {

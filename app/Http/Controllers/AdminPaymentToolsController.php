@@ -12,6 +12,7 @@ use App\Services\Fortnox;
 use App\SSFLicense;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\Client\Response;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -194,6 +195,9 @@ class AdminPaymentToolsController extends Controller
         ]);
     }
 
+    // The Fortnox tools below handle one row per request. The page sends the id of the last handled row as after_id,
+    // so that a row that fails, or an invoice that is still unpaid, is only tried once per run.
+
     // --- Sync Fortnox Customers ---
 
     public function previewSyncCustomers()
@@ -206,13 +210,16 @@ class AdminPaymentToolsController extends Controller
         ]);
     }
 
-    public function executeSyncCustomers(Fortnox $fortnox)
+    public function executeSyncCustomers(Request $request, Fortnox $fortnox)
     {
         if (! $fortnox->token()) {
             return response()->json(['error' => 'Fortnox-integrationen är inte aktiverad.'], 422);
         }
 
-        $user = $this->usersWithoutFortnoxId()->first();
+        $user = $this->usersWithoutFortnoxId()
+            ->where('id', '>', $request->integer('after_id'))
+            ->orderBy('id')
+            ->first();
 
         if (! $user) {
             return response()->json(['processed' => false, 'remaining' => 0]);
@@ -230,9 +237,11 @@ class AdminPaymentToolsController extends Controller
         ]);
 
         $status = 'ok';
+        $message = "{$user->first_name} {$user->last_name}";
 
         if ($response->failed()) {
             $status = 'error';
+            $message .= ": {$this->fortnoxError($response)}";
         } else {
             $user->update([
                 'fortnox_customer_id' => $response->json()['Customer']['CustomerNumber'],
@@ -241,9 +250,10 @@ class AdminPaymentToolsController extends Controller
 
         return response()->json([
             'processed' => true,
+            'id' => $user->id,
             'status' => $status,
-            'message' => "{$user->first_name} {$user->last_name}",
-            'remaining' => $this->usersWithoutFortnoxId()->count(),
+            'message' => $message,
+            'remaining' => $this->usersWithoutFortnoxId()->where('id', '>', $user->id)->count(),
         ]);
     }
 
@@ -272,7 +282,11 @@ class AdminPaymentToolsController extends Controller
         $type = $request->input('type', 'MEMBERSHIP');
         $year = $request->input('year', now()->year);
 
-        $payment = $this->uninvoicedPayments($type, $year)->with('competition')->first();
+        $payment = $this->uninvoicedPayments($type, $year)
+            ->with('competition')
+            ->where('id', '>', $request->integer('after_id'))
+            ->orderBy('id')
+            ->first();
 
         if (! $payment) {
             return response()->json(['processed' => false, 'remaining' => 0]);
@@ -344,14 +358,15 @@ class AdminPaymentToolsController extends Controller
             $message = "Faktura {$invoice['DocumentNumber']} skapad för {$user->first_name} {$user->last_name}";
         } else {
             $status = 'error';
-            $message = "Fel vid skapande av faktura för {$user->first_name} {$user->last_name}";
+            $message = "Fel vid skapande av faktura för {$user->first_name} {$user->last_name}: {$this->fortnoxError($response)}";
         }
 
         return response()->json([
             'processed' => true,
+            'id' => $payment->id,
             'status' => $status,
             'message' => $message,
-            'remaining' => $this->uninvoicedPayments($type, $year)->count(),
+            'remaining' => $this->uninvoicedPayments($type, $year)->where('id', '>', $payment->id)->count(),
         ]);
     }
 
@@ -367,13 +382,17 @@ class AdminPaymentToolsController extends Controller
         ]);
     }
 
-    public function executeEmailInvoices(Fortnox $fortnox)
+    public function executeEmailInvoices(Request $request, Fortnox $fortnox)
     {
         if (! $fortnox->token()) {
             return response()->json(['error' => 'Fortnox-integrationen är inte aktiverad.'], 422);
         }
 
-        $payment = $this->unemailedInvoices()->with('user')->first();
+        $payment = $this->unemailedInvoices()
+            ->with('user')
+            ->where('id', '>', $request->integer('after_id'))
+            ->orderBy('id')
+            ->first();
 
         if (! $payment) {
             return response()->json(['processed' => false, 'remaining' => 0]);
@@ -382,16 +401,25 @@ class AdminPaymentToolsController extends Controller
         /** @var User $user */
         $user = $payment->user;
 
-        Http::withToken($fortnox->token())
+        $response = Http::withToken($fortnox->token())
             ->get("https://api.fortnox.se/3/invoices/{$payment->fortnox_invoice_document_number}/email");
 
-        $payment->update(['fortnox_invoice_emailed_at' => now()]);
+        $status = 'ok';
+        $message = "Faktura skickad till {$user->email}";
+
+        if ($response->failed()) {
+            $status = 'error';
+            $message = "Kunde inte skicka faktura {$payment->fortnox_invoice_document_number} till {$user->email}: {$this->fortnoxError($response)}";
+        } else {
+            $payment->update(['fortnox_invoice_emailed_at' => now()]);
+        }
 
         return response()->json([
             'processed' => true,
-            'status' => 'ok',
-            'message' => "Faktura skickad till {$user->email}",
-            'remaining' => $this->unemailedInvoices()->count(),
+            'id' => $payment->id,
+            'status' => $status,
+            'message' => $message,
+            'remaining' => $this->unemailedInvoices()->where('id', '>', $payment->id)->count(),
         ]);
     }
 
@@ -407,13 +435,17 @@ class AdminPaymentToolsController extends Controller
         ]);
     }
 
-    public function executeVerifyPayments(Fortnox $fortnox)
+    public function executeVerifyPayments(Request $request, Fortnox $fortnox)
     {
         if (! $fortnox->token()) {
             return response()->json(['error' => 'Fortnox-integrationen är inte aktiverad.'], 422);
         }
 
-        $payment = $this->unverifiedPayments()->with('user')->first();
+        $payment = $this->unverifiedPayments()
+            ->with('user')
+            ->where('id', '>', $request->integer('after_id'))
+            ->orderBy('id')
+            ->first();
 
         if (! $payment) {
             return response()->json(['processed' => false, 'remaining' => 0]);
@@ -430,12 +462,19 @@ class AdminPaymentToolsController extends Controller
             $payment->update(['state' => 'PAID']);
         }
 
+        [$status, $result] = match (true) {
+            $response->failed() => ['error', "Kunde inte kontrolleras ({$this->fortnoxError($response)})"],
+            $paid => ['paid', 'Betald'],
+            default => ['unpaid', 'Ej betald'],
+        };
+
         return response()->json([
             'processed' => true,
-            'status' => $paid ? 'paid' : 'unpaid',
+            'id' => $payment->id,
+            'status' => $status,
             'paid' => $paid,
-            'message' => "{$user->first_name} {$user->last_name} - Faktura {$payment->fortnox_invoice_document_number}: ".($paid ? 'Betald' : 'Ej betald'),
-            'remaining' => $this->unverifiedPayments()->count(),
+            'message' => "{$user->first_name} {$user->last_name} - Faktura {$payment->fortnox_invoice_document_number}: {$result}",
+            'remaining' => $this->unverifiedPayments()->where('id', '>', $payment->id)->count(),
         ]);
     }
 
@@ -594,6 +633,11 @@ class AdminPaymentToolsController extends Controller
             'OTHER' => 'Övrig avgift',
             default => $type,
         };
+    }
+
+    private function fortnoxError(Response $response): string
+    {
+        return $response->json('ErrorInformation.message') ?? "HTTP {$response->status()}";
     }
 
     private function ensureArticleExists(Fortnox $fortnox, string $articleNumber, string $description): void

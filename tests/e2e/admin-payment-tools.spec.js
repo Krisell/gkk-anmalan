@@ -64,3 +64,36 @@ test('Fortnox verify payments accumulates paid count across calls', async ({ pag
   await expect(card.getByText('Klart! 3 poster behandlade. 2 markerade som betalda.')).toBeVisible()
   expect(executeCallCount).toBe(3)
 })
+
+test('Fortnox tools continue after a row that failed and show why it failed', async ({ page }) => {
+  await login(page, { role: 'admin' })
+
+  await page.route('**/admin/payment-tools/create-invoices/preview', (route) => {
+    return route.fulfill({ json: { count: 3, message: '3 Medlemsavgift-betalningar saknar faktura.' } })
+  })
+
+  const executeResponses = [
+    { processed: true, id: 11, status: 'ok', message: 'Faktura 1 skapad för Anna', remaining: 2 },
+    { processed: true, id: 15, status: 'error', message: 'Fel för Bertil: Kunde inte hitta kund.', remaining: 1 },
+    { processed: true, id: 19, status: 'ok', message: 'Faktura 2 skapad för Cecilia', remaining: 0 },
+  ]
+  const requests = []
+  await page.route('**/admin/payment-tools/create-invoices/execute', (route) => {
+    requests.push(route.request().postDataJSON())
+    return route.fulfill({ json: executeResponses[requests.length - 1] })
+  })
+
+  await page.goto('/admin/payment-tools')
+
+  const card = page.locator('.bg-white').filter({ hasText: 'Skapa Fortnox-fakturor' })
+  await card.getByText('Skapa Fortnox-fakturor').click()
+  await card.getByRole('button', { name: 'Förhandsgranska' }).click()
+  await card.getByRole('button', { name: 'Kör' }).click()
+
+  await expect(card.getByText('Klart! 3 poster behandlade. 1 misslyckades.')).toBeVisible()
+  await expect(card.getByText('Fel för Bertil: Kunde inte hitta kund.')).toBeVisible()
+  await expect(card.getByText('Faktura 1 skapad för Anna')).toBeHidden()
+
+  expect(requests.map((request) => request.after_id)).toEqual([undefined, 11, 15])
+  expect(requests.every((request) => request.type === 'MEMBERSHIP')).toBe(true)
+})
