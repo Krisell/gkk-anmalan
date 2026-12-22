@@ -349,7 +349,6 @@
 <script>
 import Sortable from 'sortablejs'
 import { useToast } from 'vue-toast-notification'
-import 'vue-toast-notification/dist/theme-sugar.css'
 import {
   ChevronDown,
   CloudUpload,

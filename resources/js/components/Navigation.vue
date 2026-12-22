@@ -198,9 +198,7 @@
 
 <script>
 import axios from 'axios'
-import moment from 'moment'
 import CompetitionAdminTasks from '../modules/CompetitionAdminTasks.js'
-import Date from '../modules/Date.js'
 import { meetsHelperRequirement } from '../modules/HelperRequirement.js'
 
 export default {
@@ -215,7 +213,7 @@ export default {
       return this.user && ['admin', 'superadmin'].includes(this.user.role)
     },
     today() {
-      return `${moment().date()} ${Date.month(moment())} ${moment().year()}`
+      return new Date().toLocaleDateString('sv-SE', { day: 'numeric', month: 'long', year: 'numeric' })
     },
     cards() {
       const member = [
@@ -321,8 +319,8 @@ export default {
         return true
       }
 
-      const createdAt = new window.Date(this.user.created_at)
-      const oneMonthAgo = new window.Date()
+      const createdAt = new Date(this.user.created_at)
+      const oneMonthAgo = new Date()
       oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1)
 
       return createdAt < oneMonthAgo

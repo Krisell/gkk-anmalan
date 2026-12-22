@@ -195,7 +195,7 @@
       </div>
     </div>
 
-    <Modal ref="impersonationModal" title="Ange epost eller användarid">
+    <Modal v-if="isAdmin" ref="impersonationModal" title="Ange epost eller användarid">
       <div class="flex flex-col gap-2 items-center">
         <input
           @keypress.enter="impersonate"
@@ -215,13 +215,14 @@
 </template>
 
 <script>
+import { defineAsyncComponent } from 'vue'
 import TypeTrigger from '@krisell/type-trigger'
 import Button from './ui/Button.vue'
-import Modal from './ui/Modal.vue'
 import axios from 'axios'
 
 export default {
-  components: { Button, Modal },
+  // The modal is only for admins, so other visitors don't download it.
+  components: { Button, Modal: defineAsyncComponent(() => import('./ui/Modal.vue')) },
   props: ['user', 'site', 'view', 'impersonating'],
   data() {
     return {

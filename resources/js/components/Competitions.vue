@@ -16,13 +16,13 @@
     </div>
 
     <div v-if="competitions.length" class="flex flex-col gap-4">
-      <gkk-competition-card
+      <CompetitionCard
         v-for="competition in competitions"
         :key="competition.id"
         :competition="competition"
         :registration="registrationFor(competition)"
         @click="location(`/competitions/${competition.id}`)"
-      ></gkk-competition-card>
+      ></CompetitionCard>
     </div>
 
     <div v-else class="bg-white rounded-xl border border-gray-100 shadow-xs p-8 text-center text-gray-500">
@@ -33,8 +33,9 @@
 
 <script>
 import Breadcrumbs from './ui/Breadcrumbs.vue'
+import CompetitionCard from './CompetitionCard.vue'
 export default {
-  components: { Breadcrumbs },
+  components: { Breadcrumbs, CompetitionCard },
   props: ['competitions', 'user-registrations', 'user'],
   computed: {
     isAdmin() {

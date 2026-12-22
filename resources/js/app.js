@@ -4,48 +4,15 @@ import { firebaseConfig } from './firebaseConfig.js'
 
 import ToastPlugin from 'vue-toast-notification'
 import FloatingVue from 'floating-vue'
-import 'vue-toast-notification/dist/theme-bootstrap.css'
+import 'vue-toast-notification/dist/theme-sugar.css'
 import axios from 'axios'
 
 import News from './components/News.vue'
 import Login from './components/Login.vue'
-import AuthTabs from './components/AuthTabs.vue'
-import Event from './components/Event.vue'
 import Header from './components/Header.vue'
-import Events from './components/Events.vue'
-import Profile from './components/Profile.vue'
+import AuthTabs from './components/AuthTabs.vue'
 import Records from './components/Records.vue'
-import AdminNews from './components/AdminNews.vue'
-import Documents from './components/Documents.vue'
-import EventCard from './components/EventCard.vue'
 import Navigation from './components/Navigation.vue'
-import Agreements from './components/Agreements.vue'
-import AdminEvent from './components/AdminEvent.vue'
-import AdminEvents from './components/AdminEvents.vue'
-import Competition from './components/Competition.vue'
-import AdminResults from './components/AdminResults.vue'
-import Competitions from './components/Competitions.vue'
-import AdminAccounts from './components/AdminAccounts.vue'
-import AdminPayments from './components/AdminPayments.vue'
-import AdminSlideshow from './components/AdminSlideshow.vue'
-import Slideshow from './components/Slideshow/Slideshow.vue'
-import AdminNewsEmail from './components/AdminNewsEmail.vue'
-import AdminDocuments from './components/AdminDocuments.vue'
-import CompetitionCard from './components/CompetitionCard.vue'
-import AdminCompetition from './components/AdminCompetition.vue'
-import AdminCompetitions from './components/AdminCompetitions.vue'
-import AdminPaymentTools from './components/AdminPaymentTools.vue'
-import AdminActivityLogs from './components/AdminActivityLogs.vue'
-import SignDocument from './components/SignDocument.vue'
-import AdminSignatureRequest from './components/AdminSignatureRequest.vue'
-import AdminSignatureRequests from './components/AdminSignatureRequests.vue'
-import LagSM from './components/LagSM.vue'
-import PointsHighScore from './components/PointsHighScore.vue'
-import Secretariat from './components/Secretariat/Secretariat.vue'
-import AdminMinutesList from './components/Minutes/AdminMinutesList.vue'
-import AdminProvaPa from './components/AdminProvaPa.vue'
-import AdminBoard from './components/Board/AdminBoard.vue'
-import AdminAnnualMeeting from './components/AdminAnnualMeeting.vue'
 
 window.axios = axios
 
@@ -56,6 +23,17 @@ window.firebase.initializeApp(firebaseConfig)
 if (typeof window.firebase.analytics === 'function') {
   window.firebase.analytics()
 }
+
+// After a deploy, a page that is still open may ask for a file that no longer exists. Reloading gets the new version.
+// Only once in ten minutes, so that a file that can't be loaded at all never makes the page reload over and over.
+window.addEventListener('vite:preloadError', () => {
+  const key = 'reloaded-for-missing-file'
+  if (Date.now() - Number(sessionStorage.getItem(key)) < 10 * 60 * 1000) {
+    return
+  }
+  sessionStorage.setItem(key, Date.now())
+  window.location.reload()
+})
 
 const app = createApp({
   config: {
@@ -84,48 +62,50 @@ app.mixin({
 
 app.component('GkkNews', News)
 app.component('GkkLogin', Login)
-app.component('GkkAuthTabs', AuthTabs)
-app.component('GkkEvent', Event)
 app.component('GkkHeader', Header)
-app.component('GkkEvents', Events)
-app.component('GkkProfile', Profile)
 app.component('GkkRecords', Records)
-app.component('GkkAdminNews', AdminNews)
-app.component('GkkDocuments', Documents)
-app.component('GkkEventCard', EventCard)
-app.component('GkkSlideshow', Slideshow)
+app.component('GkkAuthTabs', AuthTabs)
 app.component('GkkNavigation', Navigation)
-app.component('GkkAdminEvent', AdminEvent)
-app.component('GkkAgreements', Agreements)
-app.component('GkkAdminEvents', AdminEvents)
-app.component('GkkCompetition', Competition)
-app.component('GkkAdminResults', AdminResults)
-app.component('GkkCompetitions', Competitions)
-app.component('GkkAdminAccounts', AdminAccounts)
-app.component('GkkAdminPayments', AdminPayments)
-app.component('GkkAdminSlideshow', AdminSlideshow)
-app.component('GkkAdminDocuments', AdminDocuments)
-app.component('GkkAdminNewsEmail', AdminNewsEmail)
-app.component('GkkCompetitionCard', CompetitionCard)
-app.component('GkkAdminCompetition', AdminCompetition)
-app.component('GkkAdminCompetitions', AdminCompetitions)
-app.component('GkkAdminPaymentTools', AdminPaymentTools)
-app.component('GkkAdminActivityLogs', AdminActivityLogs)
-app.component('GkkSignDocument', SignDocument)
-app.component('GkkAdminSignatureRequest', AdminSignatureRequest)
-app.component('GkkAdminSignatureRequests', AdminSignatureRequests)
-app.component('LagSM', LagSM)
-app.component('GkkPointsHighScore', PointsHighScore)
-app.component('GkkSecretariat', Secretariat)
-app.component('GkkAdminMinutesList', AdminMinutesList)
-app.component('GkkAdminProvaPa', AdminProvaPa)
-app.component('GkkAdminBoard', AdminBoard)
-app.component('GkkAdminAnnualMeeting', AdminAnnualMeeting)
-// Loaded on demand, so the rich text editor (Tiptap) is only downloaded on the minutes page.
-app.component(
-  'GkkAdminMinutesEditor',
-  defineAsyncComponent(() => import('./components/Minutes/AdminMinutesEditor.vue')),
-)
+
+// Loaded on demand, so a visitor only downloads the pages they open.
+const pages = {
+  LagSM: () => import('./components/LagSM.vue'),
+  GkkEvent: () => import('./components/Event.vue'),
+  GkkEvents: () => import('./components/Events.vue'),
+  GkkProfile: () => import('./components/Profile.vue'),
+  GkkDocuments: () => import('./components/Documents.vue'),
+  GkkAgreements: () => import('./components/Agreements.vue'),
+  GkkCompetition: () => import('./components/Competition.vue'),
+  GkkCompetitions: () => import('./components/Competitions.vue'),
+  GkkSignDocument: () => import('./components/SignDocument.vue'),
+  GkkPointsHighScore: () => import('./components/PointsHighScore.vue'),
+  GkkSlideshow: () => import('./components/Slideshow/Slideshow.vue'),
+  GkkSecretariat: () => import('./components/Secretariat/Secretariat.vue'),
+  GkkAdminNews: () => import('./components/AdminNews.vue'),
+  GkkAdminEvent: () => import('./components/AdminEvent.vue'),
+  GkkAdminEvents: () => import('./components/AdminEvents.vue'),
+  GkkAdminBoard: () => import('./components/Board/AdminBoard.vue'),
+  GkkAdminResults: () => import('./components/AdminResults.vue'),
+  GkkAdminProvaPa: () => import('./components/AdminProvaPa.vue'),
+  GkkAdminAccounts: () => import('./components/AdminAccounts.vue'),
+  GkkAdminPayments: () => import('./components/AdminPayments.vue'),
+  GkkAdminSlideshow: () => import('./components/AdminSlideshow.vue'),
+  GkkAdminDocuments: () => import('./components/AdminDocuments.vue'),
+  GkkAdminNewsEmail: () => import('./components/AdminNewsEmail.vue'),
+  GkkAdminCompetition: () => import('./components/AdminCompetition.vue'),
+  GkkAdminCompetitions: () => import('./components/AdminCompetitions.vue'),
+  GkkAdminPaymentTools: () => import('./components/AdminPaymentTools.vue'),
+  GkkAdminActivityLogs: () => import('./components/AdminActivityLogs.vue'),
+  GkkAdminMinutesList: () => import('./components/Minutes/AdminMinutesList.vue'),
+  GkkAdminMinutesEditor: () => import('./components/Minutes/AdminMinutesEditor.vue'),
+  GkkAdminAnnualMeeting: () => import('./components/AdminAnnualMeeting.vue'),
+  GkkAdminSignatureRequest: () => import('./components/AdminSignatureRequest.vue'),
+  GkkAdminSignatureRequests: () => import('./components/AdminSignatureRequests.vue'),
+}
+
+for (const [name, load] of Object.entries(pages)) {
+  app.component(name, defineAsyncComponent(load))
+}
 
 if (!window.location.hostname.endsWith('.test')) {
   Sentry.init({
