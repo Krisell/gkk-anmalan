@@ -37,9 +37,12 @@ class Competition extends Model
         return $this->registrations()->whereStatus(1)->count();
     }
 
+    /**
+     * The list shown to every member, so only what the page displays: comments are for the admins.
+     */
     public function getPublishListValueAttribute()
     {
-        return $this->registrations()->whereStatus(1)->with('user:id,first_name,last_name')->get();
+        return $this->registrations()->whereStatus(1)->with('user:id,first_name,last_name')->get(['id', 'user_id', 'weight_class', 'events']);
     }
 
     public function scopeVisible($query)
