@@ -293,10 +293,10 @@ class AdminPaymentToolsController extends Controller
         }
 
         $description = $this->paymentTypeDescription($type);
-        $this->ensureArticleExists($fortnox, "GKK-{$type}-{$year}", "{$description} {$year}");
+        $articleErrors = [$this->ensureArticleExists($fortnox, "GKK-{$type}-{$year}", "{$description} {$year}")];
 
         if ($type === 'MEMBERSHIP' || $type === 'SSFLICENSE') {
-            $this->ensureArticleExists($fortnox, "GKK-{$type}-{$year}-DISCOUNT", "{$description} {$year}, rabatterad");
+            $articleErrors[] = $this->ensureArticleExists($fortnox, "GKK-{$type}-{$year}-DISCOUNT", "{$description} {$year}, rabatterad");
         }
 
         /** @var User $user */
@@ -358,7 +358,10 @@ class AdminPaymentToolsController extends Controller
             $message = "Faktura {$invoice['DocumentNumber']} skapad för {$user->first_name} {$user->last_name}";
         } else {
             $status = 'error';
-            $message = "Fel vid skapande av faktura för {$user->first_name} {$user->last_name}: {$this->fortnoxError($response)}";
+            $message = \implode(' ', \array_filter([
+                "Fel vid skapande av faktura för {$user->first_name} {$user->last_name}: {$this->fortnoxError($response)}",
+                ...$articleErrors,
+            ]));
         }
 
         return response()->json([
@@ -637,22 +640,27 @@ class AdminPaymentToolsController extends Controller
 
     private function fortnoxError(Response $response): string
     {
-        return $response->json('ErrorInformation.message') ?? "HTTP {$response->status()}";
+        return Fortnox::errorMessage($response);
     }
 
-    private function ensureArticleExists(Fortnox $fortnox, string $articleNumber, string $description): void
+    /**
+     * Returns why the article could not be created, or null if it exists.
+     */
+    private function ensureArticleExists(Fortnox $fortnox, string $articleNumber, string $description): ?string
     {
         $response = Http::withToken($fortnox->token())->get("https://api.fortnox.se/3/articles/{$articleNumber}");
 
         if ($response->status() === 200) {
-            return;
+            return null;
         }
 
-        Http::withToken($fortnox->token())->post('https://api.fortnox.se/3/articles', [
+        $response = Http::withToken($fortnox->token())->post('https://api.fortnox.se/3/articles', [
             'Article' => [
                 'ArticleNumber' => $articleNumber,
                 'Description' => $description,
             ],
         ]);
+
+        return $response->failed() ? "(Artikeln {$articleNumber} kunde inte skapas: {$this->fortnoxError($response)})" : null;
     }
 }

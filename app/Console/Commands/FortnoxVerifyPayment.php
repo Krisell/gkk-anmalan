@@ -3,9 +3,10 @@
 namespace App\Console\Commands;
 
 use App\Models\Payment;
-use App\Models\User;
 use App\Services\Fortnox;
 use Illuminate\Console\Command;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 
 use function Laravel\Prompts\confirm;
@@ -77,26 +78,38 @@ class FortnoxVerifyPayment extends Command
             return;
         }
 
+        $failed = 0;
+
         foreach ($payments as $index => $payment) {
             if ($index > 0 && $index % 5 === 0) {
                 \sleep(2);
             }
 
-            $this->verifyPayment($fortnox, $payment);
+            if (! $this->verifyPayment($fortnox, $payment)) {
+                $failed++;
+            }
         }
+
+        // Nobody sees the output of the scheduled runs, but an exit code other than 0 is logged
+        return $failed > 0 ? self::FAILURE : self::SUCCESS;
     }
 
-    private function verifyPayment(Fortnox $fortnox, Payment $payment)
+    private function verifyPayment(Fortnox $fortnox, Payment $payment): bool
     {
-        /** @var User */
-        $user = $payment->user;
+        try {
+            $response = Http::withToken($fortnox->token())->get("https://api.fortnox.se/3/invoices/{$payment->fortnox_invoice_document_number}")->throw();
+        } catch (RequestException|ConnectionException $e) {
+            $this->error("Faktura {$payment->fortnox_invoice_document_number} kunde inte kontrolleras: ".Fortnox::errorMessage($e));
 
-        $response = Http::withToken($fortnox->token())->get("https://api.fortnox.se/3/invoices/{$payment->fortnox_invoice_document_number}");
+            return false;
+        }
 
         if ($response->json('Invoice.FinalPayDate') !== null) {
             $payment->update(['state' => 'PAID']);
 
             $this->info("Faktura {$payment->fortnox_invoice_document_number} är markerad som betald.");
         }
+
+        return true;
     }
 }

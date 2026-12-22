@@ -5,6 +5,8 @@ namespace App\Console\Commands;
 use App\Models\User;
 use App\Services\Fortnox;
 use Illuminate\Console\Command;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 
 use function Laravel\Prompts\confirm;
@@ -67,18 +69,19 @@ class SyncFortnoxCustomersCommand extends Command
             $this->info("Syncing user $user->first_name $user->last_name");
 
             $todaysDate = \date('Y-m-d');
-            $response = Http::withToken($fortnox->token())->post('https://api.fortnox.se/3/customers', [
-                'Customer' => [
-                    'CustomerNumber' => "GKK-{$todaysDate}-{$user->id}",
-                    'Name' => "$user->first_name $user->last_name",
-                    'Email' => $user->email,
-                    'Comments' => 'Created by GKK integration on '.\date('Y-m-d H:i:s'),
-                    'Type' => 'PRIVATE', // This is required to get Swish as a payment option on invoices
-                ],
-            ]);
 
-            if ($response->failed()) {
-                $this->error("Failed to sync user $index");
+            try {
+                $response = Http::withToken($fortnox->token())->post('https://api.fortnox.se/3/customers', [
+                    'Customer' => [
+                        'CustomerNumber' => "GKK-{$todaysDate}-{$user->id}",
+                        'Name' => "$user->first_name $user->last_name",
+                        'Email' => $user->email,
+                        'Comments' => 'Created by GKK integration on '.\date('Y-m-d H:i:s'),
+                        'Type' => 'PRIVATE', // This is required to get Swish as a payment option on invoices
+                    ],
+                ])->throw();
+            } catch (RequestException|ConnectionException $e) {
+                $this->error("Failed to sync user $user->first_name $user->last_name: ".Fortnox::errorMessage($e));
 
                 continue;
             }

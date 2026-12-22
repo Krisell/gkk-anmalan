@@ -890,6 +890,27 @@ test('create invoices tries every payment once when a member lacks a customer nu
     expect($payments[1]->fresh()->fortnox_invoice_document_number)->toBe('INV-1');
 });
 
+test('create invoices tells when the article the invoice needs could not be created', function () {
+    loginAdmin();
+    mockFortnoxToken();
+    Http::preventStrayRequests();
+
+    $user = User::factory()->create(['fortnox_customer_id' => 'CUST123']);
+    Payment::factory()->create(['user_id' => $user->id, 'type' => 'OTHER', 'year' => 2026]);
+
+    Http::fake([
+        'https://api.fortnox.se/3/articles/GKK-OTHER-2026' => Http::response([], 404),
+        'https://api.fortnox.se/3/articles' => Http::response(['ErrorInformation' => ['error' => 1, 'message' => 'Behörighet saknas.', 'code' => 1]], 403),
+        'https://api.fortnox.se/3/invoices' => Http::response(['ErrorInformation' => ['error' => 1, 'message' => 'Kunde inte hitta artikel.', 'code' => 1]], 400),
+    ]);
+
+    $rows = runPaymentTool('create-invoices', ['type' => 'OTHER', 'year' => 2026]);
+
+    expect($rows)->toHaveCount(1);
+    expect($rows[0]['status'])->toBe('error');
+    expect($rows[0]['message'])->toEndWith("{$user->last_name}: Kunde inte hitta artikel. (Artikeln GKK-OTHER-2026 kunde inte skapas: Behörighet saknas.)");
+});
+
 test('execute create invoices returns processed false when nothing remains', function () {
     loginAdmin();
     mockFortnoxToken();

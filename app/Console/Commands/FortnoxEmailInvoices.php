@@ -6,6 +6,8 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Services\Fortnox;
 use Illuminate\Console\Command;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 
 use function Laravel\Prompts\confirm;
@@ -67,10 +69,10 @@ class FortnoxEmailInvoices extends Command
         /** @var User */
         $user = $payment->user;
 
-        $response = Http::withToken($fortnox->token())->get("https://api.fortnox.se/3/invoices/{$payment->fortnox_invoice_document_number}/email");
-
-        if ($response->failed()) {
-            $this->error("Kunde inte skicka faktura {$payment->fortnox_invoice_document_number} till {$user->email}.");
+        try {
+            Http::withToken($fortnox->token())->get("https://api.fortnox.se/3/invoices/{$payment->fortnox_invoice_document_number}/email")->throw();
+        } catch (RequestException|ConnectionException $e) {
+            $this->error("Kunde inte skicka faktura {$payment->fortnox_invoice_document_number} till {$user->email}: ".Fortnox::errorMessage($e));
 
             return;
         }
