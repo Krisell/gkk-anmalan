@@ -7,8 +7,12 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+# A new push to a PR cancels its previous run. Every other run has its own group, so each commit on master is tested.
 concurrency:
-  group: tests-${{ github.ref }}
+  group: tests-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -24,22 +28,25 @@ jobs:
           POSTGRES_USER: gkk
           POSTGRES_PASSWORD: secret
           POSTGRES_DB: gkk_test
-        ports:
-          - 5432:5432
+        # The tests connect through the server's socket, which is faster than a published port: every test opens a new
+        # connection
+        volumes:
+          - /tmp/postgresql:/var/run/postgresql
+        # Asks over TCP, since the image runs a temporary server on the socket while it sets up the database.
+        # GitHub looks at the result after 2 and then 6 seconds. Checking once a second is too slow for the first look.
         options: >-
-          --health-cmd "pg_isready -U gkk -d gkk_test"
-          --health-interval 5s
+          --health-cmd "pg_isready -h 127.0.0.1 -U gkk -d gkk_test"
+          --health-interval 500ms
           --health-timeout 5s
-          --health-retries 10
+          --health-retries 100
 
     # Overrides the SQLite settings in phpunit.xml. The parallel runner creates one database per process.
     env:
       DB_CONNECTION: pgsql
-      DB_HOST: 127.0.0.1
+      DB_HOST: /tmp/postgresql
       DB_PORT: 5432
       DB_DATABASE: gkk_test
       DB_USERNAME: gkk
-      DB_PASSWORD: secret
 
     steps:
       - name: Checkout code
