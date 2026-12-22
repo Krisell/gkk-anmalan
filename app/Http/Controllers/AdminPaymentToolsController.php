@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Mail\UnpaidFeeReminderMail;
+use App\MembershipFee;
 use App\Models\Competition;
 use App\Models\CompetitionRegistration;
 use App\Models\Payment;
@@ -56,28 +57,7 @@ class AdminPaymentToolsController extends Controller
         $count = 0;
 
         foreach ($users as $user) {
-            $discountedByAge = ((int) $year - $user->birth_year) <= 23 || ((int) $year - $user->birth_year) >= 65;
-            $discountedByStudentState = $user->is_student_over_23;
-
-            $sekAmount = ($discountedByAge || $discountedByStudentState) ? 700 : 1500;
-
-            $sekDiscount = 0;
-
-            if (now()->month > 6 || (now()->month === 6 && now()->day >= 15)) {
-                $sekDiscount = (int) ($sekAmount / 2);
-            }
-
-            if (now()->month > 9 || (now()->month === 9 && now()->day > 15)) {
-                $sekDiscount = (int) ($sekAmount / 4) * 3;
-            }
-
-            $user->payments()->create([
-                'type' => 'MEMBERSHIP',
-                'year' => $year,
-                'sek_amount' => $sekAmount,
-                'sek_discount' => $sekDiscount,
-                'modifier' => $discountedByAge ? 'AGE_DISCOUNT' : ($discountedByStudentState ? 'STUDENT_DISCOUNT' : null),
-            ]);
+            MembershipFee::createFor($user, $year);
 
             $count++;
         }
@@ -130,10 +110,10 @@ class AdminPaymentToolsController extends Controller
 
         $userIds = $registrations->pluck('user.id');
         $existingCount = Payment::where('type', 'COMPETITION')
-            ->where('year', $currentYear)
             ->where('competition_id', $competitionId)
             ->whereIn('user_id', $userIds)
-            ->count();
+            ->distinct()
+            ->count('user_id');
 
         $newCount = $registrations->count() - $existingCount;
 
@@ -180,7 +160,6 @@ class AdminPaymentToolsController extends Controller
             $user = $registration->user;
 
             $exists = Payment::where('type', 'COMPETITION')
-                ->where('year', $currentYear)
                 ->where('user_id', $user->id)
                 ->where('competition_id', $competitionId)
                 ->exists();

@@ -154,6 +154,48 @@ test('command skips users with existing payments', function () {
     expect(Payment::count())->toBe(2);
 });
 
+test('command skips users whose payment was created before new year', function () {
+    $this->travelTo('2027-01-05');
+
+    $competition = Competition::factory()->create([
+        'name' => 'Test Competition',
+        'date' => '2027-01-23',
+        'show_status' => 'show',
+    ]);
+
+    $early = User::factory()->create(['first_name' => 'John', 'last_name' => 'Doe', 'birth_year' => 1990]);
+    $late = User::factory()->create(['first_name' => 'Jane', 'last_name' => 'Smith', 'birth_year' => 1995]);
+
+    foreach ([$early, $late] as $user) {
+        CompetitionRegistration::factory()->create([
+            'competition_id' => $competition->id,
+            'user_id' => $user->id,
+            'status' => 1,
+        ]);
+    }
+
+    Payment::factory()->create([
+        'user_id' => $early->id,
+        'competition_id' => $competition->id,
+        'type' => 'COMPETITION',
+        'year' => 2026,
+    ]);
+
+    $this->artisan('payments:create-competition')
+        ->expectsQuestion('Välj tävling', $competition->id)
+        ->expectsQuestion('Avgift för seniorer (SEK)', '500')
+        ->expectsQuestion('Avgift för juniorer (SEK)', '300')
+        ->expectsQuestion('Välj användare', 'all')
+        ->expectsOutput('Antal nya betalningar: 1')
+        ->expectsConfirmation('Skapa 1 nya betalningsuppgifter?', 'yes')
+        ->expectsOutput('Skapade: 1 betalningar')
+        ->expectsOutput('Hoppade över: 1 betalningar')
+        ->assertExitCode(0);
+
+    expect(Payment::where('user_id', $early->id)->count())->toBe(1);
+    $this->assertDatabaseHas(Payment::class, ['user_id' => $late->id, 'year' => 2027]);
+});
+
 test('command handles all users already having payments', function () {
     $competition = Competition::factory()->create([
         'name' => 'Test Competition',
