@@ -1,12 +1,10 @@
 <template>
-  <div class="container mx-auto">
-    <Breadcrumbs class="mb-6 pl-4" title="Konton" />
+  <div class="container mx-auto px-4 sm:px-6">
+    <Breadcrumbs class="mb-6" title="Konton" />
     <div v-if="ungranted.length > 0" class="flex flex-col mb-8">
-      <h2 class="text-2xl font-thin text-center m-4">Väntar på godkännande</h2>
-      <div class="-my-2 py-2 overflow-x-auto sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        <div
-          class="align-middle inline-block min-w-full shadow-sm overflow-hidden sm:rounded-lg border-b border-gray-200"
-        >
+      <h2 class="text-xl font-bold tracking-tight text-gkk mb-4">Väntar på godkännande</h2>
+      <div>
+        <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
           <table class="min-w-full">
             <thead>
               <tr>
@@ -53,10 +51,8 @@
     </div>
 
     <div class="flex flex-col">
-      <div class="-my-2 py-2 overflow-x-auto sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        <div
-          class="align-middle inline-block min-w-full shadow-sm overflow-hidden sm:rounded-lg border-b border-gray-200"
-        >
+      <div>
+        <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
           <div class="px-4 py-3 border-b border-gray-200 bg-gray-50">
             <div class="flex flex-wrap items-center gap-3">
               <div class="text-sm font-medium text-gray-600 whitespace-nowrap">
@@ -75,7 +71,7 @@
                 </div>
                 <input
                   v-model="search"
-                  class="block w-full rounded-md border-0 py-1.5 pl-10 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm/6"
+                  class="block w-full rounded-md border-0 py-1.5 pl-10 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-gkk sm:text-sm/6"
                   placeholder="Sök medlem"
                 />
               </div>
@@ -97,7 +93,7 @@
                     class="fixed w-[28rem] max-w-[calc(100vw-2rem)] bg-white rounded-md shadow-lg ring-1 ring-black/5 z-50 p-4"
                     :style="{ top: popoverPosition.top + 'px', left: popoverPosition.left + 'px' }"
                   >
-                    <div class="flex flex-col gap-3 text-sm font-thin">
+                    <div class="flex flex-col gap-3 text-sm text-gray-700">
                       <ToggleButton v-model="treasurerMode"><span class="ml-2">Kassörsläge</span></ToggleButton>
                       <ToggleButton v-model="show.juniors"
                         ><span class="ml-2">Visa ungdomar/juniorer upp till 23</span></ToggleButton
@@ -124,243 +120,249 @@
               </Button>
             </div>
           </div>
-          <table class="min-w-full">
-            <thead>
-              <tr>
-                <th class="w-12 border-b border-gray-200 bg-gray-50"></th>
-                <th
-                  @click="sortBy('first_name')"
-                  class="px-6 py-3 border-b border-gray-200 bg-gray-50 text-left text-xs leading-4 font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
-                >
-                  Namn
-                </th>
-                <th
-                  class="px-6 py-3 border-b border-gray-200 bg-gray-50 text-center text-xs leading-4 font-medium text-gray-500 uppercase tracking-wider"
-                ></th>
-                <th
-                  @click="sortBy('event_registrations')"
-                  v-show="!treasurerMode"
-                  class="cursor-pointer px-6 py-3 border-b border-gray-200 bg-gray-50 text-center text-xs leading-4 font-medium text-gray-500 uppercase tracking-wider"
-                  v-tooltip="'Bekräftad närvaro som funktionär. Inom parentes senaste 365 dagarna'"
-                >
-                  Bekr. funk.<br />(senaste 365 dagarna)
-                </th>
-                <th
-                  @click="sortBy('created_at')"
-                  class="w-[130px] px-6 py-3 border-b border-gray-200 bg-gray-50 text-center text-xs leading-4 font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
-                >
-                  Regdatum
-                </th>
-                <th
-                  @click="sortBy('last_visited_at')"
-                  class="w-[130px] px-6 py-3 border-b border-gray-200 bg-gray-50 text-center text-xs leading-4 font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
-                >
-                  Senaste besök
-                </th>
-                <th
-                  @click="sortBy('visits')"
-                  v-show="!treasurerMode"
-                  class="px-6 py-3 border-b border-gray-200 bg-gray-50 text-center text-xs leading-4 font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
-                >
-                  Antal besök
-                </th>
-                <th
-                  class="px-6 py-3 border-b border-gray-200 bg-gray-50 text-center text-xs leading-4 font-medium text-gray-500 uppercase tracking-wider"
-                >
-                  Licens.avg. 2026
-                </th>
-                <th
-                  class="px-6 py-3 border-b border-gray-200 bg-gray-50 text-center text-xs leading-4 font-medium text-gray-500 uppercase tracking-wider"
-                >
-                  Medl.avg. {{ getCurrentYear() }}
-                </th>
-                <th v-show="!treasurerMode" class="px-6 py-3 border-b border-gray-200 bg-gray-50"></th>
-              </tr>
-            </thead>
-            <tbody class="bg-white">
-              <tr
-                v-for="account in filteredSortedActiveAccounts"
-                :key="account.id"
-                :data-testid="`account-${account.id}`"
-              >
-                <td class="w-12 border-b border-gray-200 pl-4">
-                  <button
-                    type="button"
-                    @click="openSettingsModal(account)"
-                    class="flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gkk/10 hover:text-gkk focus:outline-none focus-visible:ring-2 focus-visible:ring-gkk/40"
-                    :aria-label="`Inställningar för ${account.first_name} ${account.last_name}`"
-                    :data-testid="`settings-${account.id}`"
+          <div class="overflow-x-auto">
+            <table class="min-w-full">
+              <thead>
+                <tr>
+                  <th class="w-12 border-b border-gray-200 bg-gray-50"></th>
+                  <th
+                    @click="sortBy('first_name')"
+                    class="px-6 py-3 border-b border-gray-200 bg-gray-50 text-left text-xs leading-4 font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
                   >
-                    <i class="fa fa-cog text-base"></i>
-                  </button>
-                </td>
-                <td class="px-2 py-2 whitespace-no-wrap border-b border-gray-200">
-                  <div class="flex items-center">
-                    <div class="ml-4">
-                      <div
-                        class="text-sm leading-5 font-medium"
-                        :class="account.ren_vinnare_education_completed_at ? 'text-green-600' : 'text-gray-900'"
-                        v-tooltip="
-                          account.ren_vinnare_education_completed_at
-                            ? 'Markerad som har genomfört Ren Vinnare-utbildningen'
-                            : ''
+                    Namn
+                  </th>
+                  <th
+                    class="px-6 py-3 border-b border-gray-200 bg-gray-50 text-center text-xs leading-4 font-medium text-gray-500 uppercase tracking-wider"
+                  ></th>
+                  <th
+                    @click="sortBy('event_registrations')"
+                    v-show="!treasurerMode"
+                    class="cursor-pointer px-6 py-3 border-b border-gray-200 bg-gray-50 text-center text-xs leading-4 font-medium text-gray-500 uppercase tracking-wider"
+                    v-tooltip="'Bekräftad närvaro som funktionär. Inom parentes senaste 365 dagarna'"
+                  >
+                    Bekr. funk.<br />(senaste 365 dagarna)
+                  </th>
+                  <th
+                    @click="sortBy('created_at')"
+                    class="w-[130px] px-6 py-3 border-b border-gray-200 bg-gray-50 text-center text-xs leading-4 font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
+                  >
+                    Regdatum
+                  </th>
+                  <th
+                    @click="sortBy('last_visited_at')"
+                    class="w-[130px] px-6 py-3 border-b border-gray-200 bg-gray-50 text-center text-xs leading-4 font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
+                  >
+                    Senaste besök
+                  </th>
+                  <th
+                    @click="sortBy('visits')"
+                    v-show="!treasurerMode"
+                    class="px-6 py-3 border-b border-gray-200 bg-gray-50 text-center text-xs leading-4 font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
+                  >
+                    Antal besök
+                  </th>
+                  <th
+                    class="px-6 py-3 border-b border-gray-200 bg-gray-50 text-center text-xs leading-4 font-medium text-gray-500 uppercase tracking-wider"
+                  >
+                    Licens.avg. 2026
+                  </th>
+                  <th
+                    class="px-6 py-3 border-b border-gray-200 bg-gray-50 text-center text-xs leading-4 font-medium text-gray-500 uppercase tracking-wider"
+                  >
+                    Medl.avg. {{ getCurrentYear() }}
+                  </th>
+                  <th v-show="!treasurerMode" class="px-6 py-3 border-b border-gray-200 bg-gray-50"></th>
+                </tr>
+              </thead>
+              <tbody class="bg-white">
+                <tr
+                  v-for="account in filteredSortedActiveAccounts"
+                  :key="account.id"
+                  :data-testid="`account-${account.id}`"
+                >
+                  <td class="w-12 border-b border-gray-200 pl-4">
+                    <button
+                      type="button"
+                      @click="openSettingsModal(account)"
+                      class="flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gkk/10 hover:text-gkk focus:outline-none focus-visible:ring-2 focus-visible:ring-gkk/40"
+                      :aria-label="`Inställningar för ${account.first_name} ${account.last_name}`"
+                      :data-testid="`settings-${account.id}`"
+                    >
+                      <i class="fa fa-cog text-base"></i>
+                    </button>
+                  </td>
+                  <td class="px-2 py-2 whitespace-no-wrap border-b border-gray-200">
+                    <div class="flex items-center">
+                      <div class="ml-4">
+                        <div
+                          class="text-sm leading-5 font-medium"
+                          :class="account.ren_vinnare_education_completed_at ? 'text-green-600' : 'text-gray-900'"
+                          v-tooltip="
+                            account.ren_vinnare_education_completed_at
+                              ? 'Markerad som har genomfört Ren Vinnare-utbildningen'
+                              : ''
+                          "
+                        >
+                          {{ account.first_name }} {{ account.last_name }}
+                          <i
+                            v-tooltip="{ content: `${account.email}<br>Klicka för att kopiera.`, html: true }"
+                            @click="copyEmail(account.email)"
+                            class="fa fa-envelope-o ml-2 cursor-pointer text-black"
+                          ></i>
+                        </div>
+                        <span v-if="account.licence_number" class="text-xs text-gray-500">
+                          {{ account.licence_number }}
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                  <td
+                    class="px-6 py-2 whitespace-no-wrap border-b border-gray-200 text-sm leading-5 text-gray-500 text-center"
+                  >
+                    <i v-if="isJunior(account)" class="fa fa-child text-gkk text-xl" v-tooltip="'Ungdom / Junior'"></i>
+                    <i
+                      v-else-if="account.is_student_over_23"
+                      class="fa fa-graduation-cap text-gkk text-xl"
+                      v-tooltip="'Student över 23'"
+                    ></i>
+                    <div v-if="isLOKAllowed(account)" class="text-gkk text-xl" v-tooltip="'LOK-berättigad'">
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 64 64"
+                        xml:space="preserve"
+                        class="inline-block"
+                        style="
+                          width: 1.75em;
+                          height: 1.75em;
+                          fill-rule: evenodd;
+                          clip-rule: evenodd;
+                          stroke-linecap: round;
+                          stroke-linejoin: round;
+                          stroke-miterlimit: 2;
                         "
                       >
-                        {{ account.first_name }} {{ account.last_name }}
+                        <path
+                          d="m37.278 14.519-21.203-2.45a4 4 0 0 0-4.433 3.514l-.763 6.606"
+                          style="fill: none; stroke: currentColor; stroke-width: 2px"
+                        />
+                        <path
+                          d="m15.001 20.404.322-2.782a1.867 1.867 0 0 1 2.069-1.641l2.976.344M53.202 19.117a4.001 4.001 0 0 0-4.609-3.28l-38.149 6.425a4.001 4.001 0 0 0-3.28 4.609l3.634 21.575a4 4 0 0 0 4.609 3.28l38.149-6.425a4.003 4.003 0 0 0 3.28-4.609l-3.634-21.575z"
+                          style="fill: none; stroke: currentColor; stroke-width: 2px"
+                        />
+                        <path
+                          d="m19.474 47.253-2.823.476a1.999 1.999 0 0 1-2.305-1.64l-.443-2.632m30.623-23.148 2.823-.475a1.998 1.998 0 0 1 2.305 1.64l.443 2.631m-38.365 6.462-.443-2.632a1.999 1.999 0 0 1 1.64-2.304l2.823-.476M52.268 36.996l.443 2.631a1.999 1.999 0 0 1-1.64 2.305l-2.823.475M33.221 29.788A2.334 2.334 0 1 0 32 33.781a2.336 2.336 0 0 1 2.69 1.914 2.336 2.336 0 0 1-3.911 2.079M31.225 29.177l-.311-1.841M33.086 40.226l-.311-1.841"
+                          style="fill: none; stroke: currentColor; stroke-width: 2px"
+                        />
+                      </svg>
+                    </div>
+                    <i
+                      v-if="account.is_honorary_member"
+                      class="fa fa-trophy text-gkk text-xl"
+                      v-tooltip="'Hedersmedlem'"
+                    ></i>
+                    <i
+                      v-if="account.explicit_registration_approval"
+                      class="fa fa-exclamation-triangle text-yellow-500 text-xl"
+                      v-tooltip="'Har explicit godkännande att anmäla sig till tävlingar trots 0 funktionärstillfällen'"
+                    ></i>
+                    <i
+                      v-if="account.background_check_valid_from"
+                      class="fa fa-shield text-gkk text-xl"
+                      v-tooltip="
+                        'Har lämnat in utdrag från belastningsregistret (' + account.background_check_valid_from + ')'
+                      "
+                    ></i>
+                  </td>
+                  <td v-show="!treasurerMode" class="px-6 py-2 whitespace-no-wrap border-b border-gray-200">
+                    <div class="text-sm leading-5 text-gray-500 text-center">
+                      {{ presentTotal(account.event_registrations) }}<br />({{
+                        presentLastYear(account.event_registrations)
+                      }})
+                    </div>
+                  </td>
+                  <td class="px-6 py-2 whitespace-no-wrap border-b border-gray-200">
+                    <div class="text-sm leading-5 text-gray-500 text-center">{{ dateString(account.created_at) }}</div>
+                  </td>
+                  <td class="px-6 py-2 whitespace-no-wrap border-b border-gray-200">
+                    <div class="text-sm leading-5 text-gray-500 text-center">
+                      {{ dateString(account.last_visited_at) }}
+                    </div>
+                  </td>
+                  <td
+                    v-show="!treasurerMode"
+                    class="px-6 py-2 whitespace-no-wrap border-b border-gray-200 text-sm leading-5 text-gray-500 text-center"
+                  >
+                    {{ account.visits }}
+                  </td>
+                  <td
+                    class="px-6 py-2 whitespace-no-wrap border-b border-gray-200 text-sm leading-5 text-gray-500 text-center"
+                  >
+                    <ToggleButton
+                      v-if="showPaymentToggle(account, 2026, 'SSFLICENSE')"
+                      @update:modelValue="updatePayment(account, 2026, 'SSFLICENSE')"
+                      :modelValue="hasPaid(account, 2026, 'SSFLICENSE')"
+                    />
+                    <i
+                      v-else
+                      @click="confirmCreateMissingLicense(account, 2026)"
+                      class="fa fa-plus-circle cursor-pointer transition hover:scale-125"
+                    ></i>
+                  </td>
+                  <td
+                    data-testid="membership-current-year"
+                    class="px-6 py-2 whitespace-no-wrap border-b border-gray-200 text-sm leading-5 text-gray-500 text-center"
+                  >
+                    <span v-if="account.is_honorary_member" class="text-xs italic">Hedersmedlem</span>
+                    <ToggleButton
+                      v-else-if="showPaymentToggle(account, getCurrentYear(), 'MEMBERSHIP')"
+                      @update:modelValue="updatePayment(account, getCurrentYear(), 'MEMBERSHIP')"
+                      :modelValue="hasPaid(account, getCurrentYear(), 'MEMBERSHIP')"
+                    />
+                  </td>
+                  <td
+                    v-show="!treasurerMode"
+                    class="px-6 py-2 whitespace-no-wrap text-right border-b border-gray-200 text-sm leading-5 font-medium"
+                  >
+                    <div class="flex items-center gap-2">
+                      <div v-if="user.role === 'superadmin'">
                         <i
-                          v-tooltip="{ content: `${account.email}<br>Klicka för att kopiera.`, html: true }"
-                          @click="copyEmail(account.email)"
-                          class="fa fa-envelope-o ml-2 cursor-pointer text-black"
+                          @click="confirmDemotion(account)"
+                          v-if="account.role === 'admin'"
+                          style="cursor: pointer"
+                          class="fa fa-star"
+                          v-tooltip="'Administratör, klicka för att ta bort rollen'"
+                        ></i>
+                        <i
+                          v-else-if="account.role === 'superadmin'"
+                          class="fa fa-star"
+                          v-tooltip="'Superadministratör'"
+                        ></i>
+                        <i
+                          @click="confirmPromotion(account)"
+                          v-else
+                          class="fa fa-star-o"
+                          style="cursor: pointer"
+                          v-tooltip="'Gör till administratör'"
                         ></i>
                       </div>
-                      <span v-if="account.licence_number" class="text-xs font-light">
-                        {{ account.licence_number }}
-                      </span>
+                      <div v-else>
+                        <i v-if="account.role === 'admin'" class="fa fa-star" v-tooltip="'Administratör'"></i>
+                        <i v-if="account.role === 'superadmin'" class="fa fa-star" v-tooltip="'Superadministratör'"></i>
+                      </div>
                     </div>
-                  </div>
-                </td>
-                <td
-                  class="px-6 py-2 whitespace-no-wrap border-b border-gray-200 text-sm leading-5 text-gray-500 text-center"
-                >
-                  <i v-if="isJunior(account)" class="fa fa-child text-gkk text-xl" v-tooltip="'Ungdom / Junior'"></i>
-                  <i
-                    v-else-if="account.is_student_over_23"
-                    class="fa fa-graduation-cap text-gkk text-xl"
-                    v-tooltip="'Student över 23'"
-                  ></i>
-                  <div v-if="isLOKAllowed(account)" class="text-gkk text-xl" v-tooltip="'LOK-berättigad'">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      viewBox="0 0 64 64"
-                      xml:space="preserve"
-                      class="inline-block"
-                      style="
-                        width: 1.75em;
-                        height: 1.75em;
-                        fill-rule: evenodd;
-                        clip-rule: evenodd;
-                        stroke-linecap: round;
-                        stroke-linejoin: round;
-                        stroke-miterlimit: 2;
-                      "
-                    >
-                      <path
-                        d="m37.278 14.519-21.203-2.45a4 4 0 0 0-4.433 3.514l-.763 6.606"
-                        style="fill: none; stroke: currentColor; stroke-width: 2px"
-                      />
-                      <path
-                        d="m15.001 20.404.322-2.782a1.867 1.867 0 0 1 2.069-1.641l2.976.344M53.202 19.117a4.001 4.001 0 0 0-4.609-3.28l-38.149 6.425a4.001 4.001 0 0 0-3.28 4.609l3.634 21.575a4 4 0 0 0 4.609 3.28l38.149-6.425a4.003 4.003 0 0 0 3.28-4.609l-3.634-21.575z"
-                        style="fill: none; stroke: currentColor; stroke-width: 2px"
-                      />
-                      <path
-                        d="m19.474 47.253-2.823.476a1.999 1.999 0 0 1-2.305-1.64l-.443-2.632m30.623-23.148 2.823-.475a1.998 1.998 0 0 1 2.305 1.64l.443 2.631m-38.365 6.462-.443-2.632a1.999 1.999 0 0 1 1.64-2.304l2.823-.476M52.268 36.996l.443 2.631a1.999 1.999 0 0 1-1.64 2.305l-2.823.475M33.221 29.788A2.334 2.334 0 1 0 32 33.781a2.336 2.336 0 0 1 2.69 1.914 2.336 2.336 0 0 1-3.911 2.079M31.225 29.177l-.311-1.841M33.086 40.226l-.311-1.841"
-                        style="fill: none; stroke: currentColor; stroke-width: 2px"
-                      />
-                    </svg>
-                  </div>
-                  <i
-                    v-if="account.is_honorary_member"
-                    class="fa fa-trophy text-gkk text-xl"
-                    v-tooltip="'Hedersmedlem'"
-                  ></i>
-                  <i
-                    v-if="account.explicit_registration_approval"
-                    class="fa fa-exclamation-triangle text-yellow-500 text-xl"
-                    v-tooltip="'Har explicit godkännande att anmäla sig till tävlingar trots 0 funktionärstillfällen'"
-                  ></i>
-                  <i
-                    v-if="account.background_check_valid_from"
-                    class="fa fa-shield text-gkk text-xl"
-                    v-tooltip="
-                      'Har lämnat in utdrag från belastningsregistret (' + account.background_check_valid_from + ')'
-                    "
-                  ></i>
-                </td>
-                <td v-show="!treasurerMode" class="px-6 py-2 whitespace-no-wrap border-b border-gray-200">
-                  <div class="text-sm leading-5 text-gray-500 text-center">
-                    {{ presentTotal(account.event_registrations) }}<br />({{
-                      presentLastYear(account.event_registrations)
-                    }})
-                  </div>
-                </td>
-                <td class="px-6 py-2 whitespace-no-wrap border-b border-gray-200">
-                  <div class="text-sm leading-5 text-gray-500 text-center">{{ dateString(account.created_at) }}</div>
-                </td>
-                <td class="px-6 py-2 whitespace-no-wrap border-b border-gray-200">
-                  <div class="text-sm leading-5 text-gray-500 text-center">
-                    {{ dateString(account.last_visited_at) }}
-                  </div>
-                </td>
-                <td
-                  v-show="!treasurerMode"
-                  class="px-6 py-2 whitespace-no-wrap border-b border-gray-200 text-sm leading-5 text-gray-500 text-center"
-                >
-                  {{ account.visits }}
-                </td>
-                <td
-                  class="px-6 py-2 whitespace-no-wrap border-b border-gray-200 text-sm leading-5 text-gray-500 text-center"
-                >
-                  <ToggleButton
-                    v-if="showPaymentToggle(account, 2026, 'SSFLICENSE')"
-                    @update:modelValue="updatePayment(account, 2026, 'SSFLICENSE')"
-                    :modelValue="hasPaid(account, 2026, 'SSFLICENSE')"
-                  />
-                  <i
-                    v-else
-                    @click="confirmCreateMissingLicense(account, 2026)"
-                    class="fa fa-plus-circle cursor-pointer transition hover:scale-125"
-                  ></i>
-                </td>
-                <td
-                  data-testid="membership-current-year"
-                  class="px-6 py-2 whitespace-no-wrap border-b border-gray-200 text-sm leading-5 text-gray-500 text-center"
-                >
-                  <span v-if="account.is_honorary_member" class="text-xs italic">Hedersmedlem</span>
-                  <ToggleButton
-                    v-else-if="showPaymentToggle(account, getCurrentYear(), 'MEMBERSHIP')"
-                    @update:modelValue="updatePayment(account, getCurrentYear(), 'MEMBERSHIP')"
-                    :modelValue="hasPaid(account, getCurrentYear(), 'MEMBERSHIP')"
-                  />
-                </td>
-                <td
-                  v-show="!treasurerMode"
-                  class="px-6 py-2 whitespace-no-wrap text-right border-b border-gray-200 text-sm leading-5 font-medium"
-                >
-                  <div class="flex items-center gap-2">
-                    <div v-if="user.role === 'superadmin'">
-                      <i
-                        @click="confirmDemotion(account)"
-                        v-if="account.role === 'admin'"
-                        style="cursor: pointer"
-                        class="fa fa-star"
-                        v-tooltip="'Administratör, klicka för att ta bort rollen'"
-                      ></i>
-                      <i
-                        v-else-if="account.role === 'superadmin'"
-                        class="fa fa-star"
-                        v-tooltip="'Superadministratör'"
-                      ></i>
-                      <i
-                        @click="confirmPromotion(account)"
-                        v-else
-                        class="fa fa-star-o"
-                        style="cursor: pointer"
-                        v-tooltip="'Gör till administratör'"
-                      ></i>
-                    </div>
-                    <div v-else>
-                      <i v-if="account.role === 'admin'" class="fa fa-star" v-tooltip="'Administratör'"></i>
-                      <i v-if="account.role === 'superadmin'" class="fa fa-star" v-tooltip="'Superadministratör'"></i>
-                    </div>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
         <div class="text-center mt-4" v-tooltip="'Excel-fil med medlemmarna som visas ovan'">
           <svg
+            role="button"
+            tabindex="0"
+            aria-label="Hämta Excel-fil"
             @click="excel"
+            @keydown.enter="excel"
             class="mx-auto cursor-pointer"
             xmlns="http://www.w3.org/2000/svg"
             x="0px"
@@ -399,26 +401,28 @@
       </div>
     </div>
 
-    <div class="flex flex-col mt-4 items-center justify-center">
-      <h2 class="text-xl font-thin text-center m-4">Lägg till nya konton</h2>
-      <div class="w-1/2 font-thin mb-4">
+    <div class="mx-auto mt-8 flex max-w-2xl flex-col items-center justify-center">
+      <h2 class="text-xl font-bold tracking-tight text-gkk mb-4">Lägg till nya konton</h2>
+      <div class="w-full text-sm leading-relaxed text-gray-600 mb-4">
         Nedan kan du klistra in konton från exempelvis Excel, eller skriva manuellt. Ange dessa i formatet "Förnamn
         Efternamn Epost" där antingen tabb eller ; (semikolon) avgränsar fälten. Ange en person per rad.
       </div>
-      <div class="w-1/2 font-thin mb-4">
+      <div class="w-full text-sm leading-relaxed text-gray-600 mb-4">
         Epostadresser som redan finns i systemet kommer ignoreras. Tillagda konton kommer automatiskt skicka ut ett
         epost till användaren med en länk för att logga in och ange ett lösenord.
       </div>
-      <textarea v-model="newAccountsString" class="mx-auto w-1/2 h-32 border rounded-sm p-2"></textarea>
+      <textarea
+        v-model="newAccountsString"
+        aria-label="Nya konton, ett per rad"
+        class="w-full h-32 border border-gray-300 rounded-md p-2 focus:border-gkk focus:ring-gkk sm:text-sm"
+      ></textarea>
       <Button @click="createAccounts" class="mt-2">Skapa konton</Button>
     </div>
 
     <div v-if="inactiveAccounts.length > 0" class="flex flex-col mb-8 mt-8">
-      <h2 class="text-2xl font-thin text-center m-4">{{ inactiveAccounts.length }} inaktiverade konton</h2>
-      <div class="-my-2 py-2 overflow-x-auto sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        <div
-          class="align-middle inline-block min-w-full shadow-sm overflow-hidden sm:rounded-lg border-b border-gray-200"
-        >
+      <h2 class="text-xl font-bold tracking-tight text-gkk mb-4">{{ inactiveAccounts.length }} inaktiverade konton</h2>
+      <div>
+        <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
           <table data-testid="inactive-accounts-table" class="min-w-full">
             <thead>
               <tr>
@@ -456,7 +460,7 @@
                           class="fa fa-envelope-o ml-2 cursor-pointer"
                         ></i>
                       </div>
-                      <span v-if="account.licence_number" class="text-xs font-light">
+                      <span v-if="account.licence_number" class="text-xs text-gray-500">
                         {{ account.licence_number }}
                       </span>
                     </div>
@@ -485,7 +489,7 @@
       <template #footer="{ close }">
         <div class="flex gap-2 items-center justify-center mt-4">
           <Button @click="close" type="secondary">Nej</Button>
-          <Button @click="createMissingLicense" type="danger">Ja, skapa licensavgift</Button>
+          <Button @click="createMissingLicense">Ja, skapa licensavgift</Button>
         </div>
       </template>
     </Modal>
@@ -567,7 +571,7 @@
             <input
               type="date"
               data-testid="background-check-date"
-              class="block rounded-md border-0 py-1.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm"
+              class="block rounded-md border-0 py-1.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-gkk sm:text-sm"
               :value="selectedAccount.background_check_valid_from"
               @change="updateBackgroundCheckFromModal($event.target.value)"
             />

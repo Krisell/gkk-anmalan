@@ -3,7 +3,7 @@
     <div class="flex items-start justify-between gap-4 flex-wrap mb-6">
       <div>
         <Breadcrumbs title="Tävlingsanmälan" />
-        <p class="text-gray-500 mt-1 text-sm">Här kan du se aktuella tävlingar och anmäla ditt intresse.</p>
+        <p class="text-gray-500 mt-3 text-sm">Här kan du se aktuella tävlingar och anmäla ditt intresse.</p>
       </div>
       <a
         v-if="isAdmin"

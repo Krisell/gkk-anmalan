@@ -1,15 +1,15 @@
 <template>
-  <div class="container mx-auto">
-    <Breadcrumbs class="mb-6 pl-4" title="Betalningsadministration" />
+  <div class="container mx-auto px-4 sm:px-6">
+    <Breadcrumbs class="mb-6" title="Betalningsadministration" />
 
     <!-- Filters -->
     <div class="flex flex-col items-center mb-6">
-      <div class="flex gap-4 mb-4">
+      <div class="flex flex-wrap justify-center gap-4 mb-4">
         <div class="flex flex-col gap-2">
           <label class="text-sm font-medium text-gray-700">Betalningstyp</label>
           <select
             v-model="filters.type"
-            class="rounded-md border-0 py-1.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-indigo-600"
+            class="rounded-md border-0 py-1.5 pl-3 pr-10 text-gray-900 sm:text-sm/6 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-gkk"
           >
             <option value="">Alla typer</option>
             <option value="MEMBERSHIP">Medlemsavgift</option>
@@ -21,7 +21,7 @@
           <label class="text-sm font-medium text-gray-700">Status</label>
           <select
             v-model="filters.state"
-            class="rounded-md border-0 py-1.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-indigo-600"
+            class="rounded-md border-0 py-1.5 pl-3 pr-10 text-gray-900 sm:text-sm/6 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-gkk"
           >
             <option value="">Alla statusar</option>
             <option value="PAID">Betald</option>
@@ -33,7 +33,7 @@
           <label class="text-sm font-medium text-gray-700">År</label>
           <select
             v-model="filters.year"
-            class="rounded-md border-0 py-1.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-indigo-600"
+            class="rounded-md border-0 py-1.5 pl-3 pr-10 text-gray-900 sm:text-sm/6 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-gkk"
           >
             <option value="">Alla år</option>
             <option v-for="year in availableYears" :key="year" :value="year">{{ year }}</option>
@@ -67,7 +67,7 @@
         </div>
         <input
           v-model="search"
-          class="block w-full rounded-md border-0 py-1.5 pl-10 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm/6"
+          class="block w-full rounded-md border-0 py-1.5 pl-10 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-gkk sm:text-sm/6"
           placeholder="Sök medlem"
         />
       </div>
@@ -75,10 +75,8 @@
 
     <!-- Payments Table -->
     <div class="flex flex-col">
-      <div class="-my-2 py-2 overflow-x-auto sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        <div
-          class="align-middle inline-block min-w-full shadow-sm overflow-hidden sm:rounded-lg border-b border-gray-200"
-        >
+      <div>
+        <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
           <table class="min-w-full">
             <thead>
               <tr>
@@ -197,15 +195,15 @@
 
     <!-- Summary Stats -->
     <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div class="bg-white p-6 rounded-lg shadow-sm">
+      <div class="bg-white p-6 rounded-lg border border-gray-200 shadow-sm">
         <h3 class="text-lg font-medium text-gray-900 mb-2">Total antal betalningar</h3>
         <p class="text-3xl font-bold text-gray-700">{{ filteredSortedPayments.length }}</p>
       </div>
-      <div class="bg-white p-6 rounded-lg shadow-sm">
+      <div class="bg-white p-6 rounded-lg border border-gray-200 shadow-sm">
         <h3 class="text-lg font-medium text-gray-900 mb-2">Betalda</h3>
         <p class="text-3xl font-bold text-green-600">{{ paidCount }}</p>
       </div>
-      <div class="bg-white p-6 rounded-lg shadow-sm">
+      <div class="bg-white p-6 rounded-lg border border-gray-200 shadow-sm">
         <h3 class="text-lg font-medium text-gray-900 mb-2">Väntande/Obetalda</h3>
         <p class="text-3xl font-bold text-red-600">{{ unpaidCount }}</p>
       </div>

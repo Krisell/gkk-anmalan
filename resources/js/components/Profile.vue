@@ -111,11 +111,15 @@
                       <i class="fa fa-clock-o"></i>
                       Löper ut {{ renderDate(agreement.expiresAt) }}
                     </div>
-                    <div v-else-if="agreement.signedAt" class="mt-0.5 flex items-center gap-1 text-xs text-green-700">
-                      <i class="fa fa-check-circle"></i>
-                      Signerat {{ renderDate(agreement.signedAt) }}
-                      <span v-if="agreement.expiresAt" class="text-gray-500"
-                        >· giltigt till {{ renderDate(agreement.expiresAt) }}</span
+                    <div
+                      v-else-if="agreement.signedAt"
+                      class="mt-0.5 flex flex-wrap items-center gap-x-1 text-xs text-green-700"
+                    >
+                      <span class="whitespace-nowrap"
+                        ><i class="fa fa-check-circle mr-1"></i>Signerat {{ renderDate(agreement.signedAt) }}</span
+                      >
+                      <span v-if="agreement.expiresAt" class="whitespace-nowrap text-gray-500"
+                        >giltigt till {{ renderDate(agreement.expiresAt) }}</span
                       >
                     </div>
                   </div>

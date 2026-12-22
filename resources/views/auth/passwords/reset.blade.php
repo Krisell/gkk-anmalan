@@ -1,36 +1,17 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="flex flex-col justify-center sm:px-6 lg:px-8">
-  <div class="sm:mx-auto sm:w-full sm:max-w-md">
-    <img class="mx-auto h-24 w-auto" src="https://goteborg-kraftsportklubb.web.app/img/logo-min.png" alt="GKK Logo">
-  </div>
+<x-password-card title="Återställ lösenord" intro="Välj ett nytt lösenord för ditt konto.">
+  <form method="POST" action="{{ route('password.update') }}" class="space-y-5">
+    @csrf
 
-  <div class="mt-2 sm:mx-auto sm:w-full sm:max-w-md">
-    <h2 class="text-center text-2xl font-thin my-4">Återställ lösenord</h2>
-        <div class="bg-white py-8 px-4 shadow-sm sm:rounded-lg sm:px-10">
-            <form method="POST" action="{{ route('password.update') }}">
-                @csrf
+    <input type="hidden" name="token" value="{{ $token }}">
 
-                <input type="hidden" name="token" value="{{ $token }}">
+    <x-password-input name="email" label="Epost" type="email" autocomplete="email" :value="$email ?? old('email')" />
+    <x-password-input name="password" label="Nytt lösenord" type="password" autocomplete="new-password" />
+    <x-password-input name="password_confirmation" label="Bekräfta lösenord" type="password" autocomplete="new-password" />
 
-                <div class="rounded-md shadow-xs">
-                    <div>
-                        <input aria-label="Epost" name="email" type="email" value="{{ $email ?? old('email') }}" required class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 focus:z-10 sm:text-sm sm:leading-5" placeholder="Epost">
-                    </div>
-                    <div class="-mt-px">
-                        <input aria-label="Lösenord" name="password" type="password" required class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 focus:z-10 sm:text-sm sm:leading-5" placeholder="Lösenord">
-                    </div>
-                    <div class="-mt-px">
-                        <input aria-label="Bekräfta lösenord" name="password_confirmation" type="password" required class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 focus:z-10 sm:text-sm sm:leading-5" placeholder="Bekräfta lösenord">
-                    </div>
-                </div>
-
-                <x-button class="mt-6">
-                    Återställ lösenord
-                </x-button>
-            </form>
-        </div>
-    </div>
-</div>
+    <button type="submit" class="w-full rounded-xl bg-gkk px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-gkk/20 transition hover:-translate-y-0.5 hover:bg-gkk-light focus:outline-none focus:ring-2 focus:ring-gkk focus:ring-offset-2">Återställ lösenord</button>
+  </form>
+</x-password-card>
 @endsection

@@ -13,8 +13,10 @@
           >
             <span
               v-if="crumb.icon"
-              class="flex h-6 w-6 items-center justify-center rounded-full text-xs transition-colors"
-              :class="index === 0 ? 'bg-gkk text-white group-hover:bg-gkk-light' : 'bg-gkk/5 text-gkk/70'"
+              class="h-6 w-6 items-center justify-center rounded-full text-xs transition-colors"
+              :class="
+                index === 0 ? 'flex bg-gkk text-white group-hover:bg-gkk-light' : 'hidden bg-gkk/5 text-gkk/70 sm:flex'
+              "
               aria-hidden="true"
             >
               <i class="fa" :class="`fa-${crumb.icon}`"></i>

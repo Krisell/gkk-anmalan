@@ -1,4 +1,5 @@
 @extends('layouts.app')
+@section('title', 'Om GKK')
 
 @section('content')
 @php

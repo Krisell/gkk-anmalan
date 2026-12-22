@@ -1,10 +1,10 @@
 <template>
   <div class="container mx-auto max-w-5xl px-4">
-    <h1 class="text-center text-3xl font-thin mt-10 mb-6">Administration av klubbrekord</h1>
+    <Breadcrumbs class="mb-6" title="Admin - Klubbrekord" />
 
     <!-- Add New Record Form -->
     <div class="bg-white rounded-lg shadow-xs border border-gray-200 mb-8 overflow-hidden">
-      <div class="bg-gray-800 px-5 py-3">
+      <div class="bg-gkk px-5 py-3">
         <h2 class="text-white font-medium">Lägg till nytt rekord</h2>
       </div>
 
@@ -103,13 +103,13 @@
           :key="weightClass"
           class="bg-white rounded-lg shadow-xs overflow-hidden border border-gray-200"
         >
-          <div class="bg-gray-800 px-4 py-2.5">
+          <div class="bg-gkk px-4 py-2.5">
             <h3 class="text-white font-medium">{{ gender.label }} {{ weightClass }} kg</h3>
           </div>
 
           <div class="divide-y divide-gray-100">
             <div v-for="event in events" :key="event" class="px-4 py-3 hover:bg-gray-50 transition-colors">
-              <div class="text-xs text-gray-400 uppercase tracking-wide font-medium">{{ event }}</div>
+              <div class="text-xs text-gray-500 uppercase tracking-wide font-medium">{{ event }}</div>
               <div v-if="getRecord(gender.value, weightClass, event)" class="mt-1">
                 <div class="flex items-end justify-between gap-2">
                   <div class="flex-1 min-w-0">
@@ -121,15 +121,15 @@
                     </div>
                     <div class="flex items-baseline gap-2 mt-0.5">
                       <span class="text-xl font-bold text-gray-600">{{
-                        getRecord(gender.value, weightClass, event).result
+                        String(getRecord(gender.value, weightClass, event).result).replace('.', ',')
                       }}</span>
-                      <span class="text-sm text-gray-400">kg</span>
+                      <span class="text-sm text-gray-500">kg</span>
                       <span
                         :class="[
                           'text-xs ml-auto',
                           withinAYear(getRecord(gender.value, weightClass, event).competition_date)
-                            ? 'text-green-600 font-medium'
-                            : 'text-gray-400',
+                            ? 'text-green-700 font-medium'
+                            : 'text-gray-500',
                         ]"
                         v-tooltip.bottom="
                           withinAYear(getRecord(gender.value, weightClass, event).competition_date)
@@ -143,7 +143,7 @@
                   </div>
                   <button
                     @click.prevent="confirmDelete(getRecord(gender.value, weightClass, event))"
-                    class="p-1.5 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-sm transition-colors shrink-0"
+                    class="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-sm transition-colors shrink-0"
                     title="Ta bort"
                   >
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -198,12 +198,13 @@
 </template>
 
 <script>
+import Breadcrumbs from './ui/Breadcrumbs.vue'
 import Button from './ui/Button.vue'
 import Date from '../modules/Date.js'
 import axios from 'axios'
 
 export default {
-  components: { Button },
+  components: { Breadcrumbs, Button },
   props: ['results', 'users'],
   data() {
     return {

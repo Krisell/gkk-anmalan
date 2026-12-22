@@ -1,23 +1,27 @@
 <template>
-  <div class="container mx-auto">
+  <div class="container mx-auto px-4 sm:px-6">
     <Breadcrumbs
-      class="mb-6 pl-4"
+      class="mb-6"
       :items="[{ name: 'Admin - Funktionärsanmälningar', href: '/admin/events' }]"
       :title="event.name"
     >
-      <i
-        class="fa fa-clipboard text-lg text-gray-400 hover:text-gkk cursor-pointer transition-colors"
+      <button
+        type="button"
+        class="text-lg text-gray-400 hover:text-gkk transition-colors"
+        aria-label="Kopiera epostadresserna för alla anmälda"
         v-tooltip="'Kopiera epostadresserna för alla anmälda'"
         @click="copyEmails"
-      ></i>
+      >
+        <i class="fa fa-clipboard" aria-hidden="true"></i>
+      </button>
     </Breadcrumbs>
-    <div class="bg-white shadow-sm sm:rounded-lg mb-6">
+    <div class="rounded-lg border border-gray-200 bg-white shadow-sm mb-6">
       <div class="px-4 py-5 sm:p-6">
         <div>
           <label for="location" class="block text-sm leading-5 font-medium text-gray-700">Filtrering</label>
           <select
             v-model="showFilter"
-            class="mt-1 form-select block w-full pl-3 pr-10 py-2 text-base leading-6 border-gray-300 focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 sm:text-sm sm:leading-5 border rounded-sm"
+            class="mt-1 form-select block w-full pl-3 pr-10 py-2 text-base leading-6 border-gray-300 focus:outline-hidden focus:border-gkk focus:ring-gkk sm:text-sm sm:leading-5 border rounded-sm"
           >
             <option value="all">Visa alla</option>
             <option value="1">Visa endast de som tackat ja ({{ countYes }} st)</option>
@@ -27,10 +31,8 @@
       </div>
     </div>
     <div class="flex flex-col">
-      <div class="-my-2 py-2 overflow-x-auto sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        <div
-          class="align-middle inline-block min-w-full shadow-sm overflow-hidden sm:rounded-lg border-b border-gray-200"
-        >
+      <div>
+        <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
           <table class="min-w-full">
             <thead>
               <tr>
@@ -102,11 +104,11 @@
       </div>
     </div>
 
-    <div class="mb-2 mt-6 flex items-end">
-      <div>
+    <div class="mb-2 mt-6 flex flex-wrap items-center gap-3">
+      <div class="w-full sm:w-72">
         <select
           v-model="userToAdd"
-          class="mt-1 block form-select w-72 py-2 px-3 border border-gray-300 bg-white rounded-md shadow-xs focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 transition duration-150 ease-in-out sm:text-sm sm:leading-5"
+          class="block form-select w-full py-2 pl-3 pr-10 border border-gray-300 bg-white rounded-md shadow-xs focus:outline-hidden focus:border-gkk focus:ring-gkk transition duration-150 ease-in-out sm:text-sm sm:leading-5"
         >
           <option value="">Lägg till ytterligare medlem manuellt</option>
           <option v-for="lifter in remainingUsers" :key="lifter.key" :value="lifter.id">
@@ -115,7 +117,7 @@
         </select>
       </div>
 
-      <div class="flex mt-4 ml-4">
+      <div class="flex">
         <Button @click="addUser">Lägg till (och markera som närvarande)</Button>
       </div>
     </div>
@@ -123,7 +125,11 @@
     <div class="text-center">
       <svg
         v-tooltip="'Hämta Excel-fil'"
+        role="button"
+        tabindex="0"
+        aria-label="Hämta Excel-fil"
         @click="excel"
+        @keydown.enter="excel"
         class="mx-auto cursor-pointer"
         xmlns="http://www.w3.org/2000/svg"
         x="0px"
@@ -175,7 +181,7 @@
         <select
           v-model="registrationToEdit.status"
           id="location"
-          class="mt-1 form-select block w-full pl-3 pr-10 py-2 text-base leading-6 border-gray-300 focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 sm:text-sm sm:leading-5 rounded-sm border"
+          class="mt-1 form-select block w-full pl-3 pr-10 py-2 text-base leading-6 border-gray-300 focus:outline-hidden focus:border-gkk focus:ring-gkk sm:text-sm sm:leading-5 rounded-sm border"
         >
           <option value="1">Ja</option>
           <option value="0">Nej</option>
@@ -193,7 +199,7 @@
       <template #footer="{ close }">
         <div class="flex gap-2 items-center justify-center mt-4">
           <Button type="secondary" @click="close">Stäng</Button>
-          <Button type="danger" @click="confirmEditRegistration">Uppdatera</Button>
+          <Button @click="confirmEditRegistration">Uppdatera</Button>
         </div>
       </template>
     </Modal>

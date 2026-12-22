@@ -41,4 +41,18 @@ class ResetPasswordController extends Controller
             'password' => 'required|confirmed|min:6',
         ];
     }
+
+    /**
+     * Get the password reset validation error messages.
+     *
+     * @return array
+     */
+    protected function validationErrorMessages()
+    {
+        return [
+            'email.*' => 'Skriv en giltig epostadress.',
+            'password.confirmed' => 'Lösenorden är inte lika.',
+            'password.*' => 'Lösenordet måste vara minst 6 tecken.',
+        ];
+    }
 }

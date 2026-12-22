@@ -1,7 +1,9 @@
 <template>
   <div>
     <div v-if="hasPendingPayments" class="max-w-6xl mx-auto px-4 mt-4">
-      <div class="bg-red-50 border border-red-200 border-l-4 border-l-red-500 text-red-700 px-4 py-3 rounded-sm">
+      <div
+        class="bg-red-50 border border-red-200 border-l-4 border-l-red-500 text-red-700 px-4 py-3 rounded-lg text-sm leading-relaxed"
+      >
         Du har obetalda avgifter. Klicka på "Profil" för mer information.<br />Efter betalning kan det ta några dagar
         innan denna notisering försvinner.
       </div>
@@ -12,7 +14,7 @@
       class="max-w-6xl mx-auto px-4 mt-4"
     >
       <div
-        class="bg-yellow-50 border border-yellow-200 border-l-4 border-l-yellow-500 text-yellow-700 px-4 py-3 rounded-sm"
+        class="bg-yellow-50 border border-yellow-200 border-l-4 border-l-yellow-500 text-yellow-800 px-4 py-3 rounded-lg text-sm leading-relaxed"
       >
         Systemet kan inte se att du har hjälpt till som funktionär under det senaste året. Detta kan påverka din
         möjlighet att anmäla dig till tävlingar. Kontakta styrelsen om du har frågor.
@@ -20,7 +22,7 @@
     </div>
 
     <div v-if="user && user.granted_by == 0" class="text-center">
-      <h3 class="mt-6 font-thin text-xl">
+      <h3 class="mx-auto mt-6 max-w-2xl px-4 text-lg leading-relaxed text-gray-700">
         Välkommen till GKK!<br />
         Innan du kan börja använda systemet behöver ditt konto godkännas av administratören.
       </h3>
@@ -42,7 +44,7 @@
           </div>
         </div>
 
-        <div class="mt-6 grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+        <div class="mt-6 grid gap-3 grid-cols-2" :class="isAdmin ? 'md:grid-cols-3 lg:grid-cols-6' : 'lg:grid-cols-4'">
           <a
             v-for="card in cards"
             :key="card.href"
@@ -115,13 +117,13 @@
               <div class="flex gap-2 shrink-0">
                 <button
                   @click="completeTask(task, 'done')"
-                  class="px-3 py-1.5 rounded-sm bg-gkk text-white text-sm hover:bg-gkk/90"
+                  class="px-3 py-1.5 rounded-md bg-gkk text-white text-sm hover:bg-gkk/90"
                 >
                   Klar
                 </button>
                 <button
                   @click="completeTask(task, 'not_applicable')"
-                  class="px-3 py-1.5 rounded-sm border border-gray-300 text-gray-700 text-sm hover:bg-gray-50"
+                  class="px-3 py-1.5 rounded-md border border-gray-300 text-gray-700 text-sm hover:bg-gray-50"
                 >
                   Ej aktuellt
                 </button>
@@ -132,7 +134,10 @@
       </div>
     </template>
 
-    <div v-if="!user" class="relative isolate flex min-h-[calc(100svh-14rem)] items-center justify-center px-4 py-10">
+    <div
+      v-if="!user"
+      class="relative isolate overflow-x-clip flex min-h-[calc(100svh-14rem)] items-center justify-center px-4 py-10"
+    >
       <div
         class="absolute left-1/2 top-1/3 -z-10 h-[28rem] w-[28rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gkk/10 blur-3xl"
       ></div>

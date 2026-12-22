@@ -1,4 +1,5 @@
 @extends('layouts.app')
+@section('title', 'Klubbrekord')
 
 @section('content')
 <x-page-hero image="https://goteborg-kraftsportklubb.web.app/img/bankpress-min.jpg" eyebrow="Tunga lyft" title="Klubbrekord">

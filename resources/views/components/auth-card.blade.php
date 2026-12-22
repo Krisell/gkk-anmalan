@@ -1,6 +1,6 @@
 @props(['active' => 'login'])
 
-<div class="relative isolate flex justify-center px-4 pb-12 pt-4 sm:pt-8">
+<div class="relative isolate overflow-x-clip flex justify-center px-4 pb-12 pt-4 sm:pt-8">
   <div class="absolute left-1/2 top-1/3 -z-10 h-[28rem] w-[28rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gkk/10 blur-3xl"></div>
 
   <div class="grid w-full max-w-md gap-6 lg:max-w-5xl lg:grid-cols-2 lg:gap-x-8">

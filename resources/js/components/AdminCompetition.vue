@@ -1,23 +1,27 @@
 <template>
-  <div class="container mx-auto">
+  <div class="container mx-auto px-4 sm:px-6">
     <Breadcrumbs
-      class="mb-6 pl-4"
+      class="mb-6"
       :items="[{ name: 'Admin - Tävlingsanmälan', href: '/admin/competitions' }]"
       :title="competition.name"
     >
-      <i
-        class="fa fa-clipboard text-lg text-gray-400 hover:text-gkk cursor-pointer transition-colors"
+      <button
+        type="button"
+        class="text-lg text-gray-400 hover:text-gkk transition-colors"
+        aria-label="Kopiera epostadresserna för alla anmälda"
         v-tooltip="'Kopiera epostadresserna för alla anmälda'"
         @click="copyEmails"
-      ></i>
+      >
+        <i class="fa fa-clipboard" aria-hidden="true"></i>
+      </button>
     </Breadcrumbs>
-    <div class="bg-white shadow-sm sm:rounded-lg mb-6">
+    <div class="rounded-lg border border-gray-200 bg-white shadow-sm mb-6">
       <div class="px-4 py-5 sm:p-6">
         <div>
           <label for="location" class="block text-sm leading-5 font-medium text-gray-700">Filtrering</label>
           <select
             v-model="showFilter"
-            class="mt-1 form-select block w-full pl-3 pr-10 py-2 text-base leading-6 border-gray-300 focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 sm:text-sm sm:leading-5 rounded-sm border"
+            class="mt-1 form-select block w-full pl-3 pr-10 py-2 text-base leading-6 border-gray-300 focus:outline-hidden focus:border-gkk focus:ring-gkk sm:text-sm sm:leading-5 rounded-sm border"
           >
             <option value="all">Visa alla</option>
             <option value="1">Visa endast de som tackat ja ({{ countYes }} st)</option>
@@ -27,10 +31,8 @@
       </div>
     </div>
     <div class="flex flex-col">
-      <div class="-my-2 py-2 overflow-x-auto sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        <div
-          class="align-middle inline-block min-w-full shadow-sm overflow-hidden sm:rounded-lg border-b border-gray-200"
-        >
+      <div>
+        <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
           <table data-testid="competition-table" class="min-w-full">
             <thead>
               <tr>
@@ -146,7 +148,11 @@
 
     <div class="text-center mt-4" v-tooltip="'Hämta Excel-fil'">
       <svg
+        role="button"
+        tabindex="0"
+        aria-label="Hämta Excel-fil"
         @click="excel"
+        @keydown.enter="excel"
         class="mx-auto cursor-pointer"
         xmlns="http://www.w3.org/2000/svg"
         x="0px"
@@ -206,22 +212,22 @@
         <div class="mt-4">
           <div v-if="hasEvent('ksl')" class="flex mb-2 items-center">
             <ToggleButton v-model="registrationToEdit.events.ksl" />
-            <div class="ml-2 font-thin">Klassisk Styrkelyft</div>
+            <div class="ml-2 text-sm text-gray-700">Klassisk Styrkelyft</div>
           </div>
 
           <div v-if="hasEvent('kbp')" class="flex mb-2 items-center">
             <ToggleButton v-model="registrationToEdit.events.kbp" />
-            <div class="ml-2 font-thin">Klassisk Bänkpress</div>
+            <div class="ml-2 text-sm text-gray-700">Klassisk Bänkpress</div>
           </div>
 
           <div v-if="hasEvent('sl')" class="flex mb-2 items-center">
             <ToggleButton v-model="registrationToEdit.events.sl" />
-            <div class="ml-2 font-thin">Styrkelyft (utrustat)</div>
+            <div class="ml-2 text-sm text-gray-700">Styrkelyft (utrustat)</div>
           </div>
 
           <div v-if="hasEvent('bp')" class="flex mb-2 items-center">
             <ToggleButton v-model="registrationToEdit.events.bp" />
-            <div class="ml-2 font-thin">Bänkpress (utrustat)</div>
+            <div class="ml-2 text-sm text-gray-700">Bänkpress (utrustat)</div>
           </div>
         </div>
 
@@ -229,7 +235,7 @@
         <select
           v-model="registrationToEdit.weight_class"
           id="weight-class"
-          class="mt-1 mb-4 form-select block w-full pl-3 pr-10 py-2 text-base leading-6 border-gray-300 focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 sm:text-sm sm:leading-5 border rounded-sm"
+          class="mt-1 mb-4 form-select block w-full pl-3 pr-10 py-2 text-base leading-6 border-gray-300 focus:outline-hidden focus:border-gkk focus:ring-gkk sm:text-sm sm:leading-5 border rounded-sm"
         >
           <option v-for="weightClass in weightClassOptions" :key="weightClass" :value="weightClass">
             {{ weightClassString(weightClass) }}
@@ -240,7 +246,7 @@
         <select
           v-model="registrationToEdit.status"
           id="location"
-          class="mt-1 form-select block w-full pl-3 pr-10 py-2 text-base leading-6 border-gray-300 focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 sm:text-sm sm:leading-5 border rounded-sm"
+          class="mt-1 form-select block w-full pl-3 pr-10 py-2 text-base leading-6 border-gray-300 focus:outline-hidden focus:border-gkk focus:ring-gkk sm:text-sm sm:leading-5 border rounded-sm"
         >
           <option value="1">Ja</option>
           <option value="0">Nej</option>
@@ -258,7 +264,7 @@
       <template #footer="{ close }">
         <div class="flex gap-2 items-center justify-center mt-4">
           <Button @click="close" type="secondary">Stäng</Button>
-          <Button @click="confirmEditRegistration" type="danger">Uppdatera</Button>
+          <Button @click="confirmEditRegistration">Uppdatera</Button>
         </div>
       </template>
     </Modal>
@@ -269,7 +275,7 @@
         <select
           v-model="userToAdd"
           id="user"
-          class="mt-1 form-select block w-full pl-3 pr-10 py-2 text-base leading-6 border-gray-300 focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 sm:text-sm sm:leading-5 border rounded-sm"
+          class="mt-1 form-select block w-full pl-3 pr-10 py-2 text-base leading-6 border-gray-300 focus:outline-hidden focus:border-gkk focus:ring-gkk sm:text-sm sm:leading-5 border rounded-sm"
         >
           <option value="">Välj tävlande</option>
           <option v-for="lifter in remainingUsers" :key="lifter.key" :value="lifter.id">
@@ -281,25 +287,25 @@
         <label for="events" class="block text-sm leading-5 font-medium text-gray-700">Gren</label>
         <div v-if="hasEvent('ksl')" class="flex mb-2 items-center">
           <ToggleButton v-model="newUserEvents.ksl" />
-          <div class="ml-2 font-thin">Klassisk Styrkelyft</div>
+          <div class="ml-2 text-sm text-gray-700">Klassisk Styrkelyft</div>
         </div>
         <div v-if="hasEvent('kbp')" class="flex mb-2 items-center">
           <ToggleButton v-model="newUserEvents.kbp" />
-          <div class="ml-2 font-thin">Klassisk Bänkpress</div>
+          <div class="ml-2 text-sm text-gray-700">Klassisk Bänkpress</div>
         </div>
         <div v-if="hasEvent('sl')" class="flex mb-2 items-center">
           <ToggleButton v-model="newUserEvents.sl" />
-          <div class="ml-2 font-thin">Styrkelyft (utrustat)</div>
+          <div class="ml-2 text-sm text-gray-700">Styrkelyft (utrustat)</div>
         </div>
         <div v-if="hasEvent('bp')" class="flex mb-2 items-center">
           <ToggleButton v-model="newUserEvents.bp" />
-          <div class="ml-2 font-thin">Bänkpress (utrustat)</div>
+          <div class="ml-2 text-sm text-gray-700">Bänkpress (utrustat)</div>
         </div>
       </div>
       <template #footer="{ close }">
         <div class="flex gap-2 items-center justify-center mt-4">
           <Button @click="close" type="secondary">Stäng</Button>
-          <Button @click="confirmAddUser" type="danger">Lägg till</Button>
+          <Button @click="confirmAddUser">Lägg till</Button>
         </div>
       </template>
     </Modal>

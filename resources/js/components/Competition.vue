@@ -43,46 +43,48 @@
 
       <div v-if="passedLastRegistration" class="mt-2">
         <div v-if="!this.registration">
-          <h3 class="text-orange-400 text-lg font-thin text-center">Sista anmälningsdatum har passerat</h3>
+          <h3 class="text-amber-700 text-base font-medium text-center">Sista anmälningsdatum har passerat</h3>
         </div>
 
         <div v-if="this.registration && this.registration.status == 0">
-          <h3 class="text-orange-400 text-lg font-thin text-center">
+          <h3 class="text-amber-700 text-base font-medium text-center">
             Sista anmälningsdatum har passerat, och du har anmält att du inte vill/kan delta.
           </h3>
         </div>
 
         <div v-if="this.registration && this.registration.status == 1">
-          <h3 class="text-green-400 text-lg font-thin text-center">
+          <h3 class="text-green-700 text-base font-medium text-center">
             Sista anmälningsdatum har passerat, och du är anmäld.
           </h3>
-          <h3 class="text-gkk text-lg font-thin text-center">{{ gender }}, {{ weightClass[gender] }} kg</h3>
-          <h3 class="text-gkk text-lg font-thin text-center">{{ eventsString }}</h3>
-          <h3 class="text-gkk text-lg font-thin text-center">{{ comment }}</h3>
+          <h3 class="text-gkk text-base text-center">{{ gender }}, {{ weightClass[gender] }} kg</h3>
+          <h3 class="text-gkk text-base text-center">{{ eventsString }}</h3>
+          <h3 class="text-gkk text-base text-center">{{ comment }}</h3>
         </div>
       </div>
       <div v-else>
-        <form class="mt-2">
-          <div class="mt-4">
+        <form class="rounded-xl border border-gray-100 bg-white p-4 shadow-xs sm:p-6">
+          <div>
             <div class="flex items-center">
               <input
+                id="gender-women"
                 value="Kvinnor"
                 v-model="gender"
                 type="radio"
-                class="form-radio h-6 w-6 text-gkk transition duration-150 ease-in-out"
+                class="form-radio h-5 w-5 text-gkk focus:ring-gkk transition duration-150 ease-in-out"
               />
-              <label class="ml-3">
+              <label for="gender-women" class="cursor-pointer pl-3">
                 <span class="block text-sm leading-5 font-medium text-gray-700">Damer</span>
               </label>
             </div>
             <div class="mt-4 flex items-center">
               <input
+                id="gender-men"
                 value="Män"
                 v-model="gender"
                 type="radio"
-                class="form-radio h-6 w-6 text-gkk transition duration-150 ease-in-out"
+                class="form-radio h-5 w-5 text-gkk focus:ring-gkk transition duration-150 ease-in-out"
               />
-              <label class="ml-3">
+              <label for="gender-men" class="cursor-pointer pl-3">
                 <span class="block text-sm leading-5 font-medium text-gray-700">Herrar</span>
               </label>
             </div>
@@ -93,7 +95,7 @@
               v-tooltip="
                 'Mästerskap har i regel klassfast anmälan, medan serie-tävlingar inte har viktklasser. Gruppindelningen görs ofta baserat på viktklass, så välj gärna en uppskattning, men det är också helt OK att välja ¯\\_(ツ)_/¯'
               "
-              class="w-6 h-6"
+              class="w-5 h-5 text-gray-400"
               fill="none"
               stroke-linecap="round"
               stroke-linejoin="round"
@@ -103,16 +105,16 @@
             >
               <path d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
             </svg>
-            <h4 class="ml-2 text-md font-thin">Viktklass (kg)</h4>
+            <h4 class="ml-2 text-sm font-medium text-gray-700">Viktklass (kg)</h4>
           </div>
-          <h4 class="ml-2 text-sm font-thin">
+          <h4 class="text-sm text-gray-500">
             Vid mästerskap krävs anmälan till viktklass, men inte vid seritävling. Se infosymbolen ovan.
           </h4>
 
           <select
             v-model="weightClass['Män']"
             v-show="gender === 'Män'"
-            class="mt-1 block form-select w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-xs focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 transition duration-150 ease-in-out sm:text-sm sm:leading-5"
+            class="mt-1 block form-select w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-xs focus:outline-hidden focus:border-gkk focus:ring-gkk transition duration-150 ease-in-out sm:text-sm sm:leading-5"
           >
             <option>¯\_(ツ)_/¯</option>
             <option>53</option>
@@ -129,7 +131,7 @@
           <select
             v-model="weightClass['Kvinnor']"
             v-show="gender === 'Kvinnor'"
-            class="mt-1 block form-select w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-xs focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 transition duration-150 ease-in-out sm:text-sm sm:leading-5"
+            class="mt-1 block form-select w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-xs focus:outline-hidden focus:border-gkk focus:ring-gkk transition duration-150 ease-in-out sm:text-sm sm:leading-5"
           >
             <option>¯\_(ツ)_/¯</option>
             <option>43</option>
@@ -146,22 +148,22 @@
           <div class="mt-4">
             <div v-if="hasEvent('ksl')" class="flex mb-2 items-center">
               <ToggleButton v-model="events.ksl" />
-              <div class="ml-2 font-thin">Klassisk Styrkelyft</div>
+              <div class="ml-2 text-sm font-medium text-gray-700">Klassisk Styrkelyft</div>
             </div>
 
             <div v-if="hasEvent('kbp')" class="flex mb-2 items-center">
               <ToggleButton v-model="events.kbp" />
-              <div class="ml-2 font-thin">Klassisk Bänkpress</div>
+              <div class="ml-2 text-sm font-medium text-gray-700">Klassisk Bänkpress</div>
             </div>
 
             <div v-if="hasEvent('sl')" class="flex mb-2 items-center">
               <ToggleButton v-model="events.sl" />
-              <div class="ml-2 font-thin">Styrkelyft (utrustat)</div>
+              <div class="ml-2 text-sm font-medium text-gray-700">Styrkelyft (utrustat)</div>
             </div>
 
             <div v-if="hasEvent('bp')" class="flex mb-2 items-center">
               <ToggleButton v-model="events.bp" />
-              <div class="ml-2 font-thin">Bänkpress (utrustat)</div>
+              <div class="ml-2 text-sm font-medium text-gray-700">Bänkpress (utrustat)</div>
             </div>
           </div>
 
@@ -170,10 +172,10 @@
               v-model="comment"
               rows="5"
               placeholder="Ev. kommentar/ytterligare info."
-              class="form-textarea block w-full transition duration-150 ease-in-out sm:text-sm sm:leading-5 p-2 border border-gray-300 rounded-md"
+              class="form-textarea block w-full transition duration-150 ease-in-out focus:border-gkk focus:ring-gkk sm:text-sm sm:leading-5 p-2 border border-gray-300 rounded-md"
             ></textarea>
           </div>
-          <div class="mt-2 flex flex-col justify-center items-center">
+          <div class="mt-4 flex flex-col justify-center items-center">
             <Button v-if="registration && wantsToCompete" style="margin-bottom: 10px" @click.prevent="register(true)"
               ><i class="fa fa-check-circle-o" style="margin-right: 10px"></i>Ja, jag vill tävla</Button
             >
@@ -194,7 +196,7 @@
             </Modal>
 
             <Message v-if="wantsToCompete" info class="mt-2 mb-4">
-              <h3 class="text-lg font-light">Information om tävlingsavgifter</h3>
+              <h3 class="text-base font-semibold">Information om tävlingsavgifter</h3>
               <p class="mt-2">
                 Medlem betalar aldrig tävlingsavgifter direkt till arrangör utan alltid via GKK. Till vissa större
                 tävlingar beslutar GKK att bekosta avgiften för sina medlemmar. Sådana beslut tas per tävling och i
@@ -212,18 +214,18 @@
                 vid eventuell straffavgift bekostar medlemmen detta genom insättning till GKK, som betalar arrangören.
               </p>
 
-              <h3 class="text-lg font-light mt-6">Information om funktionärskrav</h3>
+              <h3 class="text-base font-semibold mt-6">Information om funktionärskrav</h3>
               <p v-if="simultaneousEvent">
                 Om du tävlar på hemmaplan förväntas du också anmäla dig som funktionär och hjälpa till exempelvis med
                 framplock eller efter eget tävlande. Du kan
-                <a target="_blank" class="underline text-blue-400" :href="`/events/${simultaneousEvent.id}`"
+                <a target="_blank" class="underline text-gkk" :href="`/events/${simultaneousEvent.id}`"
                   >anmäla dig som funktionär till {{ simultaneousEvent.name }} här</a
                 >. Naturligtvis kommer du inte bli satt på fysisk krävande uppgifter före eget tävlande.
               </p>
               <p class="mt-3">
                 Kom ihåg att
-                <a target="_blank" class="underline text-blue-400" href="/profile">gällande medlemsavtal</a> ställer
-                krav på tävlingsaktiva medlemmar.
+                <a target="_blank" class="underline text-gkk" href="/profile">gällande medlemsavtal</a> ställer krav på
+                tävlingsaktiva medlemmar.
               </p>
             </Message>
 
@@ -259,8 +261,8 @@
       </div>
 
       <div class="mt-16" v-if="competition.publish_list_value && competition.publish_list_value.length > 0">
-        <h3 class="text-lg font-thin text-center">Följande medlemmar har tackat ja</h3>
-        <table class="min-w-full" v-if="competition.publish_list">
+        <h3 class="mb-3 text-base font-semibold text-gkk text-center">Följande medlemmar har tackat ja</h3>
+        <table class="min-w-full text-sm" v-if="competition.publish_list">
           <thead>
             <tr>
               <th

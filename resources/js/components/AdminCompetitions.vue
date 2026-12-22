@@ -1,11 +1,9 @@
 <template>
-  <div class="container mx-auto">
-    <Breadcrumbs class="mb-6 pl-4" title="Admin - Tävlingsanmälan" />
+  <div class="container mx-auto px-4 sm:px-6">
+    <Breadcrumbs class="mb-6" title="Admin - Tävlingsanmälan" />
     <div class="flex flex-col">
-      <div class="-my-2 py-2 overflow-x-auto sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        <div
-          class="align-middle inline-block min-w-full shadow-sm overflow-hidden sm:rounded-lg border-b border-gray-200"
-        >
+      <div>
+        <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
           <table data-testid="competition-table" class="min-w-full">
             <thead>
               <tr>
@@ -123,7 +121,7 @@
         <a
           v-if="!showingOld"
           href="?all"
-          class="text-xs mt-2 cursor-pointer hover:underline text-right font-extralight block"
+          class="mt-2 block text-right text-sm text-gray-500 hover:text-gkk hover:underline"
           >Visa även gamla tävlingar</a
         >
       </div>
@@ -150,36 +148,36 @@
 
     <form class="mt-4 mb-6 max-w-xl mx-auto" v-show="showNewCompetition">
       <div>
-        <div class="text-lg font-thin mt-2">Tävlingsnamn</div>
+        <div class="text-sm font-medium text-gray-700 mt-3 mb-1">Tävlingsnamn</div>
         <input
           v-model="competition.name"
-          class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 focus:z-10 sm:text-sm sm:leading-5"
+          class="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:border-gkk focus:ring-gkk focus:z-10 sm:text-sm sm:leading-5"
           name="name"
         />
       </div>
       <div>
-        <div class="text-lg font-thin mt-2">Datum</div>
+        <div class="text-sm font-medium text-gray-700 mt-3 mb-1">Datum</div>
         <input
           v-model="competition.date"
-          class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 focus:z-10 sm:text-sm sm:leading-5"
+          class="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:border-gkk focus:ring-gkk focus:z-10 sm:text-sm sm:leading-5"
           type="date"
           name="date"
         />
 
-        <div class="text-lg font-thin mt-2">till (lämna tom för endagstävling)</div>
+        <div class="text-sm font-medium text-gray-700 mt-3 mb-1">till (lämna tom för endagstävling)</div>
         <input
           v-model="competition.end_date"
-          class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 focus:z-10 sm:text-sm sm:leading-5"
+          class="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:border-gkk focus:ring-gkk focus:z-10 sm:text-sm sm:leading-5"
           type="date"
           name="date"
         />
       </div>
 
       <div>
-        <div class="text-lg font-thin mt-2">Ev. sista anmälningsdag</div>
+        <div class="text-sm font-medium text-gray-700 mt-3 mb-1">Ev. sista anmälningsdag</div>
         <input
           v-model="competition.last_registration_at"
-          class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 focus:z-10 sm:text-sm sm:leading-5"
+          class="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:border-gkk focus:ring-gkk focus:z-10 sm:text-sm sm:leading-5"
           type="date"
           name="last_registration_at"
         />
@@ -187,28 +185,28 @@
 
       <div class="flex mt-4 mb-2 items-center">
         <ToggleButton v-model="events.ksl" />
-        <div class="ml-2 text-lg font-thin">KSL</div>
+        <div class="ml-2 text-sm text-gray-700">KSL</div>
       </div>
 
       <div class="flex mb-2 items-center">
         <ToggleButton v-model="events.kbp" />
-        <div class="ml-2 text-lg font-thin">KBP</div>
+        <div class="ml-2 text-sm text-gray-700">KBP</div>
       </div>
 
       <div class="flex mb-2 items-center">
         <ToggleButton v-model="events.sl" />
-        <div class="ml-2 text-lg font-thin">SL</div>
+        <div class="ml-2 text-sm text-gray-700">SL</div>
       </div>
 
       <div class="flex mb-2 items-center">
         <ToggleButton v-model="events.bp" />
-        <div class="ml-2 text-lg font-thin">BP</div>
+        <div class="ml-2 text-sm text-gray-700">BP</div>
       </div>
 
       <div class="mt-2">
         <input
           v-model="competition.time"
-          class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 focus:z-10 sm:text-sm sm:leading-5"
+          class="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:border-gkk focus:ring-gkk focus:z-10 sm:text-sm sm:leading-5"
           name="time"
           placeholder="Ungefärlig tid, ex. 8 – 15"
         />
@@ -216,7 +214,7 @@
       <div class="mt-2">
         <input
           v-model="competition.location"
-          class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 focus:z-10 sm:text-sm sm:leading-5"
+          class="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:border-gkk focus:ring-gkk focus:z-10 sm:text-sm sm:leading-5"
           name="location"
           placeholder="Plats, ex Friskis Majorna"
         />
@@ -231,7 +229,7 @@
       </div>
 
       <div class="mt-4">
-        <div class="text-lg font-thin">PDF-bilaga</div>
+        <div class="text-sm font-medium text-gray-700 mb-1">PDF-bilaga</div>
         <div v-if="pdfUploadStatus === 'pending'" class="text-sm text-gray-500 mt-1">Laddar upp...</div>
         <div v-else-if="competition.pdf_url" class="flex items-center mt-1">
           <span class="text-sm text-green-600">PDF bifogad</span>
@@ -264,10 +262,10 @@
       </div>
 
       <div class="mt-4">
-        <div class="text-lg font-thin">Länk</div>
+        <div class="text-sm font-medium text-gray-700 mb-1">Länk</div>
         <input
           v-model="competition.link_url"
-          class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 focus:z-10 sm:text-sm sm:leading-5"
+          class="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:border-gkk focus:ring-gkk focus:z-10 sm:text-sm sm:leading-5"
           name="link_url"
           placeholder="https://..."
         />
@@ -275,19 +273,19 @@
 
       <div class="flex mt-2 mb-2 items-center">
         <ToggleButton v-model="competition.publish_count" />
-        <div class="ml-2 text-lg font-thin">Visa antal anmälda för medlemmar</div>
+        <div class="ml-2 text-sm text-gray-700">Visa antal anmälda för medlemmar</div>
       </div>
 
       <div class="flex mb-2 items-center">
         <ToggleButton v-model="competition.publish_list" />
-        <div class="ml-2 text-lg font-thin">Visa anmälningslista för medlemmar (namn, vikt, gren)</div>
+        <div class="ml-2 text-sm text-gray-700">Visa anmälningslista för medlemmar (namn, vikt, gren)</div>
       </div>
 
       <div class="flex mb-2 items-center">
-        <div class="mr-2 text-lg font-thin">Visningsalternativ</div>
+        <div class="mr-2 text-sm font-medium text-gray-700">Visningsalternativ</div>
         <select
           v-model="competition.show_status"
-          class="mt-1 block form-select w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-xs focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 transition duration-150 ease-in-out sm:text-sm sm:leading-5"
+          class="mt-1 block form-select w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-xs focus:outline-hidden focus:border-gkk focus:ring-gkk transition duration-150 ease-in-out sm:text-sm sm:leading-5"
         >
           <option value="default">Default (visas tills datum passerat)</option>
           <option value="show">Visa</option>
