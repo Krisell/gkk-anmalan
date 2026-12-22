@@ -121,3 +121,33 @@ test('an admin can mark a payment as not paid', function () {
         'state' => null,
     ]);
 });
+
+test('a member cannot change the state of their own payment', function () {
+    $user = login();
+
+    $payment = Payment::factory()->for($user)->create(['year' => 2022, 'state' => null]);
+
+    $this->patch("/payments/{$payment->id}", ['state' => 'PAID'])->assertForbidden();
+
+    expect($payment->fresh()->state)->toBeNull();
+});
+
+test('members can view their own invoice but not the invoices of others', function () {
+    $user = login();
+
+    $own = Payment::factory()->for($user)->create(['year' => 2022]);
+    $other = Payment::factory()->for(User::factory())->create(['year' => 2022]);
+
+    $this->get("/invoices/{$own->id}")->assertOk();
+    $this->get("/invoices/{$other->id}")->assertForbidden();
+});
+
+test('a payment can only be marked as paid or not paid', function () {
+    loginAdmin();
+
+    $payment = Payment::factory()->for(User::factory())->create(['year' => 2022, 'state' => null]);
+
+    $this->patchJson("/payments/{$payment->id}", ['state' => 'SOMETHING'])->assertJsonValidationErrors('state');
+
+    expect($payment->fresh()->state)->toBeNull();
+});

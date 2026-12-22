@@ -8,19 +8,18 @@ use App\Models\User;
 class PaymentPolicy
 {
     /**
-     * Determine whether the user can update the model.
+     * Whether a payment is paid is decided by admins and by the check against Fortnox, never by the member.
      */
     public function update(User $user, Payment $payment): bool
     {
-        if (collect(['admin', 'superadmin'])->contains($user->role)) {
-            return true;
-        }
-
-        return $user->id === $payment->user_id;
+        return \in_array($user->role, ['admin', 'superadmin'], true);
     }
 
+    /**
+     * Members can see their own invoices and receipts.
+     */
     public function show(User $user, Payment $payment): bool
     {
-        return $this->update($user, $payment);
+        return $this->update($user, $payment) || $user->id === $payment->user_id;
     }
 }
