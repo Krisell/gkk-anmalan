@@ -23,24 +23,9 @@ class AuthController extends Controller
         return $this->login($payload['email']);
     }
 
-    public function microsoft()
-    {
-        $token = request('accessToken');
-
-        $data = Http::withHeaders(['Authorization' => "Bearer $token"])->get('https://graph.microsoft.com/v1.0/me/')->json();
-
-        if (! $data) {
-            return redirect('/insidan');
-        }
-
-        $email = $data['mail'] ?? $data['userPrincipalName'] ?? null;
-
-        return $this->login($email);
-    }
-
     private function login($email)
     {
-        // Microsoft often returns mixed-case addresses; emails are stored lowercase.
+        // Emails are stored lowercase.
         $email = Str::lower(\trim((string) $email));
 
         $user = User::whereEmail($email)->first();

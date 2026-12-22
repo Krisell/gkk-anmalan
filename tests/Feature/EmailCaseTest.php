@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\User;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 
 test('emails are stored lowercase', function () {
@@ -35,18 +34,6 @@ test('registering with a different-case duplicate email is rejected', function (
     ])->assertSessionHasErrors('email');
 
     $this->assertCount(1, User::all());
-});
-
-test('microsoft sign in matches a mixed-case address', function () {
-    $user = User::factory()->create(['email' => 'martin@example.com']);
-
-    Http::fake([
-        'graph.microsoft.com/*' => Http::response(['mail' => 'Martin@Example.com']),
-    ]);
-
-    $this->post('/auth/microsoft', ['accessToken' => 'token'])->assertRedirect('/insidan');
-
-    expect(auth()->id())->toBe($user->id);
 });
 
 test('admin-created accounts skip existing emails regardless of case', function () {
