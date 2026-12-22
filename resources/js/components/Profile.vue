@@ -257,8 +257,14 @@
                 <label class="form-label">Namn</label>
                 <div>
                   <div class="grid gap-3 sm:grid-cols-2">
-                    <input v-model="name.first" type="text" placeholder="Förnamn" class="text-input" />
-                    <input v-model="name.last" type="text" placeholder="Efternamn" class="text-input" />
+                    <div>
+                      <input v-model="name.first" type="text" placeholder="Förnamn" class="text-input" />
+                      <p v-if="errors.first_name" class="form-error" role="alert">{{ errors.first_name[0] }}</p>
+                    </div>
+                    <div>
+                      <input v-model="name.last" type="text" placeholder="Efternamn" class="text-input" />
+                      <p v-if="errors.last_name" class="form-error" role="alert">{{ errors.last_name[0] }}</p>
+                    </div>
                   </div>
                   <Button type="secondary" class="mt-3" @click="updateName">Uppdatera namn</Button>
                 </div>
@@ -269,6 +275,7 @@
                 <label class="form-label">Epost</label>
                 <div>
                   <input v-model="email" type="email" class="text-input" />
+                  <p v-if="errors.email" class="form-error" role="alert">{{ errors.email[0] }}</p>
                   <Button type="secondary" class="mt-3" @click="updateEmail">Uppdatera epost</Button>
                 </div>
               </div>
@@ -277,9 +284,7 @@
               <div class="form-row">
                 <label class="form-label">Lösenord</label>
                 <div>
-                  <Button v-if="!isAdjusted.password" type="secondary" @click="startEdit('password')"
-                    >Byt lösenord</Button
-                  >
+                  <Button v-if="!editingPassword" type="secondary" @click="editingPassword = true">Byt lösenord</Button>
                   <div v-else>
                     <div class="grid gap-3 sm:grid-cols-2">
                       <input v-model="password.new" type="password" placeholder="Nytt lösenord" class="text-input" />
@@ -290,12 +295,13 @@
                         class="text-input"
                       />
                     </div>
+                    <p v-if="errors.password" class="form-error" role="alert">{{ errors.password[0] }}</p>
                     <div class="mt-3 flex gap-2">
                       <Button @click="updatePassword">Spara lösenord</Button>
                       <button
                         type="button"
                         class="inline-flex items-center px-4 py-2 text-sm font-medium text-gray-500 transition-colors hover:text-gray-900"
-                        @click="reset"
+                        @click="cancelPassword"
                       >
                         Avbryt
                       </button>
@@ -358,6 +364,9 @@
 .form-label {
   @apply text-sm font-medium text-gray-700 sm:pt-2;
 }
+.form-error {
+  @apply mt-2 text-sm text-red-700;
+}
 .text-input {
   @apply block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-xs transition focus:border-gkk focus:ring-2 focus:ring-gkk/20 focus:outline-none;
 }
@@ -376,29 +385,17 @@ export default {
   props: ['user', 'payments', 'lastHelperDate', 'agreementStatuses'],
   data() {
     return {
-      isAdjusted: {
-        name: false,
-        email: false,
-        password: false,
-      },
-      error: {
-        password: false,
-        data: false,
-      },
-      edit: '',
+      editingPassword: false,
       name: {
         first: this.user.first_name,
         last: this.user.last_name,
       },
       email: this.user.email,
       password: {
-        current: '',
         new: '',
         new_confirmation: '',
       },
-      errors: {
-        password: false,
-      },
+      errors: {},
       qrCodes: {},
       paymentInProcess: null,
       loadingReceipt: false,
@@ -619,48 +616,38 @@ export default {
     renderDate(date) {
       return new Date(date).toLocaleDateString('sv-SE')
     },
-    startEdit(type) {
-      this.reset()
-      this.isAdjusted[type] = true
-    },
-    reset(type = '') {
-      this.password.current = ''
-      this.edit = ''
-
-      for (var attr in this.isAdjusted) {
-        this.isAdjusted[attr] = false
-      }
-
-      if (type === 'email') {
-        this.email = this.user.email
-      }
-
-      if (type === 'name') {
-        this.name = {
-          firstName: this.user.first_name,
-          lastName: this.user.last_name,
-        }
-      }
+    cancelPassword() {
+      this.editingPassword = false
+      this.errors = {}
     },
     updateName() {
-      window.axios
-        .post('/profile/name', {
-          first_name: this.name.first,
-          last_name: this.name.last,
-        })
-        .then(this.reload)
+      this.save('/profile/name', {
+        first_name: this.name.first,
+        last_name: this.name.last,
+      })
     },
     updateEmail() {
-      window.axios.post('/profile/email', { email: this.email }).then(this.reload)
+      this.save('/profile/email', { email: this.email })
     },
     updatePassword() {
-      window.axios
-        .post('/profile/password', {
-          password: this.password.new,
-          password_confirmation: this.password.new_confirmation,
-        })
-        .then(this.reload)
-        .catch(() => (this.errors.password = true))
+      this.save('/profile/password', {
+        password: this.password.new,
+        password_confirmation: this.password.new_confirmation,
+      })
+    },
+    async save(url, data) {
+      this.errors = {}
+      try {
+        await window.axios.post(url, data)
+        this.reload()
+      } catch (error) {
+        const errors = error.response?.data?.errors
+        if (errors) {
+          this.errors = errors
+        } else {
+          this.$toast.error('Det gick inte att spara. Försök igen.')
+        }
+      }
     },
   },
 }

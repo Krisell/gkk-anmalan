@@ -21,12 +21,74 @@ test('a user can update their name', function () {
     ]);
 });
 
+test('a name is required and can be at most 255 characters', function (?string $name) {
+    $user = login(User::factory()->create(['first_name' => 'Before1', 'last_name' => 'Before2']));
+
+    $this->postJson('/profile/name', ['first_name' => $name, 'last_name' => 'After2'])
+        ->assertJsonValidationErrors(['first_name' => 'Skriv ett förnamn, högst 255 tecken.']);
+
+    $this->postJson('/profile/name', ['first_name' => 'After1', 'last_name' => $name])
+        ->assertJsonValidationErrors(['last_name' => 'Skriv ett efternamn, högst 255 tecken.']);
+
+    expect($user->fresh())->first_name->toBe('Before1')->last_name->toBe('Before2');
+})->with([
+    'missing' => null,
+    'empty' => '',
+    'too long' => \str_repeat('a', 256),
+]);
+
 test('a user can update their email', function () {
     login(User::factory()->create(['email' => 'a@b.c']));
 
     $this->post('/profile/email', ['email' => 'b@c.d'])->assertOk();
 
     $this->assertDatabaseHas('users', ['email' => 'b@c.d']);
+});
+
+test('an email has to be valid', function (?string $email) {
+    $user = login(User::factory()->create(['email' => 'a@b.c']));
+
+    $this->postJson('/profile/email', ['email' => $email])
+        ->assertJsonValidationErrors(['email' => 'Skriv en giltig epostadress.']);
+
+    expect($user->fresh()->email)->toBe('a@b.c');
+})->with([
+    'missing' => null,
+    'empty' => '',
+    'not an email' => 'not-an-email',
+    'too long' => \str_repeat('a', 252).'@b.c',
+]);
+
+test('an email that another member has is rejected regardless of case', function (string $email) {
+    User::factory()->create(['email' => 'taken@example.com']);
+    $user = login(User::factory()->create(['email' => 'a@b.c']));
+
+    $this->postJson('/profile/email', ['email' => $email])
+        ->assertJsonValidationErrors(['email' => 'Epostadressen används redan av ett annat konto.']);
+
+    expect($user->fresh()->email)->toBe('a@b.c');
+})->with(['taken@example.com', 'Taken@Example.com']);
+
+test('a user can save their own email unchanged regardless of case', function (string $email) {
+    $user = login(User::factory()->create(['email' => 'martin@example.com']));
+
+    $this->postJson('/profile/email', ['email' => $email])->assertOk();
+
+    expect($user->fresh()->email)->toBe('martin@example.com');
+})->with(['martin@example.com', 'Martin@Example.com']);
+
+test('a new password has to be confirmed and at least 6 characters', function () {
+    login();
+
+    $this->postJson('/profile/password', [
+        'password' => 'new_password',
+        'password_confirmation' => 'not_confirmed',
+    ])->assertJsonValidationErrors(['password' => 'Lösenorden är inte lika.']);
+
+    $this->postJson('/profile/password', [
+        'password' => '12345',
+        'password_confirmation' => '12345',
+    ])->assertJsonValidationErrors(['password' => 'Lösenordet måste vara minst 6 tecken.']);
 });
 
 test('a user can update their password', function () {

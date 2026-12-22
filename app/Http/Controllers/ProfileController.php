@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
 {
@@ -28,16 +29,31 @@ class ProfileController extends Controller
         ]);
     }
 
-    public function updateName()
+    public function updateName(Request $request)
     {
+        $request->validate([
+            'first_name' => ['required', 'string', 'max:255'],
+            'last_name' => ['required', 'string', 'max:255'],
+        ], [
+            'first_name.*' => 'Skriv ett förnamn, högst 255 tecken.',
+            'last_name.*' => 'Skriv ett efternamn, högst 255 tecken.',
+        ]);
+
         auth()->user()->update([
             'first_name' => request('first_name'),
             'last_name' => request('last_name'),
         ]);
     }
 
-    public function updateEmail()
+    public function updateEmail(Request $request)
     {
+        $request->validate([
+            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($request->user())],
+        ], [
+            'email.unique' => 'Epostadressen används redan av ett annat konto.',
+            'email.*' => 'Skriv en giltig epostadress.',
+        ]);
+
         auth()->user()->update([
             'email' => request('email'),
         ]);
@@ -47,6 +63,9 @@ class ProfileController extends Controller
     {
         $request->validate([
             'password' => 'required|confirmed|min:6',
+        ], [
+            'password.confirmed' => 'Lösenorden är inte lika.',
+            'password.*' => 'Lösenordet måste vara minst 6 tecken.',
         ]);
 
         auth()->user()->update([
