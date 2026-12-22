@@ -38,6 +38,12 @@ Följande kommandon kan sedan användas för att sätta upp en utvecklingsmiljö
 
 Om du vill göra ändringar i frontend krävs att `Node.js` är installerat, att du installerar beroenden med `npm install` samt att du bygger för utveckling (`npm run dev`) eller för produktion (`npm run build`).
 
+E2e-testerna i `tests/e2e` (Playwright) startar en egen server med Laravel Octane och FrankenPHP, och en egen databas. Inför första körningen behövs:
+
+- `php artisan octane:install --server=frankenphp`, som hämtar FrankenPHP och lägger till `OCTANE_SERVER=frankenphp` i `.env`
+- `npx playwright install chromium`, som hämtar webbläsaren
+- en RSA-nyckel i `FIREBASE_PRIVATE_KEY` i `.env`, för sidorna där man kan ladda upp filer. Har du inte den riktiga räcker det med en påhittad: `echo "FIREBASE_PRIVATE_KEY=\"$(openssl genrsa 2048)\"" >> .env`
+
 Automatiska tester och granskning av kodstil kan köras genom `bin/alltest.sh`, som kör följande kommandon
 
 ```bash
