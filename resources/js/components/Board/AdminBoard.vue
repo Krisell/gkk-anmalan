@@ -220,7 +220,8 @@ export default {
       }
     },
     async move(index, direction) {
-      const items = [...this.items]
+      const previous = this.items
+      const items = [...previous]
       const [member] = items.splice(index, 1)
       items.splice(index + direction, 0, member)
       this.items = items
@@ -228,6 +229,7 @@ export default {
       try {
         await axios.post('/admin/board/order', { ids: items.map((item) => item.id) })
       } catch (error) {
+        this.items = previous
         this.$toast.error('Ordningen kunde inte sparas.')
       }
     },

@@ -25,7 +25,16 @@
 
     <Button v-if="!news" class="mt-2" @click="create"> Skapa nyhet </Button>
     <Button v-if="news" class="mt-2" @click="update"> Uppdatera nyhet </Button>
-    <Button v-if="news" type="secondary" class="mt-2 ml-2" @click="deleteNews"> Radera nyhet </Button>
+    <Button v-if="news" type="secondary" class="mt-2 ml-2" @click="$refs.deleteModal.show()"> Radera nyhet </Button>
+
+    <Modal v-if="news" ref="deleteModal" :title="`Är du säker på att du vill radera ${news.title}?`">
+      <template #footer="{ close }">
+        <div class="flex gap-2 items-center justify-center mt-4">
+          <Button type="secondary" @click="close">Nej</Button>
+          <Button type="danger" @click="deleteNews">Radera</Button>
+        </div>
+      </template>
+    </Modal>
   </div>
 </template>
 
@@ -33,10 +42,11 @@
 import Breadcrumbs from './ui/Breadcrumbs.vue'
 import FirebaseFileUpload from '../modules/FirebaseFileUpload.js'
 import Button from './ui/Button.vue'
+import Modal from './ui/Modal.vue'
 import axios from 'axios'
 
 export default {
-  components: { Breadcrumbs, Button },
+  components: { Breadcrumbs, Button, Modal },
   props: ['news', 'jwt'],
   data() {
     return {

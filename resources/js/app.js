@@ -6,6 +6,7 @@ import ToastPlugin from 'vue-toast-notification'
 import FloatingVue from 'floating-vue'
 import 'vue-toast-notification/dist/theme-sugar.css'
 import axios from 'axios'
+import { showFailedRequests } from './modules/failedRequests.js'
 
 import News from './components/News.vue'
 import Login from './components/Login.vue'
@@ -115,6 +116,8 @@ if (!window.location.hostname.endsWith('.test')) {
     integrations: [],
   })
 }
+
+showFailedRequests(app)
 
 // Mounting re-renders the server HTML inside #app, which restarts CSS entrance
 // animations. If the page has already been painted (slow load, dev server),
