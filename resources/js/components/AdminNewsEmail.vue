@@ -1,5 +1,5 @@
 <template>
-  <div class="container mx-auto max-w-3xl">
+  <div class="container mx-auto max-w-3xl px-4 sm:px-6">
     <Breadcrumbs class="mb-6" title="Gör epostutskick" />
 
     <div class="bg-blue-50 border border-blue-100 text-blue-900 text-sm rounded-md px-4 py-3 mb-6">
@@ -14,7 +14,7 @@
 
     <input
       placeholder="Nyhetens titel"
-      class="appearance-none rounded-none relative block w-full px-3 py-2 mb-4 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 focus:z-10 sm:text-sm sm:leading-5"
+      class="appearance-none rounded-md relative block w-full px-3 py-2 mb-4 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:border-gkk focus:ring-gkk focus:z-10 sm:text-sm sm:leading-5"
       v-model="item.title"
     />
     <input v-if="item" id="news-content" :value="item.body" type="hidden" name="content" />

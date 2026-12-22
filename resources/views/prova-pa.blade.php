@@ -1,4 +1,5 @@
 @extends('layouts.app')
+@section('title', 'Prova på-tävling')
 
 @section('content')
 @php

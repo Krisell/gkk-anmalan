@@ -87,7 +87,7 @@
               class="px-4 py-3 hover:bg-gray-50 transition-colors"
               :data-testid="`record-${gender.value}-${weightClass}-${event}`"
             >
-              <div class="text-xs text-gray-400 uppercase tracking-wide font-medium">{{ event }}</div>
+              <div class="text-xs text-gray-500 uppercase tracking-wide font-medium">{{ event }}</div>
               <div v-if="getRecord(gender.value, weightClass, event)" class="mt-1">
                 <div class="font-semibold text-gray-900">
                   {{
@@ -97,15 +97,15 @@
                 </div>
                 <div class="flex items-baseline gap-2 mt-0.5">
                   <span class="text-xl font-bold text-gray-600">{{
-                    getRecord(gender.value, weightClass, event).result
+                    String(getRecord(gender.value, weightClass, event).result).replace('.', ',')
                   }}</span>
-                  <span class="text-sm text-gray-400">kg</span>
+                  <span class="text-sm text-gray-500">kg</span>
                   <span
                     :class="[
                       'text-xs ml-auto',
                       withinAYear(getRecord(gender.value, weightClass, event).competition_date)
-                        ? 'text-green-600 font-medium'
-                        : 'text-gray-400',
+                        ? 'text-green-700 font-medium'
+                        : 'text-gray-500',
                     ]"
                     v-tooltip.bottom="
                       withinAYear(getRecord(gender.value, weightClass, event).competition_date)

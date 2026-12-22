@@ -1,4 +1,5 @@
 @extends('layouts.app')
+@section('title', 'Styrkelyft')
 
 @section('content')
 <x-page-hero image="https://goteborg-kraftsportklubb.web.app/img/bjorn_och_klas-min.jpeg" eyebrow="Knäböj, bänkpress och marklyft" title="Styrkelyft">

@@ -6,50 +6,51 @@
     </div>
 
     <div class="max-w-lg mx-auto">
-      <div class="bg-white rounded-xl border border-gray-100 shadow-xs text-center mb-4">
-        <div class="px-4 py-5 sm:p-6">
-          <h3 class="text-lg leading-6 font-medium text-gray-900">
-            {{ event.name }}
-          </h3>
-          <div class="mt-2 max-w-xl text-sm leading-5 text-gray-500">
-            <p v-html="dateString"></p>
+      <div class="bg-white rounded-xl border border-gray-100 shadow-xs mb-6 p-4 flex items-stretch gap-4">
+        <DateBlock :date="event.date" :end-date="event.end_date" />
+        <div class="flex-1 min-w-0 flex flex-col justify-center gap-1.5">
+          <h3 class="text-base font-semibold text-gkk">{{ event.name }}</h3>
+          <div class="flex items-center gap-1.5 text-sm text-gray-600">
+            <i class="fa fa-calendar-o text-gray-400"></i>
+            <span>{{ dateString }}</span>
           </div>
-          <div class="mt-5">
-            <h3 class="text-md font-thin mt-2 whitespace-pre-wrap">{{ event.description }}</h3>
+          <div v-if="event.description" class="flex items-start gap-1.5 text-sm text-gray-600">
+            <i class="fa fa-info-circle text-gray-400 mt-1"></i>
+            <span class="whitespace-pre-wrap">{{ event.description }}</span>
           </div>
         </div>
       </div>
 
       <div v-if="passedLastRegistration" class="mt-2">
         <div v-if="!this.registration">
-          <h3 class="text-orange-400 text-lg font-thin text-center">Sista anmälningsdatum har passerat.</h3>
+          <h3 class="text-amber-700 text-base font-medium text-center">Sista anmälningsdatum har passerat.</h3>
         </div>
 
         <div v-if="this.registration && this.registration.status == 0">
-          <h3 class="text-orange-400 text-lg font-thin text-center">
+          <h3 class="text-amber-700 text-base font-medium text-center">
             Sista anmälningsdatum har passerat, och du har anmält att du inte vill/kan delta.
           </h3>
         </div>
 
         <div v-if="this.registration && this.registration.status == 1">
-          <h3 class="text-green-400 text-lg font-thin text-center">
+          <h3 class="text-green-700 text-base font-medium text-center">
             Sista anmälningsdatum har passerat, och du är anmäld.
           </h3>
-          <h3 class="text-gkk text-lg font-thin text-center">{{ comment }}</h3>
+          <h3 class="text-gkk text-base text-center">{{ comment }}</h3>
         </div>
       </div>
 
       <div v-else>
-        <form class="mt-2">
-          <div class="mt-2">
+        <form class="rounded-xl border border-gray-100 bg-white p-4 shadow-xs sm:p-6">
+          <div>
             <textarea
               v-model="comment"
               rows="5"
               placeholder="Ev. kommentar/ytterligare info."
-              class="form-textarea block w-full transition duration-150 ease-in-out sm:text-sm sm:leading-5 p-2 border border-gray-300 rounded-md"
+              class="form-textarea block w-full transition duration-150 ease-in-out focus:border-gkk focus:ring-gkk sm:text-sm sm:leading-5 p-2 border border-gray-300 rounded-md"
             ></textarea>
           </div>
-          <div class="mt-2 flex flex-col justify-center items-center">
+          <div class="mt-4 flex flex-col justify-center items-center">
             <Button v-if="registration && canHelp" style="margin-bottom: 10px" @click.prevent="register(true)"
               ><i class="fa fa-check-circle-o" style="margin-right: 10px"></i>Jag kan delta</Button
             >
@@ -95,8 +96,8 @@
       </div>
 
       <div class="mt-16" v-if="event.publish_list_value && event.publish_list_value.length > 0">
-        <h3 class="text-lg font-thin text-center">Följande medlemmar har tackat ja</h3>
-        <table class="min-w-full" v-if="event.publish_list">
+        <h3 class="mb-3 text-base font-semibold text-gkk text-center">Följande medlemmar har tackat ja</h3>
+        <table class="min-w-full text-sm" v-if="event.publish_list">
           <thead>
             <tr>
               <th
@@ -122,12 +123,13 @@
 <script>
 import Breadcrumbs from './ui/Breadcrumbs.vue'
 import Date from '../modules/Date.js'
+import DateBlock from './DateBlock.vue'
 import Message from './Message.vue'
 import Button from './ui/Button.vue'
 import AdministrateButton from './AdministrateButton.vue'
 
 export default {
-  components: { Breadcrumbs, Message, Button, AdministrateButton },
+  components: { Breadcrumbs, DateBlock, Message, Button, AdministrateButton },
   props: ['event', 'user', '_registration'],
   data() {
     return {
@@ -145,12 +147,10 @@ export default {
     },
     dateString() {
       if (this.event.end_date) {
-        return `${Date.string(this.event.date)} – ${Date.string(this.event.end_date)}<br>(${this.event.date} – ${
-          this.event.end_date
-        })`
+        return `${Date.string(this.event.date)} – ${Date.string(this.event.end_date)}`
       }
 
-      return `${Date.string(this.event.date)} (${this.event.date})`
+      return Date.string(this.event.date)
     },
     passedLastRegistration() {
       if (!this.event.last_registration_at) {

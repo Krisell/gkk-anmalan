@@ -1,6 +1,6 @@
 <template>
-  <div class="container mx-auto">
-    <h2 class="text-2xl font-thin text-center m-4">Betalningsverktyg</h2>
+  <div class="container mx-auto px-4 sm:px-6">
+    <Breadcrumbs class="mb-6" title="Betalningsverktyg" />
 
     <!-- Generate Membership Payments -->
     <ToolCard
@@ -205,6 +205,8 @@
 </template>
 
 <script>
+import Breadcrumbs from './ui/Breadcrumbs.vue'
+
 const defaultToolState = () => ({
   loading: false,
   executing: false,
@@ -217,8 +219,8 @@ const defaultToolState = () => ({
 const ToolCard = {
   props: ['title', 'description'],
   template: `
-    <div class="bg-white rounded-lg shadow-sm mb-6 overflow-hidden">
-      <div class="px-6 py-4 bg-gray-50 border-b border-gray-200 cursor-pointer" @click="open = !open">
+    <div class="bg-white rounded-lg border border-gray-200 shadow-sm mb-4 overflow-hidden">
+      <div class="px-6 py-4 hover:bg-gray-50 transition-colors cursor-pointer" @click="open = !open">
         <div class="flex justify-between items-center">
           <div>
             <h3 class="text-lg font-medium text-gray-900">{{ title }}</h3>
@@ -227,7 +229,7 @@ const ToolCard = {
           <i class="fa text-gray-400" :class="open ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
         </div>
       </div>
-      <div v-show="open" class="px-6 py-4">
+      <div v-show="open" class="px-6 py-4 border-t border-gray-200">
         <slot></slot>
       </div>
     </div>
@@ -289,7 +291,7 @@ const StreamProgress = {
 }
 
 export default {
-  components: { ToolCard, PreviewResult, StreamProgress },
+  components: { Breadcrumbs, ToolCard, PreviewResult, StreamProgress },
   props: {
     competitions: { type: Array, required: true },
   },
@@ -486,7 +488,7 @@ export default {
 @reference '../../css/main.css';
 
 .input-field {
-  @apply rounded-md border-0 py-1.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-indigo-600 text-sm;
+  @apply rounded-md border-0 py-1.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-gkk text-sm;
 }
 .btn-secondary {
   @apply px-4 py-2 bg-gray-600 hover:bg-gray-700 disabled:bg-gray-400 text-white text-sm font-medium rounded-md transition-colors duration-200;

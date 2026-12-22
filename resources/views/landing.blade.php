@@ -165,7 +165,7 @@
 </section>
 
 {{-- Om klubben --}}
-<section class="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8">
+<section class="overflow-x-clip mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8">
   <div class="grid items-center gap-16 lg:grid-cols-2">
     <div>
       <p class="text-sm font-semibold uppercase tracking-[0.2em] text-gkk-light">Om GKK</p>

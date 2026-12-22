@@ -289,7 +289,7 @@ const { jwt } = defineProps({
 
 const card = 'rounded-sm bg-white p-4 shadow-sm sm:p-6'
 const inputClass =
-  'min-w-0 flex-1 basis-56 appearance-none rounded-sm px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:border-blue-300'
+  'min-w-0 flex-1 basis-56 appearance-none rounded-sm px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:border-gkk focus:ring-gkk'
 
 const database = liveDatabase(SIGN_IN_APPS.slideshowAdmin)
 // The server's time, for when a message that clears by itself is taken down.

@@ -1,12 +1,10 @@
 <template>
-  <div class="container mx-auto">
-    <Breadcrumbs class="mb-6 pl-4" title="Admin - Funktionärsanmälningar" />
+  <div class="container mx-auto px-4 sm:px-6">
+    <Breadcrumbs class="mb-6" title="Admin - Funktionärsanmälningar" />
 
     <div class="flex flex-col">
-      <div class="-my-2 py-2 overflow-x-auto sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        <div
-          class="align-middle inline-block min-w-full shadow-sm overflow-hidden sm:rounded-lg border-b border-gray-200"
-        >
+      <div>
+        <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
           <table class="min-w-full">
             <thead>
               <tr>
@@ -120,7 +118,7 @@
         <a
           v-if="!showingOld"
           href="?all"
-          class="text-xs mt-2 cursor-pointer hover:underline text-right font-extralight block"
+          class="mt-2 block text-right text-sm text-gray-500 hover:text-gkk hover:underline"
           >Visa även gamla events</a
         >
       </div>
@@ -147,37 +145,37 @@
 
     <form class="mt-4 mb-6 max-w-xl mx-auto" v-show="showNewEvent">
       <div>
-        <div class="text-lg font-thin mt-2">Namn på event</div>
+        <div class="text-sm font-medium text-gray-700 mt-3 mb-1">Namn på event</div>
         <input
           v-model="event.name"
-          class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 focus:z-10 sm:text-sm sm:leading-5"
+          class="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:border-gkk focus:ring-gkk focus:z-10 sm:text-sm sm:leading-5"
           name="name"
         />
       </div>
 
       <div>
-        <div class="text-lg font-thin mt-2">Datum</div>
+        <div class="text-sm font-medium text-gray-700 mt-3 mb-1">Datum</div>
         <input
           v-model="event.date"
-          class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 focus:z-10 sm:text-sm sm:leading-5"
+          class="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:border-gkk focus:ring-gkk focus:z-10 sm:text-sm sm:leading-5"
           type="date"
           name="date"
         />
 
-        <div class="text-lg font-thin mt-2">till (lämna tom för endagsevent)</div>
+        <div class="text-sm font-medium text-gray-700 mt-3 mb-1">till (lämna tom för endagsevent)</div>
         <input
           v-model="event.end_date"
-          class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 focus:z-10 sm:text-sm sm:leading-5"
+          class="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:border-gkk focus:ring-gkk focus:z-10 sm:text-sm sm:leading-5"
           type="date"
           name="date"
         />
       </div>
 
       <div>
-        <div class="text-lg font-thin mt-2">Ev. sista anmälningsdag</div>
+        <div class="text-sm font-medium text-gray-700 mt-3 mb-1">Ev. sista anmälningsdag</div>
         <input
           v-model="event.last_registration_at"
-          class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 focus:z-10 sm:text-sm sm:leading-5"
+          class="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:border-gkk focus:ring-gkk focus:z-10 sm:text-sm sm:leading-5"
           type="date"
         />
       </div>
@@ -185,7 +183,7 @@
       <div class="mt-2">
         <input
           v-model="event.time"
-          class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 focus:z-10 sm:text-sm sm:leading-5"
+          class="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:border-gkk focus:ring-gkk focus:z-10 sm:text-sm sm:leading-5"
           name="time"
           placeholder="Ungefärlig tid, ex. 8 – 15"
         />
@@ -193,7 +191,7 @@
       <div class="mt-2">
         <input
           v-model="event.location"
-          class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 focus:z-10 sm:text-sm sm:leading-5"
+          class="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:border-gkk focus:ring-gkk focus:z-10 sm:text-sm sm:leading-5"
           name="location"
           placeholder="Plats, ex Friskis Majorna"
         />
@@ -209,19 +207,19 @@
 
       <div class="flex mt-2 mb-2 items-center">
         <ToggleButton v-model="event.publish_count" />
-        <div class="ml-2 text-lg font-thin">Visa antal anmälda för medlemmar</div>
+        <div class="ml-2 text-sm text-gray-700">Visa antal anmälda för medlemmar</div>
       </div>
 
       <div class="flex mb-2 items-center">
         <ToggleButton v-model="event.publish_list" />
-        <div class="ml-2 text-lg font-thin">Visa anmälningslista för medlemmar (endast namn)</div>
+        <div class="ml-2 text-sm text-gray-700">Visa anmälningslista för medlemmar (endast namn)</div>
       </div>
 
       <div class="flex mb-2 items-center">
-        <div class="mr-2 text-lg font-thin">Visningsalternativ</div>
+        <div class="mr-2 text-sm font-medium text-gray-700">Visningsalternativ</div>
         <select
           v-model="event.show_status"
-          class="mt-1 block form-select w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-xs focus:outline-hidden focus:shadow-outline-blue focus:border-blue-300 transition duration-150 ease-in-out sm:text-sm sm:leading-5"
+          class="mt-1 block form-select w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-xs focus:outline-hidden focus:border-gkk focus:ring-gkk transition duration-150 ease-in-out sm:text-sm sm:leading-5"
         >
           <option value="default">Default (visas tills datum passerat)</option>
           <option value="show">Visa</option>

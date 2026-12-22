@@ -1,10 +1,10 @@
 <template>
-  <div class="container mx-auto max-w-3xl">
+  <div class="container mx-auto max-w-3xl px-4 sm:px-6">
     <Breadcrumbs class="mb-6" title="Admin - Protokoll">
       <Button @click="location('/admin/minutes/new')"><i class="fa fa-plus mr-2"></i>Nytt protokoll</Button>
     </Breadcrumbs>
 
-    <div class="shadow-sm overflow-hidden sm:rounded-lg border-b border-gray-200 bg-white">
+    <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
       <div v-if="items.length === 0" class="px-6 py-6 text-center text-sm text-gray-500">Inga protokoll ännu.</div>
       <div
         v-for="item in items"

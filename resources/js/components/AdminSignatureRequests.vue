@@ -1,11 +1,9 @@
 <template>
-  <div class="container mx-auto max-w-3xl">
+  <div class="container mx-auto max-w-3xl px-4 sm:px-6">
     <Breadcrumbs class="mb-6" title="Admin - Signering" />
 
-    <div class="py-2 overflow-x-auto sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-      <div
-        class="align-middle inline-block min-w-full shadow-sm overflow-hidden sm:rounded-lg border-b border-gray-200"
-      >
+    <div>
+      <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
         <table class="min-w-full">
           <thead>
             <tr>
@@ -108,7 +106,7 @@
       <template #footer="{ close }">
         <div class="flex gap-2 items-center justify-center mt-4">
           <Button type="secondary" @click="close">Stäng</Button>
-          <Button type="danger" @click="create">Skapa</Button>
+          <Button @click="create">Skapa</Button>
         </div>
       </template>
     </Modal>

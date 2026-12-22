@@ -1,15 +1,15 @@
 <template>
-  <div class="container mx-auto">
-    <Breadcrumbs class="mb-6 pl-4" title="Aktivitetslogg" />
+  <div class="container mx-auto px-4 sm:px-6">
+    <Breadcrumbs class="mb-6" title="Aktivitetslogg" />
 
     <!-- Filters -->
     <div class="flex flex-col items-center mb-6">
-      <div class="flex gap-4 mb-4">
+      <div class="flex flex-wrap justify-center gap-4 mb-4">
         <div class="flex flex-col gap-2">
           <label class="text-sm font-medium text-gray-700">Händelse</label>
           <select
             v-model="filters.action"
-            class="rounded-md border-0 py-1.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-indigo-600"
+            class="rounded-md border-0 py-1.5 pl-3 pr-10 text-gray-900 sm:text-sm/6 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-gkk"
           >
             <option value="">Alla händelser</option>
             <option v-for="action in availableActions" :key="action" :value="action">{{ actionLabel(action) }}</option>
@@ -31,7 +31,7 @@
         </div>
         <input
           v-model="search"
-          class="block w-full rounded-md border-0 py-1.5 pl-10 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm/6"
+          class="block w-full rounded-md border-0 py-1.5 pl-10 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-gkk sm:text-sm/6"
           placeholder="Sök namn"
         />
       </div>
@@ -39,10 +39,8 @@
 
     <!-- Table -->
     <div class="flex flex-col">
-      <div class="-my-2 py-2 overflow-x-auto sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        <div
-          class="align-middle inline-block min-w-full shadow-sm overflow-hidden sm:rounded-lg border-b border-gray-200"
-        >
+      <div>
+        <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
           <table class="min-w-full">
             <thead>
               <tr>

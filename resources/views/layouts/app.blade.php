@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="sv">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -22,9 +22,7 @@
     <link rel="apple-touch-icon" href="https://goteborg-kraftsportklubb.web.app/img/appIconGKK.png">
     <link rel="icon" type="image/png" href="https://goteborg-kraftsportklubb.web.app/img/favicon.png">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Göteborg Kraftsportklubb</title>
-    <link rel="dns-prefetch" href="//fonts.gstatic.com">
-    <link href="https://fonts.googleapis.com/css?family=Nunito" rel="stylesheet">
+    <title>@hasSection('title')@yield('title') – @endif{{ 'Göteborg Kraftsportklubb' }}</title>
     @vite(['resources/css/main.css', 'resources/js/app.js'])
 
     @yield('head')

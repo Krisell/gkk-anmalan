@@ -3,7 +3,7 @@
     <div class="flex items-start justify-between gap-4 flex-wrap mb-6">
       <div>
         <Breadcrumbs title="Funktionärsanmälan" />
-        <p class="text-gray-500 mt-1 text-sm">Anmäl dig som funktionär till tävlingar och event.</p>
+        <p class="text-gray-500 mt-3 text-sm">Anmäl dig som funktionär till tävlingar och event.</p>
       </div>
       <a
         v-if="isAdmin"
