@@ -67,7 +67,13 @@ class FortnoxEmailInvoices extends Command
         /** @var User */
         $user = $payment->user;
 
-        Http::withToken($fortnox->token())->get("https://api.fortnox.se/3/invoices/{$payment->fortnox_invoice_document_number}/email");
+        $response = Http::withToken($fortnox->token())->get("https://api.fortnox.se/3/invoices/{$payment->fortnox_invoice_document_number}/email");
+
+        if ($response->failed()) {
+            $this->error("Kunde inte skicka faktura {$payment->fortnox_invoice_document_number} till {$user->email}.");
+
+            return;
+        }
 
         $payment->update(['fortnox_invoice_emailed_at' => now()]);
 

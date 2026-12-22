@@ -253,7 +253,13 @@ const PreviewResult = {
         Kör
       </button>
     </div>
-    <div v-if="tool.result && !tool.executing" class="bg-green-50 border border-green-200 rounded-md p-4 mb-4">
+    <div v-if="tool.result && !tool.executing && tool.result.failures?.length" class="bg-amber-50 border border-amber-200 rounded-md p-4 mb-4">
+      <p class="text-sm text-amber-800"><i class="fa fa-exclamation-triangle mr-1"></i> {{ tool.result.message }}</p>
+      <ul class="mt-3 max-h-40 overflow-y-auto text-xs text-amber-800">
+        <li v-for="(entry, i) in tool.result.failures" :key="i" class="py-0.5">{{ entry.message }}</li>
+      </ul>
+    </div>
+    <div v-else-if="tool.result && !tool.executing" class="bg-green-50 border border-green-200 rounded-md p-4 mb-4">
       <p class="text-sm text-green-800"><i class="fa fa-check mr-1"></i> {{ tool.result.message }}</p>
     </div>
     <div v-if="tool.error" class="bg-red-50 border border-red-200 rounded-md p-4 mb-4">
@@ -439,6 +445,7 @@ export default {
 
           processed++
           if (data.paid) paidCount++
+          params.after_id = data.id
 
           tool.progress = {
             current: processed,
@@ -451,7 +458,9 @@ export default {
         }
 
         const paidSuffix = name === 'verifyPayments' ? ` ${paidCount} markerade som betalda.` : ''
-        tool.result = { message: `Klart! ${processed} poster behandlade.${paidSuffix}` }
+        const failures = tool.streamLog.filter((entry) => entry.status === 'error')
+        const failedSuffix = failures.length > 0 ? ` ${failures.length} misslyckades.` : ''
+        tool.result = { message: `Klart! ${processed} poster behandlade.${paidSuffix}${failedSuffix}`, failures }
         tool.previewData = null
       } catch (e) {
         tool.error = 'Anslutningen avbröts.'
