@@ -5,7 +5,6 @@ namespace App\Http\Middleware;
 use App\Auth\MaintenanceUserProvider;
 use App\Exceptions\DatabaseMaintenanceException;
 use Closure;
-use Illuminate\Auth\SessionGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -38,11 +37,7 @@ class DatabaseMaintenanceMiddleware
 
         DB::connection()->beforeExecuting(fn () => throw new DatabaseMaintenanceException);
 
-        $guard = Auth::guard('web');
-
-        if ($guard instanceof SessionGuard) {
-            $guard->setProvider(new MaintenanceUserProvider);
-        }
+        Auth::guard('web')->setProvider(new MaintenanceUserProvider);
 
         return $request->isMethodSafe() && ! $request->is(...self::BLOCKED_PATHS)
             ? $next($request)
