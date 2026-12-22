@@ -8,6 +8,8 @@ use App\Models\NewsItem;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Symfony\Component\Mailer\Exception\ExceptionInterface as MailException;
+use Symfony\Component\Mime\Exception\ExceptionInterface as MimeException;
 
 class NewsEmailController extends Controller
 {
@@ -42,6 +44,7 @@ class NewsEmailController extends Controller
     {
         $sentUserIds = EmailSend::where('subject_type', NewsItem::class)
             ->where('subject_id', $item->id)
+            ->orderBy('sent_at')
             ->pluck('sent_at', 'user_id');
 
         $users = User::whereNull('inactivated_at')
@@ -65,7 +68,8 @@ class NewsEmailController extends Controller
         $data = $request->validate([
             'title' => 'required|string',
             'body' => 'required|string',
-            'user_ids' => 'nullable|array',
+            // Without a list the email goes to everyone, so an empty one must not count as no list.
+            'user_ids' => 'sometimes|required|array',
             'user_ids.*' => 'integer|exists:users,id',
         ]);
 
@@ -78,19 +82,27 @@ class NewsEmailController extends Controller
 
         $query = User::whereNull('inactivated_at');
 
-        if (! empty($data['user_ids'])) {
+        if (isset($data['user_ids'])) {
             $query->whereIn('id', $data['user_ids']);
         }
         $users = $query->get();
 
         $sentCount = 0;
+        $failed = [];
 
         foreach ($users as $user) {
             if (empty($user->email)) {
                 continue;
             }
 
-            Mail::to($user->email)->send(new NewsMail($payload));
+            try {
+                Mail::to($user->email)->send(new NewsMail($payload));
+            } catch (MailException|MimeException $exception) { // The latter when the address is not valid
+                report($exception);
+                $failed[] = ['id' => $user->id, 'name' => \trim("{$user->first_name} {$user->last_name}")];
+
+                continue;
+            }
 
             EmailSend::create([
                 'subject_type' => NewsItem::class,
@@ -104,9 +116,12 @@ class NewsEmailController extends Controller
             $sentCount++;
         }
 
+        $failedCount = \count($failed);
+
         return response()->json([
             'count' => $sentCount,
-            'message' => "{$sentCount} mail skickade.",
+            'failed' => $failed,
+            'message' => "{$sentCount} mail skickade".($failedCount > 0 ? ", {$failedCount} misslyckades." : '.'),
         ]);
     }
 }
