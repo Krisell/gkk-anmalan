@@ -97,7 +97,7 @@ class RemindOfUnpaidFees extends Command
                     'User' => $user->first_name.' '.$user->last_name,
                     'Payment Type' => $payment->type,
                     'Year' => $payment->year,
-                    'Amount' => $payment->sek_amount,
+                    'Amount' => $payment->amountToPay(),
                 ];
             })->toArray(),
         );

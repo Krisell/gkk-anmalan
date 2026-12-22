@@ -30,4 +30,9 @@ class Payment extends Model
     {
         return $this->belongsTo(Competition::class);
     }
+
+    public function amountToPay(): int
+    {
+        return \max($this->sek_amount - $this->sek_discount, 0);
+    }
 }
