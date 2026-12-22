@@ -96,10 +96,10 @@ class CreateCompetitionPayments extends Command
 
         $userIds = $registrations->pluck('user.id');
         $existingPayments = Payment::where('type', 'COMPETITION')
-            ->where('year', $currentYear)
             ->where('competition_id', $competitionId)
             ->whereIn('user_id', $userIds)
-            ->count();
+            ->distinct()
+            ->count('user_id');
 
         $newPaymentsCount = $registrations->count() - $existingPayments;
 
@@ -139,7 +139,6 @@ class CreateCompetitionPayments extends Command
             $user = $registration->user;
 
             $existingPayment = Payment::where('type', 'COMPETITION')
-                ->where('year', $currentYear)
                 ->where('user_id', $user->id)
                 ->where('competition_id', $competitionId)
                 ->exists();

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\MembershipFee;
 use App\Models\Competition;
 use App\Models\User;
 use App\SSFLicense;
@@ -104,7 +105,7 @@ class GeneratePaymentEntriesCommand extends Command
             ],
         );
 
-        $users = $target === 'SINGLE' ? $this->getSingleUser() : $this->getMultipleUsers();
+        $users = $target === 'SINGLE' ? $this->getSingleUser() : $this->getMultipleUsers($year);
 
         $count = 0;
 
@@ -125,45 +126,22 @@ class GeneratePaymentEntriesCommand extends Command
 
             $count++;
 
-            $discountedByAge = ((int) $year - $user->birth_year) <= 23 || ((int) $year - $user->birth_year) >= 65;
-            $discountedByStudentState = $user->is_student_over_23;
-
-            $sekAmount = ($discountedByAge || $discountedByStudentState) ? 700 : 1500;
-
-            $sekDiscount = 0;
-
-            // If date is on or after june 15, add a half year discount, i.e. 1/2 of the full amount.
-            if (now()->month > 6 || (now()->month === 6 && now()->day >= 15)) {
-                $sekDiscount = (int) ($sekAmount / 2);
-            }
-
-            // If date is more than september 15, add a quarter year discount, i.e. 3/4 of the full amount.
-            if (now()->month > 9 || (now()->month === 9 && now()->day > 15)) {
-                $sekDiscount = (int) ($sekAmount / 4) * 3;
-            }
-
-            $user->payments()->create([
-                'type' => 'MEMBERSHIP',
-                'year' => $year,
-                'sek_amount' => $sekAmount,
-                'sek_discount' => $sekDiscount, // Note that age discounts are handled as separate articles
-                'modifier' => $discountedByAge ? 'AGE_DISCOUNT' : ($discountedByStudentState ? 'STUDENT_DISCOUNT' : null),
-            ]);
+            MembershipFee::createFor($user, $year);
         }
 
         $this->info("{$count} membership payments created successfully.");
     }
 
-    private function getMultipleUsers()
+    private function getMultipleUsers($year)
     {
         $take = $this->ask('Hur många användare vill du hämta?');
 
-        return User::where('inactivated_at', null)->whereNotExists(function ($query) {
+        return User::where('inactivated_at', null)->whereNotExists(function ($query) use ($year) {
             $query->select('id')
                 ->from('payments')
                 ->whereColumn('payments.user_id', 'users.id')
                 ->where('payments.type', 'MEMBERSHIP')
-                ->where('payments.year', now()->year);
+                ->where('payments.year', $year);
         })->take($take)->get();
     }
 

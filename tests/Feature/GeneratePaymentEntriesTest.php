@@ -498,6 +498,56 @@ test('Quarter year discounts are given for membership fee for new members', func
     ]);
 });
 
+test('Next year\'s membership fees can be created in advance', function () {
+    $this->travelTo('2026-12-22');
+
+    $user = User::factory()->create(['birth_year' => 1990]);
+
+    Payment::factory()->create([
+        'user_id' => $user->id,
+        'type' => 'MEMBERSHIP',
+        'year' => 2026,
+        'state' => 'PAID',
+    ]);
+
+    $this->artisan('gkk:generate-payment-entries')
+        ->expectsQuestion('Välj år för avgift', '2027')
+        ->expectsQuestion('Välj typ av avgift', 'MEMBERSHIP')
+        ->expectsQuestion('Välj målgrupp', 'MULTIPLE')
+        ->expectsQuestion('Hur många användare vill du hämta?', '100')
+        ->expectsOutput('1 membership payments created successfully.')
+        ->assertExitCode(0);
+
+    $this->assertDatabaseHas(Payment::class, [
+        'user_id' => $user->id,
+        'year' => 2027,
+        'sek_amount' => 1500,
+        'sek_discount' => 0, // The late joiner discount is for the current year only
+    ]);
+});
+
+test('Members who already have a fee for the chosen year do not use up the requested number', function () {
+    $this->travelTo('2026-12-22');
+
+    $users = User::factory(2)->create(['birth_year' => 1990]);
+
+    Payment::factory()->create([
+        'user_id' => $users[0]->id,
+        'type' => 'MEMBERSHIP',
+        'year' => 2027,
+    ]);
+
+    $this->artisan('gkk:generate-payment-entries')
+        ->expectsQuestion('Välj år för avgift', '2027')
+        ->expectsQuestion('Välj typ av avgift', 'MEMBERSHIP')
+        ->expectsQuestion('Välj målgrupp', 'MULTIPLE')
+        ->expectsQuestion('Hur många användare vill du hämta?', '1')
+        ->expectsOutput('1 membership payments created successfully.')
+        ->assertExitCode(0);
+
+    $this->assertDatabaseHas(Payment::class, ['user_id' => $users[1]->id, 'year' => 2027]);
+});
+
 test('Single license payment can be created from competition-registered users', function () {
     $userA = User::factory()->create(['email' => 'user.a@example.com']);
     $userB = User::factory()->create(['email' => 'user.b@example.com']);

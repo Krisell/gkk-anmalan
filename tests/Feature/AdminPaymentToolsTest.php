@@ -165,6 +165,26 @@ test('execute memberships applies quarter year discount after september 15', fun
     ]);
 });
 
+test('execute memberships only reduces the fee for late joiners in the current year', function (int $year, int $discount) {
+    loginAdmin();
+    $this->travelTo('2026-12-22');
+
+    $user = User::factory()->create(['birth_year' => 1990]);
+
+    $this->postJson('/admin/payment-tools/generate-memberships/execute', ['year' => $year])->assertOk();
+
+    $this->assertDatabaseHas(Payment::class, [
+        'user_id' => $user->id,
+        'year' => $year,
+        'sek_amount' => 1500,
+        'sek_discount' => $discount,
+    ]);
+})->with([
+    'next year' => [2027, 0],
+    'current year' => [2026, 1125],
+    'past year' => [2025, 0],
+]);
+
 test('execute memberships does not create duplicates', function () {
     loginAdmin();
 
@@ -372,6 +392,50 @@ test('execute competition payments creates records with correct amounts', functi
         'type' => 'COMPETITION',
         'sek_amount' => 300,
     ]);
+});
+
+test('competition payments created before new year are not created again after it', function () {
+    loginAdmin();
+    $this->travelTo('2026-12-20');
+
+    $competition = Competition::factory()->create(['date' => '2027-01-23', 'show_status' => 'show']);
+    $early = CompetitionRegistration::factory()->create(['competition_id' => $competition->id, 'status' => 1]);
+
+    $payload = ['competition_id' => $competition->id, 'senior_amount' => 500, 'junior_amount' => 300];
+
+    $this->postJson('/admin/payment-tools/competition-payments/execute', $payload)
+        ->assertJson(['created' => 1, 'skipped' => 0]);
+
+    $this->travelTo('2027-01-05');
+    $late = CompetitionRegistration::factory()->create(['competition_id' => $competition->id, 'status' => 1]);
+
+    $this->postJson('/admin/payment-tools/competition-payments/preview', $payload)
+        ->assertJson(['count' => 1, 'existing' => 1]);
+
+    $this->postJson('/admin/payment-tools/competition-payments/execute', $payload)
+        ->assertJson(['created' => 1, 'skipped' => 1]);
+
+    expect(Payment::where('user_id', $early->user_id)->pluck('year')->all())->toEqual([2026]);
+    expect(Payment::where('user_id', $late->user_id)->pluck('year')->all())->toEqual([2027]);
+});
+
+test('preview competition payments counts a member with two payments once', function () {
+    loginAdmin();
+
+    $competition = Competition::factory()->create(['show_status' => 'show']);
+    $registrations = CompetitionRegistration::factory(2)->create(['competition_id' => $competition->id, 'status' => 1]);
+
+    foreach ([2025, 2026] as $year) {
+        Payment::factory()->create([
+            'user_id' => $registrations[0]->user_id,
+            'competition_id' => $competition->id,
+            'type' => 'COMPETITION',
+            'year' => $year,
+        ]);
+    }
+
+    $this->postJson('/admin/payment-tools/competition-payments/preview', ['competition_id' => $competition->id])
+        ->assertJson(['count' => 1, 'existing' => 1]);
 });
 
 test('execute competition payments skips existing payments', function () {
