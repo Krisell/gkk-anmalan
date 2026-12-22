@@ -13,7 +13,9 @@ class PaymentController extends Controller
     {
         $this->authorize('update', $payment);
 
-        $payment->update(['state' => request('state')]);
+        $state = $request->validate(['state' => 'nullable|in:PAID'])['state'] ?? null;
+
+        $payment->update(['state' => $state]);
 
         AuditLog::create([
             'user_id' => $request->user()->id,
@@ -25,7 +27,7 @@ class PaymentController extends Controller
             'action' => 'payment-update',
             'data' => \json_encode([
                 'payment_id' => $payment->id,
-                'state' => request('state'),
+                'state' => $state,
             ]),
         ]);
 
