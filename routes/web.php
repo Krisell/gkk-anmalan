@@ -100,7 +100,6 @@ Route::prefix('klubbrekord')->group(function () {
 
 Route::prefix('auth')->group(function () {
     Route::post('google', [AuthController::class, 'google']);
-    Route::post('microsoft', [AuthController::class, 'microsoft']);
 });
 
 Route::middleware('auth')->group(function () {

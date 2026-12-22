@@ -37,23 +37,6 @@
       </span>
       Logga in med Google
     </button>
-
-    <button
-      type="button"
-      @click="microsoft"
-      class="flex w-full items-center justify-center gap-3 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-gray-700 shadow-sm ring-1 ring-gray-300 transition hover:bg-gray-50 hover:ring-gray-400"
-    >
-      <span class="flex items-center">
-        <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 21 21">
-          <title>MS-SymbolLockup</title>
-          <rect x="1" y="1" width="9" height="9" fill="#f25022" />
-          <rect x="1" y="11" width="9" height="9" fill="#00a4ef" />
-          <rect x="11" y="1" width="9" height="9" fill="#7fba00" />
-          <rect x="11" y="11" width="9" height="9" fill="#ffb900" />
-        </svg>
-      </span>
-      Logga in med Microsoft
-    </button>
   </div>
 </template>
 
@@ -75,20 +58,6 @@ export default {
             url: '/auth/google',
             data: {
               idToken: result.credential.idToken,
-              to: this.to,
-            },
-          })
-        })
-    },
-    microsoft() {
-      firebase
-        .auth()
-        .signInWithPopup(new firebase.auth.OAuthProvider('microsoft.com'))
-        .then((result) => {
-          PostRedirect.send({
-            url: '/auth/microsoft',
-            data: {
-              accessToken: result.credential.accessToken,
               to: this.to,
             },
           })
