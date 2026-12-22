@@ -197,7 +197,7 @@ test('minutes can be sent to the adjuster, who approves them through a signed li
     Auth::logout();
 
     $this->get("/minutes/{$minutes->id}/review")->assertForbidden();
-    $this->get(reviewUrl($minutes))->assertOk()->assertSee('Justera protokollet');
+    $this->get(reviewUrl($minutes))->assertOk()->assertSee('Justera protokollet')->assertSee('<meta name="robots" content="noindex">', false);
 
     $this->post(reviewUrl($minutes, 'minutes.review.approve'))->assertRedirect();
 

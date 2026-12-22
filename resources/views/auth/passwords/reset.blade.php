@@ -1,5 +1,9 @@
 @extends('layouts.app')
 
+@section('head')
+<meta name="robots" content="noindex">
+@endsection
+
 @section('content')
 <x-password-card title="Återställ lösenord" intro="Välj ett nytt lösenord för ditt konto.">
   <form method="POST" action="{{ route('password.update') }}" class="space-y-5">

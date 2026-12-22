@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Medlemskap')
+@section('description', 'Så blir du medlem i Göteborg Kraftsportklubb: provträna, registrera dig och betala. Läs också om avgifter, tävlingslicens och vad som gäller för att tävla.')
 
 @section('content')
 @php

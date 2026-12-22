@@ -8,8 +8,8 @@
 
     <meta property="og:locale" content="sv" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Göteborg Kraftsportklubb" />
-    <meta property="og:description" content="Styrkelyft i Göteborg" />
+    <meta property="og:title" content="@hasSection('title')@yield('title') – @endif{{ 'Göteborg Kraftsportklubb' }}" />
+    <meta property="og:description" content="@yield('description', 'Styrkelyft i Göteborg')" />
     <meta property="og:site_name" content="Göteborg Kraftsportklubb" />
     <meta property="og:image" content="https://goteborg-kraftsportklubb.web.app/img/bjorn_och_klas-min.jpeg" />
     <meta property="og:image:secure_url" content="https://goteborg-kraftsportklubb.web.app/img/bjorn_och_klas-min.jpeg" />
@@ -23,6 +23,13 @@
     <link rel="icon" type="image/png" href="https://goteborg-kraftsportklubb.web.app/img/favicon.png">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@hasSection('title')@yield('title') – @endif{{ 'Göteborg Kraftsportklubb' }}</title>
+    <meta name="description" content="@yield('description', 'Styrkelyft i Göteborg')">
+    {{-- Only on the public pages. A shared link to a member page is redirected to the login page, and link previews could
+         then replace the link with the login page's address. --}}
+    @hasSection('description')
+    <link rel="canonical" href="@yield('canonical', url()->current())">
+    <meta property="og:url" content="@yield('canonical', url()->current())" />
+    @endif
     @vite(['resources/css/main.css', 'resources/js/app.js'])
 
     @yield('head')

@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('head')
+<meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
 @endsection
 

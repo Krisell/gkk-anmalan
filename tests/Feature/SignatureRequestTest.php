@@ -115,7 +115,7 @@ test('the signing page requires a valid signed url', function () {
 
     $url = URL::temporarySignedRoute('sign.show', now()->addDays(14), ['signer' => $signer->token]);
 
-    $this->get($url)->assertOk()->assertViewHas('pdfUrl');
+    $this->get($url)->assertOk()->assertViewHas('pdfUrl')->assertSee('<meta name="robots" content="noindex">', false);
 });
 
 test('an expired signing link is rejected', function () {

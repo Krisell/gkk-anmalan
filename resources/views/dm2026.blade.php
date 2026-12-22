@@ -1,4 +1,6 @@
 @extends('layouts.app')
+@section('title', 'DM i klassisk styrkelyft 2026')
+@section('description', 'Distriktsmästerskapen i klassisk styrkelyft den 14 november 2026, på Friskis & Svettis Majorna i Göteborg. Här finns startlistor och inbjudan.')
 
 @section('content')
 @php
@@ -87,8 +89,8 @@
     <div class="grid grid-cols-2 gap-4">
       <img src="{{ $img }}bjorn_och_klas-min.jpeg" alt="" class="h-48 w-full rounded-2xl object-cover shadow-lg sm:h-64">
       <img src="{{ $img }}bankpress-min.jpg" alt="" class="mt-8 h-48 w-full rounded-2xl object-cover shadow-lg sm:h-64">
-      <img src="{{ $img }}tavling-min.jpg" alt="" class="h-48 w-full rounded-2xl object-cover shadow-lg sm:h-64">
-      <img src="{{ $img }}clara-min.jpg" alt="" class="mt-8 h-48 w-full rounded-2xl object-cover shadow-lg sm:h-64">
+      <img src="{{ $img }}tavling-min.jpg" alt="" loading="lazy" class="h-48 w-full rounded-2xl object-cover shadow-lg sm:h-64">
+      <img src="{{ $img }}clara-min.jpg" alt="" loading="lazy" class="mt-8 h-48 w-full rounded-2xl object-cover shadow-lg sm:h-64">
     </div>
   </div>
 </section>

@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Om GKK')
+@section('description', 'Göteborg Kraftsportklubb bildades 1933 och har omkring 100 medlemmar. Här finns våra kontaktuppgifter, klubbens förtroendevalda och vår historia.')
 
 @section('content')
 @php
@@ -60,7 +61,7 @@
   <x-section-heading eyebrow="Betalning" title="Swish och bankgiro" />
   <div class="mt-8 grid gap-6 md:grid-cols-2">
     <div class="flex items-center gap-6 rounded-2xl bg-white p-6 shadow-lg shadow-gkk/5 ring-1 ring-gray-900/5 sm:p-8">
-      <img width="110" class="rounded-xl ring-1 ring-gray-900/5" alt="QR-kod för Swish" src="https://firebasestorage.googleapis.com/v0/b/goteborg-kraftsportklubb.appspot.com/o/static%2Fqr.png?alt=media&token=1692752d-65b1-4723-b36e-2f9065ade3d5">
+      <img width="110" height="109" loading="lazy" class="rounded-xl ring-1 ring-gray-900/5" alt="QR-kod för Swish" src="https://firebasestorage.googleapis.com/v0/b/goteborg-kraftsportklubb.appspot.com/o/static%2Fqr.png?alt=media&token=1692752d-65b1-4723-b36e-2f9065ade3d5">
       <div>
         <div class="text-sm font-semibold uppercase tracking-wider text-gray-500">Swish</div>
         <p class="mt-1 text-2xl font-extrabold tracking-tight text-gkk sm:text-3xl">123-581 34 56</p>
@@ -85,7 +86,7 @@
       <li class="group flex flex-col rounded-2xl bg-white p-5 text-center shadow-md shadow-gkk/5 ring-1 ring-gray-900/5 transition duration-300 hover:-translate-y-1 hover:shadow-xl">
         <div class="mx-auto h-20 w-20 overflow-hidden rounded-full ring-4 ring-gkk/10 transition group-hover:ring-gkk/25 sm:h-24 sm:w-24">
           @if ($member->photo_url)
-            <img class="h-full w-full object-cover" src="{{ $member->photo_url }}" alt="{{ $member->name }}">
+            <img class="h-full w-full object-cover" src="{{ $member->photo_url }}" alt="{{ $member->name }}" loading="lazy">
           @else
             <div class="flex h-full w-full items-center justify-center bg-gkk text-xl font-bold text-white sm:text-2xl" aria-hidden="true">
               {{ $member->initials() }}
