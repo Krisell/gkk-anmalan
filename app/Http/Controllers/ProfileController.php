@@ -12,11 +12,12 @@ class ProfileController extends Controller
         $user = $request->user()->load('eventRegistrations.event');
         $payments = $request->user()->payments()->where('year', '>=', 2025)->with('competition')->get();
 
-        // Find last helper activity
+        // Find last helper activity. Postgres would sort an event without a date first.
         $lastHelperDate = $user->eventRegistrations()
             ->whereHas('event')
             ->where('presence_confirmed', true)
             ->join('events', 'event_registrations.event_id', '=', 'events.id')
+            ->whereNotNull('events.date')
             ->orderBy('events.date', 'desc')
             ->value('events.date');
 

@@ -97,5 +97,5 @@ test('profile includes user with event registrations loaded', function () {
     $response->assertViewHas('user');
 
     $viewUser = $response->viewData('user');
-    expect($viewUser->eventRegistrations)->not->toBeNull();
+    expect($viewUser->toArray()['event_registrations'][0]['event']['id'])->toBe($event->id);
 });

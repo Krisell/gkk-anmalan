@@ -1,7 +1,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { createApp } from 'vue'
+import Profile from '../../resources/js/components/Profile.vue'
 import { meetsHelperRequirement } from '../../resources/js/modules/HelperRequirement.js'
 
 const helpedAt = (date) => ({ presence_confirmed: true, event: { date } })
+
+function profilePage(date, memberSince = '2020-01-01') {
+  const element = document.createElement('div')
+  const app = createApp(Profile, {
+    user: { created_at: memberSince, event_registrations: date ? [helpedAt(date)] : [] },
+    payments: [],
+    lastHelperDate: date,
+    agreementStatuses: { membership: {}, anti_doping: {} },
+  })
+  app.mount(element)
+  const text = element.textContent
+  app.unmount()
+
+  return text
+}
 
 describe('helper requirement', () => {
   beforeEach(() => {
@@ -58,5 +75,21 @@ describe('helper requirement', () => {
   it('is not met without any registrations', () => {
     expect(meetsHelperRequirement([])).toBe(false)
     expect(meetsHelperRequirement(undefined)).toBe(false)
+  })
+
+  it('is shown on the profile page, with a warning when it soon runs out', () => {
+    expect(profilePage('2026-02-21')).toContain('Funktionärskrav uppfyllt')
+    expect(profilePage('2026-02-20')).toContain('Funktionärskrav löper snart ut')
+    expect(profilePage('2025-12-01')).toContain('Funktionärskrav löper snart ut')
+    expect(profilePage('2025-11-30')).toContain('Funktionärskrav ej uppfyllt')
+    expect(profilePage(null)).toContain('Funktionärskrav ej uppfyllt')
+    expect(profilePage(null, '2026-10-01')).toContain('Funktionärskrav löper snart ut')
+  })
+
+  it('has the same limit on the profile page when the year has a leap day', () => {
+    vi.setSystemTime(new Date(2028, 11, 22, 12, 0))
+
+    expect(profilePage('2027-12-01')).toContain('Funktionärskrav löper snart ut')
+    expect(profilePage('2027-11-30')).toContain('Funktionärskrav ej uppfyllt')
   })
 })
