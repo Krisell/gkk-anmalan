@@ -816,9 +816,10 @@ export default {
       }
 
       this.grantStatus = 'pending'
-      axios.post(`/admin/accounts/${account.id}/grant`).then(() => {
-        window.location.reload()
-      })
+      axios
+        .post(`/admin/accounts/${account.id}/grant`)
+        .then(() => window.location.reload())
+        .catch(this.grantFailed)
     },
     deleteAccount(account) {
       if (this.grantStatus !== '') {
@@ -826,9 +827,15 @@ export default {
       }
 
       this.grantStatus = 'pending'
-      axios.delete(`/admin/accounts/${account.id}/grant`).then(() => {
-        window.location.reload()
-      })
+      axios
+        .delete(`/admin/accounts/${account.id}/grant`)
+        .then(() => window.location.reload())
+        .catch(this.grantFailed)
+    },
+    grantFailed(error) {
+      // Lets the admin try again.
+      this.grantStatus = ''
+      throw error
     },
     getCurrentYear() {
       return new window.Date().getFullYear()
@@ -901,9 +908,13 @@ export default {
         return { firstName, lastName, email }
       })
 
-      const response = await axios.post('/admin/accounts', { accounts })
+      const { data } = await axios.post('/admin/accounts', { accounts })
 
-      console.log(response)
+      // Addresses that already have an account are skipped.
+      const skipped = accounts.length - data.length
+      this.$toast[data.length ? 'success' : 'warning'](
+        `${data.length} ${data.length === 1 ? 'konto' : 'konton'} har skapats.${skipped ? ` ${skipped} fanns redan.` : ''}`,
+      )
     },
     hasPaid(user, year, paymentType) {
       return user.payments.some(
@@ -918,12 +929,21 @@ export default {
       const payment = user.payments.find((payment) => payment.type === paymentType && payment.year === year)
       const name = `${user.first_name} ${user.last_name}`
 
-      if (this.hasPaid(user, year, paymentType)) {
-        await axios.patch(`/payments/${payment.id}`, { state: null })
-        this.$toast.warning(`${paymentTypeMessage} för ${name} har markerats som obetald`)
-      } else {
-        await axios.patch(`/payments/${payment.id}`, { state: 'PAID' })
+      const paid = !this.hasPaid(user, year, paymentType)
+      const previous = payment.state
+
+      payment.state = paid ? 'PAID' : null
+      try {
+        await axios.patch(`/payments/${payment.id}`, { state: payment.state })
+      } catch (error) {
+        payment.state = previous
+        throw error
+      }
+
+      if (paid) {
         this.$toast.info(`${paymentTypeMessage} för ${name} har markerats som betald`)
+      } else {
+        this.$toast.warning(`${paymentTypeMessage} för ${name} har markerats som obetald`)
       }
 
       this.loadAccounts()
@@ -932,6 +952,7 @@ export default {
       const approval = !account.explicit_registration_approval
       const name = `${account.first_name} ${account.last_name}`
 
+      account.explicit_registration_approval = approval
       try {
         await axios.patch(`/admin/accounts/${account.id}/competition-permission`, {
           explicit_registration_approval: approval,
@@ -942,9 +963,8 @@ export default {
         } else {
           this.$toast.warning(`${name}s explicita godkännande för tävlingsanmälan har tagits bort`)
         }
-
-        account.explicit_registration_approval = approval
       } catch (error) {
+        account.explicit_registration_approval = !approval
         this.$toast.error('Kunde inte uppdatera tävlingsrättigheter')
       }
     },
@@ -957,9 +977,11 @@ export default {
       await this.updateCompetitionRegistrationPermission(this.selectedAccount)
     },
     async updateRenVinnareEducation(account) {
-      const completion = !account.ren_vinnare_education_completed_at
+      const previous = account.ren_vinnare_education_completed_at
+      const completion = !previous
       const name = `${account.first_name} ${account.last_name}`
 
+      account.ren_vinnare_education_completed_at = completion ? new window.Date().toISOString() : null
       try {
         await axios.patch(`/admin/accounts/${account.id}/ren-vinnare-education`, {
           ren_vinnare_education_completed: completion,
@@ -967,12 +989,11 @@ export default {
 
         if (completion) {
           this.$toast.success(`${name} har markerats som genomfört Ren Vinnare-utbildningen`)
-          account.ren_vinnare_education_completed_at = new window.Date().toISOString()
         } else {
           this.$toast.warning(`${name}s Ren Vinnare-markering har tagits bort`)
-          account.ren_vinnare_education_completed_at = null
         }
       } catch (error) {
+        account.ren_vinnare_education_completed_at = previous
         console.log(error)
         this.$toast.error('Kunde inte uppdatera Ren Vinnare-status')
       }
@@ -983,7 +1004,9 @@ export default {
     },
     async updateBackgroundCheck(account, date) {
       const name = `${account.first_name} ${account.last_name}`
+      const previous = account.background_check_valid_from
 
+      account.background_check_valid_from = date || null
       try {
         await axios.patch(`/admin/accounts/${account.id}/background-check`, {
           background_check_valid_from: date,
@@ -991,12 +1014,11 @@ export default {
 
         if (date) {
           this.$toast.success(`${name} har registrerats med belastningsregisterutdrag från ${date}`)
-          account.background_check_valid_from = date
         } else {
           this.$toast.warning(`${name}s belastningsregisterutdrag har tagits bort`)
-          account.background_check_valid_from = null
         }
       } catch (error) {
+        account.background_check_valid_from = previous
         console.log(error)
         this.$toast.error('Kunde inte uppdatera belastningsregisterutdrag')
       }

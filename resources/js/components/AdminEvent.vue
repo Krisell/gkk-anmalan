@@ -65,7 +65,7 @@
               <tr v-for="registration in filteredRegistrations" :key="registration.id">
                 <td class="text-center">
                   <ToggleButton
-                    @update:modelValue="($event) => save(registration, $event)"
+                    @update:modelValue="($event) => setPresence(registration, $event)"
                     :modelValue="registration.presence_confirmed"
                   />
                 </td>
@@ -218,6 +218,7 @@ export default {
   props: ['event', 'competingUsers', 'remainingUsers'],
   data() {
     return {
+      registrations: this.event.registrations,
       registrationToEdit: null,
       showFilter: '1',
       userToAdd: '',
@@ -226,16 +227,16 @@ export default {
   computed: {
     filteredRegistrations() {
       if (this.showFilter === 'all') {
-        return this.event.registrations
+        return this.registrations
       }
 
-      return this.event.registrations.filter((registration) => registration.status == this.showFilter)
+      return this.registrations.filter((registration) => registration.status == this.showFilter)
     },
     countYes() {
-      return this.event.registrations.filter((registration) => registration.status == 1).length
+      return this.registrations.filter((registration) => registration.status == 1).length
     },
     countNo() {
-      return this.event.registrations.filter((registration) => registration.status == 0).length
+      return this.registrations.filter((registration) => registration.status == 0).length
     },
   },
   methods: {
@@ -243,16 +244,6 @@ export default {
       return date.substr(0, 10)
     },
     save(registration, $event) {
-      const name = `${registration.user.first_name} ${registration.user.last_name}`
-
-      if ($event !== undefined) {
-        if ($event) {
-          this.$toast.success(`Närvaro bekräftad för ${name}`)
-        } else {
-          this.$toast.warning(`Närvaro borttagen för ${name}`)
-        }
-      }
-
       return axios({
         url: `/events/${this.event.id}/registrations/${registration.id}`,
         method: 'post',
@@ -261,6 +252,23 @@ export default {
           presence_confirmed: $event,
         },
       })
+    },
+    async setPresence(registration, confirmed) {
+      const name = `${registration.user.first_name} ${registration.user.last_name}`
+
+      registration.presence_confirmed = confirmed
+      try {
+        await this.save(registration, confirmed)
+      } catch (error) {
+        registration.presence_confirmed = !confirmed
+        throw error
+      }
+
+      if (confirmed) {
+        this.$toast.success(`Närvaro bekräftad för ${name}`)
+      } else {
+        this.$toast.warning(`Närvaro borttagen för ${name}`)
+      }
     },
     async addUser() {
       await axios.post(`/admin/events/${this.event.id}/registrations`, { user_id: this.userToAdd })
