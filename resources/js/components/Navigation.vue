@@ -10,7 +10,7 @@
     </div>
 
     <div
-      v-if="user && helperCount === 0 && !user.explicit_registration_approval && isUserOlderThanOneMonth"
+      v-if="user && !meetsHelperRequirement && !user.explicit_registration_approval && isUserOlderThanOneMonth"
       class="max-w-6xl mx-auto px-4 mt-4"
     >
       <div
@@ -201,6 +201,7 @@ import axios from 'axios'
 import moment from 'moment'
 import CompetitionAdminTasks from '../modules/CompetitionAdminTasks.js'
 import Date from '../modules/Date.js'
+import { meetsHelperRequirement } from '../modules/HelperRequirement.js'
 
 export default {
   props: ['user', 'unanswered', 'hasPendingPayments', 'adminTasks'],
@@ -312,12 +313,8 @@ export default {
         },
       ]
     },
-    helperCount() {
-      if (!this.user || !this.user.event_registrations) {
-        return 0
-      }
-
-      return this.presentLastYear(this.user.event_registrations)
+    meetsHelperRequirement() {
+      return meetsHelperRequirement(this.user?.event_registrations)
     },
     isUserOlderThanOneMonth() {
       if (!this.user || !this.user.created_at) {
@@ -332,11 +329,6 @@ export default {
     },
   },
   methods: {
-    presentLastYear(registrations) {
-      return registrations.filter(
-        (registration) => registration.presence_confirmed && Date.withinAYear(registration.event.date),
-      ).length
-    },
     logout() {
       axios.post('/logout').then(() => {
         window.location.reload()

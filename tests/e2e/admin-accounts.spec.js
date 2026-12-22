@@ -18,6 +18,18 @@ test('The list of users can be seen', async ({ page }) => {
   await expect(page.getByText('SOME-LICENSE-NUMBER-123')).toBeVisible()
 })
 
+test('The list of users can be seen when a member has helped at a deleted event', async ({ page }) => {
+  await login(page, { role: 'admin' })
+
+  const user = await create(page, 'User')
+  const event = await create(page, '\\App\\Models\\Event', { date: '2026-01-01', deleted_at: '2026-02-01' })
+  await create(page, 'EventRegistration', { user_id: user.id, event_id: event.id, presence_confirmed: true })
+
+  await page.goto('/admin/accounts')
+
+  await expect(page.getByText(`${user.first_name} ${user.last_name}`)).toBeVisible()
+})
+
 test('The admin can mark and unmark payments', async ({ page }) => {
   await login(page, { role: 'admin' })
 

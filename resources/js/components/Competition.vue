@@ -305,6 +305,7 @@
 import Breadcrumbs from './ui/Breadcrumbs.vue'
 import Button from './ui/Button.vue'
 import Date from '../modules/Date.js'
+import { meetsHelperRequirement } from '../modules/HelperRequirement.js'
 import Message from './Message.vue'
 import ToggleButton from './ui/ToggleButton.vue'
 import DateBlock from './DateBlock.vue'
@@ -380,11 +381,8 @@ export default {
 
       return new window.Date().setHours(0, 0, 0, 0) > new window.Date(this.competition.last_registration_at)
     },
-    helperCount() {
-      if (!this.user || !this.user.event_registrations) {
-        return 0
-      }
-      return this.presentLastYear(this.user.event_registrations)
+    meetsHelperRequirement() {
+      return meetsHelperRequirement(this.user?.event_registrations)
     },
   },
   methods: {
@@ -397,11 +395,6 @@ export default {
     hasEvent(event) {
       return JSON.parse(this.competition.events)[event]
     },
-    presentLastYear(registrations) {
-      return registrations.filter(
-        (registration) => registration.presence_confirmed && Date.withinAYear(registration.event.date),
-      ).length
-    },
     save() {
       this.register(this.wantsToCompete)
     },
@@ -409,8 +402,7 @@ export default {
       this.registrationStatus = ''
       this.registrationErrorReason = ''
 
-      // Check if user has helped as function official in the last year
-      if (wantsToCompete && this.helperCount === 0 && !this.user.explicit_registration_approval) {
+      if (wantsToCompete && !this.meetsHelperRequirement && !this.user.explicit_registration_approval) {
         this.registrationStatus = 'error'
         this.registrationErrorReason = 'no_helper_status'
         return
