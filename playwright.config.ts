@@ -8,7 +8,8 @@ export default defineConfig({
   globalSetup: require.resolve('./tests/e2e/setup.mjs'),
   webServer: {
     command: `php artisan octane:start --workers=1 --port=${SERVER_PORT}`,
-    url: `http://localhost:${SERVER_PORT}`,
+    // Not a page that reads the database, since globalSetup creates it after the server has started
+    url: `http://localhost:${SERVER_PORT}/up`,
     env: {
       SESSION_SECURE_COOKIE: 'false', // Allow app to run on non-https
       DB_CONNECTION: 'sqlite-e2e',

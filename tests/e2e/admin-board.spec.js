@@ -46,7 +46,9 @@ test('An admin can edit the board shown on the Om GKK page', async ({ page }) =>
   await page.locator('form').getByRole('button', { name: 'Lägg till' }).click()
   await expect(page.getByText('Nora Ny')).toBeVisible()
   for (let i = 0; i < 9; i++) {
+    const saved = page.waitForResponse('**/admin/board/order')
     await page.locator('div.flex.items-center', { hasText: 'Nora Ny' }).getByLabel('Flytta upp').click()
+    await saved
   }
 
   await page.screenshot({ path: 'test-results/admin-board.png', fullPage: true })

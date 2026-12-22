@@ -16,6 +16,8 @@ test('A competition registration can be seen and edited', async ({ page }) => {
   await page.getByRole('cell', { name: '' }).locator('i').click()
   await page.getByPlaceholder('Ev. ytterligare info').fill('Some admin comment')
   await page.getByRole('button', { name: 'Uppdatera' }).click()
+  // The table shows the comment once it is saved and the page has reloaded.
+  await expect(page.getByTestId('competition-table').getByText('Some admin comment')).toBeVisible()
 
   const updatedRegistration = await first(page, 'CompetitionRegistration', { id: registration.id })
   expect(updatedRegistration.comment).toBe('Some admin comment')
@@ -40,7 +42,8 @@ test('A superadmin can edit events for a registration', async ({ page }) => {
   await page.locator('div:nth-child(2) > .inline-flex > .w-11').click()
   await page.getByRole('button', { name: 'Uppdatera' }).click()
 
-  await expect(page.getByTestId('competition-table').getByText('KSL')).toBeVisible()
+  // Exact, as it says "KSL, KBP" until the change is saved and the page has reloaded.
+  await expect(page.getByTestId('competition-table').getByText('KSL', { exact: true })).toBeVisible()
   await expect(page.getByTestId('competition-table').getByText('KBP')).toBeHidden()
 })
 
@@ -62,6 +65,8 @@ test('An event registration can be seen and edited', async ({ page }) => {
     .locator('label div')
     .click()
 
-  const updatedRegistration = await first(page, 'EventRegistration', { id: registration.id })
-  expect(updatedRegistration.presence_confirmed).toBe(true)
+  // Polled, as the page does not show when the request has finished.
+  await expect
+    .poll(async () => (await first(page, 'EventRegistration', { id: registration.id })).presence_confirmed)
+    .toBe(true)
 })

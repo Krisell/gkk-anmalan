@@ -36,7 +36,8 @@ test('User without explicit approval cannot register for competition', async ({ 
   // Try to register - this should be blocked
   await page.getByRole('button', { name: 'Ja, jag vill tävla' }).click()
 
-  // Should NOT show success (Sparat! button), indicating registration was blocked
+  // Should say why, and NOT show success (Sparat! button), indicating registration was blocked
+  await expect(page.getByText('Du kan inte anmäla dig till tävlingar')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Sparat!' })).not.toBeVisible()
 })
 
