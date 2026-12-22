@@ -78,7 +78,7 @@ class EventController extends Controller
 
         $competingUsers = $competitions
             ->map(fn ($competition) => $competition->registrations()->whereStatus(1)->pluck('user_id'))
-            ->flatten()->unique();
+            ->flatten()->unique()->values();
 
         $remainingUsers = User::query()
             ->whereNotIn('id', $event->registrations->pluck('user_id'))
