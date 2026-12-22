@@ -369,6 +369,54 @@ test('command creates missing articles when confirmed', function () {
     });
 });
 
+test('command creates the remaining invoices when some of them fail', function () {
+    Http::preventStrayRequests();
+    $this->fortnoxMock->shouldReceive('token')->andReturn('test-token');
+
+    $payments = collect(['John' => null, 'Jane' => 'CUST-2', 'Bob' => 'CUST-3'])->map(fn ($customerId, $name) => Payment::factory()->create([
+        'user_id' => User::factory()->create(['first_name' => $name, 'last_name' => 'Doe', 'fortnox_customer_id' => $customerId])->id,
+        'type' => 'MEMBERSHIP',
+        'year' => 2026,
+    ]))->values();
+
+    Http::fake([
+        'https://api.fortnox.se/3/articles/*' => Http::response(['Article' => []], 200),
+        'https://api.fortnox.se/3/invoices' => fn ($request) => match ($request['Invoice']['CustomerNumber']) {
+            null => Http::response(['ErrorInformation' => ['error' => 1, 'message' => 'Kunde inte hitta kund.', 'code' => 2000433]], 400),
+            'CUST-2' => Http::failedConnection()($request, []),
+            'CUST-3' => Http::response(['Invoice' => ['DocumentNumber' => 'INV-3']], 201),
+        },
+    ]);
+
+    $this->artisan('fortnox:create-invoices 2026')
+        ->expectsChoice('Välj vilken avgift som ska skapas som fakturor i Fortnox', 'MEMBERSHIP', ['MEMBERSHIP', 'SSFLICENSE', 'COMPETITION', 'OTHER'])
+        ->expectsConfirmation('3 betalningar kommer att skapas som fakturor i Fortnox. Vill du fortsätta?', 'yes')
+        ->expectsOutput('Kunde inte skapa faktura för John Doe: Kunde inte hitta kund.')
+        ->expectsOutput('Fortnox svarade inte när fakturan för Jane Doe skulle skapas. Kontrollera om den finns i Fortnox innan du kör igen.')
+        ->expectsOutput('Faktura INV-3 skapad för Bob Doe.')
+        ->expectsOutput('1 fakturor skapade, 2 misslyckades.')
+        ->assertExitCode(0);
+
+    expect($payments->map(fn ($payment) => $payment->fresh()->fortnox_invoice_document_number)->all())->toBe([null, null, 'INV-3']);
+});
+
+test('command tells when a missing article could not be created', function () {
+    Http::preventStrayRequests();
+    $this->fortnoxMock->shouldReceive('token')->andReturn('test-token');
+
+    Http::fake([
+        'https://api.fortnox.se/3/articles/GKK-OTHER-2026' => Http::response([], 404),
+        'https://api.fortnox.se/3/articles' => Http::response([], 500),
+    ]);
+
+    $this->artisan('fortnox:create-invoices 2026')
+        ->expectsChoice('Välj vilken avgift som ska skapas som fakturor i Fortnox', 'OTHER', ['MEMBERSHIP', 'SSFLICENSE', 'COMPETITION', 'OTHER'])
+        ->expectsConfirmation('Artikeln GKK-OTHER-2026 finns inte i Fortnox. Vill du skapa den?', 'yes')
+        ->expectsOutput('Kunde inte skapa artikeln GKK-OTHER-2026: HTTP 500')
+        ->expectsConfirmation('0 betalningar kommer att skapas som fakturor i Fortnox. Vill du fortsätta?', 'no')
+        ->assertExitCode(0);
+});
+
 test('command handles discount modifiers correctly', function () {
     $this->fortnoxMock->shouldReceive('token')->andReturn('test-token');
 

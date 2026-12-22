@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Services\Fortnox;
 use Illuminate\Console\Command;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 
 use function Laravel\Prompts\confirm;
@@ -87,16 +88,21 @@ class FortnoxCreateInvoices extends Command
             return;
         }
 
+        $created = 0;
+        $failed = 0;
+
         foreach ($payments as $index => $payment) {
             if ($index > 0 && $index % 5 === 0) {
                 \sleep(2);
             }
 
-            $this->createInvoice($fortnox, $payment);
+            $this->createInvoice($fortnox, $payment) ? $created++ : $failed++;
         }
+
+        $this->info("{$created} fakturor skapade, {$failed} misslyckades.");
     }
 
-    private function createInvoice(Fortnox $fortnox, Payment $payment)
+    private function createInvoice(Fortnox $fortnox, Payment $payment): bool
     {
         /** @var User */
         $user = $payment->user;
@@ -149,7 +155,20 @@ class FortnoxCreateInvoices extends Command
             ],
         ];
 
-        $response = Http::withToken($fortnox->token())->post('https://api.fortnox.se/3/invoices', $data);
+        try {
+            $response = Http::withToken($fortnox->token())->post('https://api.fortnox.se/3/invoices', $data);
+        } catch (ConnectionException) {
+            // Fortnox may have created it anyway, and the next run would then create a second one
+            $this->error("Fortnox svarade inte när fakturan för {$user->first_name} {$user->last_name} skulle skapas. Kontrollera om den finns i Fortnox innan du kör igen.");
+
+            return false;
+        }
+
+        if ($response->failed()) {
+            $this->error("Kunde inte skapa faktura för {$user->first_name} {$user->last_name}: ".Fortnox::errorMessage($response));
+
+            return false;
+        }
 
         $invoice = $response->json()['Invoice'];
 
@@ -159,6 +178,8 @@ class FortnoxCreateInvoices extends Command
         ]);
 
         $this->info("Faktura {$invoice['DocumentNumber']} skapad för {$user->first_name} {$user->last_name}.");
+
+        return true;
     }
 
     // Load existing article or create one. This ensures all invoices use the same article, simplifying bookkeeping.
@@ -191,5 +212,9 @@ class FortnoxCreateInvoices extends Command
                 ],
             ],
         );
+
+        if ($response->failed()) {
+            $this->error("Kunde inte skapa artikeln {$articleNumber}: ".Fortnox::errorMessage($response));
+        }
     }
 }
