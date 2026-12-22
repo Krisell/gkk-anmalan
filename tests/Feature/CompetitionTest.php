@@ -10,6 +10,7 @@ it('can show all competitions for signed in users', function () {
     login();
 
     $competition = Competition::factory()->create([
+        'name' => 'KM i styrkelyft', // A random name can have an apostrophe, which is written differently in the page's JSON
         'date' => now()->addDays(7),
         'publish_count' => true,
     ]);

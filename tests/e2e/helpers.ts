@@ -13,7 +13,7 @@ export const test = base.extend({
     })
 
     await page.route('**/*', (route) => {
-      let blockedDomains = ['youtube', 'bugsnag', 'googletagmanager', 'google-analytics', 'bunny']
+      let blockedDomains = ['youtube', 'sentry.io', 'googletagmanager', 'google-analytics', 'bunny']
 
       // Blocking domains causes problems for the Vite dev server, so in the case where
       // tests are run against that, skip the blocking.
