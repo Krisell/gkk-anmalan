@@ -379,7 +379,6 @@ import { meetsHelperRequirement } from '../modules/HelperRequirement.js'
 import Button from './ui/Button.vue'
 import Modal from './ui/Modal.vue'
 import QRCode from 'qrcode'
-import { PDFDocument, rgb, degrees } from 'pdf-lib'
 
 export default {
   components: { Breadcrumbs, Button, Modal },
@@ -510,9 +509,14 @@ export default {
     async downloadReceipt(payment) {
       if (payment.state !== 'PAID') return
 
+      // Open the tab before awaiting, so popup blockers see it as a direct result of the click.
+      const tab = window.open('', '_blank')
       this.loadingReceipt = true
       try {
-        const response = await window.axios.get(`/invoices/${payment.id}`, { responseType: 'arraybuffer' })
+        const [response, { PDFDocument, rgb, degrees }] = await Promise.all([
+          window.axios.get(`/invoices/${payment.id}`, { responseType: 'arraybuffer' }),
+          import('pdf-lib'),
+        ])
         const pdfDoc = await PDFDocument.load(response.data)
 
         const pages = pdfDoc.getPages()
@@ -533,7 +537,10 @@ export default {
 
         const pdfBytes = await pdfDoc.save()
         const blob = new Blob([pdfBytes], { type: 'application/pdf' })
-        window.open(URL.createObjectURL(blob))
+        tab.location = URL.createObjectURL(blob)
+      } catch (error) {
+        tab.close()
+        throw error
       } finally {
         this.loadingReceipt = false
       }

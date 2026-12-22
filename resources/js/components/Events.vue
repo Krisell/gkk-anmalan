@@ -16,13 +16,13 @@
     </div>
 
     <div v-if="events.length" class="flex flex-col gap-4">
-      <gkk-event-card
+      <EventCard
         v-for="event in orderedEvents"
         :key="event.id"
         :event="event"
         :registration="registrationFor(event)"
         @click="location(`/events/${event.id}`)"
-      ></gkk-event-card>
+      ></EventCard>
     </div>
 
     <div v-else class="bg-white rounded-xl border border-gray-100 shadow-xs p-8 text-center text-gray-500">
@@ -33,8 +33,9 @@
 
 <script>
 import Breadcrumbs from './ui/Breadcrumbs.vue'
+import EventCard from './EventCard.vue'
 export default {
-  components: { Breadcrumbs },
+  components: { Breadcrumbs, EventCard },
   props: ['events', 'user-registrations', 'user'],
   computed: {
     orderedEvents() {
