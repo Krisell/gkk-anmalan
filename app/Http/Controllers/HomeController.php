@@ -81,7 +81,7 @@ class HomeController extends Controller
         $news = auth()->id() ? NewsItem::orderBy('published_at_date', 'desc')->orderBy('created_at', 'desc')->get() : [];
 
         $unanswered = [
-            'events' => auth()->user() ? Event::visible()->count() - auth()->user()->eventRegistrations()->count() : 0,
+            'events' => auth()->user() ? $this->unansweredEventsCount(auth()->user()) : 0,
             'competitions' => 0, // Intentionally skip, as not all competitions are relevant for all users
         ];
 
@@ -109,5 +109,18 @@ class HomeController extends Controller
     public function exclamation()
     {
         return redirect('');
+    }
+
+    /**
+     * The last registration day is checked in the same way as when an answer is saved.
+     */
+    private function unansweredEventsCount(User $user): int
+    {
+        return Event::visible()
+            ->whereDoesntHave('registrations', fn ($query) => $query->where('user_id', $user->id))
+            ->where(fn ($query) => $query
+                ->whereNull('last_registration_at')
+                ->orWhere('last_registration_at', '>=', now()->toDateString()))
+            ->count();
     }
 }
