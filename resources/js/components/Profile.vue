@@ -375,6 +375,7 @@
 <script>
 import Breadcrumbs from './ui/Breadcrumbs.vue'
 import Documents from '../modules/Documents.js'
+import { meetsHelperRequirement } from '../modules/HelperRequirement.js'
 import Button from './ui/Button.vue'
 import Modal from './ui/Modal.vue'
 import QRCode from 'qrcode'
@@ -417,8 +418,7 @@ export default {
       return createdAt > oneYearAgo
     },
     helperStatus() {
-      // 12 months + 3 weeks ≈ 386 days
-      if (this.helperDaysSinceLast > 386) {
+      if (!meetsHelperRequirement(this.user.event_registrations)) {
         return this.isNewMember ? 'warning' : 'error'
       }
       // 10 months ≈ 304 days
