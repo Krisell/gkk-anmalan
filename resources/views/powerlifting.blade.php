@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Styrkelyft')
+@section('description', 'I styrkelyft tävlar man i knäböj, bänkpress och marklyft, eller i enbart bänkpress. Läs om grenarna, tävlingsformerna, viktklasserna och invägningen.')
 
 @section('content')
 <x-page-hero image="https://goteborg-kraftsportklubb.web.app/img/bjorn_och_klas-min.jpeg" eyebrow="Knäböj, bänkpress och marklyft" title="Styrkelyft">

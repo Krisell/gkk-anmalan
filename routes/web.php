@@ -42,6 +42,7 @@ use App\Http\Controllers\ResultsController;
 use App\Http\Controllers\SignAgreementsController;
 use App\Http\Controllers\SignatureController;
 use App\Http\Controllers\SignatureRequestAdminController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\SlideshowController;
 use App\Http\Middleware\AdminMiddleware;
 use App\Http\Middleware\EnsureAgreementsAreSignedMiddleware;
@@ -54,6 +55,7 @@ Auth::routes();
 
 Route::get('/!', [HomeController::class, 'exclamation']);
 Route::get('/', [HomeController::class, 'index']);
+Route::get('/sitemap.xml', [SitemapController::class, 'index']);
 
 Route::redirect('/musik', '/musikhjalpen');
 Route::get('/dm2025', [HomeController::class, 'dm2025']);

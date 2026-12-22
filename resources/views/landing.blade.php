@@ -1,4 +1,6 @@
 @extends('layouts.app')
+@section('title', 'Styrkelyft i Göteborg')
+@section('description', 'Göteborg Kraftsportklubb är en styrkelyftsklubb för både motionärer och elitaktiva. Vi tränar knäböj, bänkpress och marklyft på Friskis & Svettis Majorna.')
 @section('main-class', '')
 
 @section('content')
@@ -183,8 +185,8 @@
     <div class="relative mx-auto w-full max-w-lg lg:max-w-none">
       <div class="absolute -inset-4 -z-10 rotate-2 rounded-[2rem] bg-gradient-to-br from-gkk/10 to-gkk-lightest/30"></div>
       <div class="grid grid-cols-5 gap-4">
-        <img src="{{ $img }}bjorn_och_klas-min.jpeg" alt="Lyftare går in på flaket" class="col-span-3 h-80 w-full rounded-2xl object-cover shadow-lg sm:h-96">
-        <img src="{{ $img }}clara-min.jpg" alt="" class="col-span-2 mt-12 h-80 w-full rounded-2xl object-cover shadow-lg sm:h-96">
+        <img src="{{ $img }}bjorn_och_klas-min.jpeg" alt="Lyftare går in på flaket" loading="lazy" class="col-span-3 h-80 w-full rounded-2xl object-cover shadow-lg sm:h-96">
+        <img src="{{ $img }}clara-min.jpg" alt="" loading="lazy" class="col-span-2 mt-12 h-80 w-full rounded-2xl object-cover shadow-lg sm:h-96">
       </div>
       <div class="absolute -bottom-6 left-6 flex items-center gap-4 rounded-2xl bg-white px-5 py-4 shadow-xl ring-1 ring-gray-900/5">
         <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-gkk text-white">
@@ -241,7 +243,7 @@
 {{-- CTA --}}
 <section class="mx-auto max-w-7xl px-4 pb-24 sm:px-6 lg:px-8">
   <div class="relative isolate overflow-hidden rounded-3xl bg-gray-900 px-6 py-16 text-center shadow-2xl sm:px-16">
-    <img src="{{ $img }}bjornlyftare-min.jpg" alt="" class="absolute inset-0 -z-20 h-full w-full object-cover opacity-30">
+    <img src="{{ $img }}bjornlyftare-min.jpg" alt="" loading="lazy" class="absolute inset-0 -z-20 h-full w-full object-cover opacity-30">
     <div class="absolute inset-0 -z-10 bg-gradient-to-br from-gkk/90 to-gray-900/90"></div>
     <h2 class="mx-auto max-w-2xl text-3xl font-bold tracking-tight text-white sm:text-4xl">Sugen på att testa?</h2>
     <p class="mx-auto mt-4 max-w-xl text-lg leading-relaxed text-white/80">

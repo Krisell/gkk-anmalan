@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Prova på-tävling')
+@section('description', 'Testa att tävla i styrkelyft eller bänkpress söndag 28 februari 2027 på Friskis & Svettis Majorna i Göteborg. Du behöver varken licens eller tävlingsvana.')
 
 @section('content')
 @php

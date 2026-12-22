@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $minutes->title() }} – Göteborg Kraftsportklubb</title>
+    <meta name="robots" content="noindex">
     <link rel="icon" type="image/png" href="https://goteborg-kraftsportklubb.web.app/img/favicon.png">
     @include('print.styles')
 </head>

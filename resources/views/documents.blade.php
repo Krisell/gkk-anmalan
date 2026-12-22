@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Dokument & länkar')
+@section('description', 'Göteborg Kraftsportklubbs stadgar, medlemsavtal, antidopingplan och integritetspolicy. Här finns också klubbens logotyper och länkar till förbundet.')
 
 @section('content')
 @php
@@ -83,7 +84,7 @@
   <div class="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
     @foreach ($logos as [$title, $dark, $url])
       <div class="flex flex-col items-center rounded-2xl p-6 text-center shadow-md ring-1 {{ $dark ? 'bg-gray-900 ring-white/10' : 'bg-white ring-gray-900/5' }}">
-        <img src="{{ $url }}" alt="{{ $title }}" class="h-24 w-24 object-contain">
+        <img src="{{ $url }}" alt="{{ $title }}" loading="lazy" class="h-24 w-24 object-contain">
         <p class="mt-4 text-sm {{ $dark ? 'text-white/70' : 'text-gray-600' }}">{{ $title }}</p>
       </div>
     @endforeach

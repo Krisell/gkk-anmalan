@@ -1,4 +1,6 @@
 @extends('layouts.app')
+@section('title', "Årsmöte {$meeting->year}")
+@section('description', "Kallelse och handlingar till årsmötet i Göteborg Kraftsportklubb {$meeting->when()}.")
 
 @section('content')
 <div class="mx-auto max-w-3xl px-4 pt-10 pb-20 sm:px-6 sm:pt-16">

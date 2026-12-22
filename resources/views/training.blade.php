@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Träning')
+@section('description', 'Gratis träningsprogram för styrkelyft och bänkpress, skrivna av våra medlemmar och andra. Här finns också tips om teknik, progression och återhämtning.')
 
 @section('content')
 @php

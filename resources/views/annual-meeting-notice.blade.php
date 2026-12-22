@@ -7,6 +7,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Kallelse till årsmöte {{ $meeting->year }} – Göteborg Kraftsportklubb</title>
+    <meta name="description" content="Medlemmarna i Göteborg Kraftsportklubb kallas till ordinarie årsmöte {{ $meeting->when() }}. Här finns tid, plats och förslag till föredragningslista.">
     <link rel="icon" type="image/png" href="https://goteborg-kraftsportklubb.web.app/img/favicon.png">
     @include('print.styles')
     <style>

@@ -1,4 +1,6 @@
 @extends('layouts.app')
+@section('title', 'Götalandsmästerskapen 2024')
+@section('description', 'Götalandsmästerskapen i klassisk styrkelyft och bänkpress den 10–12 maj 2024 hos Göteborg Kraftsportklubb. Här finns resultat, startlistor och sändningar.')
 
 @section('content')
 <div style="background-image: url(https://goteborg-kraftsportklubb.web.app/img/mark-min.jpg); 
@@ -102,6 +104,7 @@ background-position-y: center; max-height: 50vh;" class="flex items-center">
                 <div>
                   <a target="_blank" href="https://firebasestorage.googleapis.com/v0/b/goteborg-kraftsportklubb.appspot.com/o/static%2Fbank.png?alt=media&token=390adbd2-b620-4bfc-aae3-e502f6056b40">
                   <img 
+                    loading="lazy" width="1526" height="1138"
                     class="rounded-2xl shadow-xl cursor-pointer inline-block ml-2 w-[500px]" 
                     src="https://firebasestorage.googleapis.com/v0/b/goteborg-kraftsportklubb.appspot.com/o/static%2Fbank.png?alt=media&token=390adbd2-b620-4bfc-aae3-e502f6056b40"
                   >
@@ -112,6 +115,7 @@ background-position-y: center; max-height: 50vh;" class="flex items-center">
                 <div>
                   <a target="_blank" href="https://firebasestorage.googleapis.com/v0/b/goteborg-kraftsportklubb.appspot.com/o/static%2Fkarta%20(1).png?alt=media&token=5668792a-f351-4175-b1ab-87e0b59215f0">
                   <img 
+                  loading="lazy" width="1956" height="1758"
                   class="rounded-2xl shadow-xl cursor-pointer inline-block ml-2 w-[500px]"
                     src="https://firebasestorage.googleapis.com/v0/b/goteborg-kraftsportklubb.appspot.com/o/static%2Fkarta%20(1).png?alt=media&token=5668792a-f351-4175-b1ab-87e0b59215f0"
                   ></a>
@@ -121,42 +125,42 @@ background-position-y: center; max-height: 50vh;" class="flex items-center">
               <li>
                 <div class="space-y-4">
                   <div class="aspect-w-3 aspect-h-2">
-                    <img style="height: 300px" class="object-cover shadow-lg rounded-lg" src="https://goteborg-kraftsportklubb.web.app/img/bjorn_och_klas-min.jpeg" alt="">
+                    <img loading="lazy" style="height: 300px" class="object-cover shadow-lg rounded-lg" src="https://goteborg-kraftsportklubb.web.app/img/bjorn_och_klas-min.jpeg" alt="">
                   </div>
                 </div>
               </li>
               <li>
                 <div class="space-y-4">
                   <div class="aspect-w-3 aspect-h-2">
-                    <img style="height: 300px" class="object-cover shadow-lg rounded-lg" src="https://goteborg-kraftsportklubb.web.app/img/bjornlyftare-min.jpg" alt="">
+                    <img loading="lazy" style="height: 300px" class="object-cover shadow-lg rounded-lg" src="https://goteborg-kraftsportklubb.web.app/img/bjornlyftare-min.jpg" alt="">
                   </div>
                 </div>
               </li>
               <li>
                 <div class="space-y-4">
                   <div class="aspect-w-3 aspect-h-2">
-                    <img style="height: 300px" class="object-cover shadow-lg rounded-lg" src="https://goteborg-kraftsportklubb.web.app/img/bankpress-min.jpg" alt="">
+                    <img loading="lazy" style="height: 300px" class="object-cover shadow-lg rounded-lg" src="https://goteborg-kraftsportklubb.web.app/img/bankpress-min.jpg" alt="">
                   </div>
                 </div>
               </li>
               <li>
                 <div class="space-y-4">
                   <div class="aspect-w-3 aspect-h-2">
-                    <img style="height: 300px" class="object-cover shadow-lg rounded-lg" src="https://goteborg-kraftsportklubb.web.app/img/tavling-min.jpg" alt="">
+                    <img loading="lazy" style="height: 300px" class="object-cover shadow-lg rounded-lg" src="https://goteborg-kraftsportklubb.web.app/img/tavling-min.jpg" alt="">
                   </div>
                 </div>
               </li>
               <li>
                 <div class="space-y-4">
                   <div class="aspect-w-3 aspect-h-2">
-                    <img style="height: 300px" class="object-cover shadow-lg rounded-lg" src="https://goteborg-kraftsportklubb.web.app/img/mark-min.jpg" alt="">
+                    <img loading="lazy" style="height: 300px" class="object-cover shadow-lg rounded-lg" src="https://goteborg-kraftsportklubb.web.app/img/mark-min.jpg" alt="">
                   </div>
                 </div>
               </li>
               <li>
                 <div class="space-y-4">
                   <div class="aspect-w-3 aspect-h-2">
-                    <img style="height: 300px" class="object-cover shadow-lg rounded-lg" src="https://goteborg-kraftsportklubb.web.app/img/clara-min.jpg" alt="">
+                    <img loading="lazy" style="height: 300px" class="object-cover shadow-lg rounded-lg" src="https://goteborg-kraftsportklubb.web.app/img/clara-min.jpg" alt="">
                   </div>
                 </div>
               </li>
