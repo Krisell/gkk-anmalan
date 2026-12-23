@@ -602,6 +602,20 @@
           </div>
         </div>
 
+        <div v-if="!selectedAccount.inactivated_at" class="flex items-center justify-between gap-4 py-3">
+          <div>
+            <h4 class="text-sm font-medium text-gray-900">Notiser</h4>
+            <p class="text-sm text-gray-500">
+              {{ selectedAccount.has_notifications ? 'Påslagna på minst en enhet' : 'Inte påslagna på någon enhet' }}
+            </p>
+          </div>
+          <a
+            :href="`/admin/notifications?member=${selectedAccount.id}`"
+            class="shrink-0 text-sm font-semibold text-gkk hover:underline"
+            >Skicka en notis</a
+          >
+        </div>
+
         <div class="py-3" data-testid="logins">
           <h4 class="text-sm font-medium text-gray-900">Senaste inloggningarna</h4>
           <ul v-if="logins?.length" class="mt-1 text-sm text-gray-500">
@@ -651,6 +665,7 @@ import ToggleButton from './ui/ToggleButton.vue'
 import Modal from './ui/Modal.vue'
 import Button from './ui/Button.vue'
 import Date from '../modules/Date.js'
+import { formatDateTime } from '../utils/date.js'
 
 export default {
   components: { Breadcrumbs, Button, ToggleButton, Modal },
@@ -1016,7 +1031,7 @@ export default {
       }
     },
     loginTime(login) {
-      return new window.Date(login.created_at).toLocaleString('sv-SE', { dateStyle: 'medium', timeStyle: 'short' })
+      return formatDateTime(login.created_at)
     },
     async updateCompetitionRegistrationPermissionFromModal() {
       if (!this.selectedAccount) return

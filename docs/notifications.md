@@ -1,21 +1,29 @@
-# Push notifications
+# Notifications
 
-Members can get notifications on their phone or computer about what they have not answered yet:
+Members are told about what they have not answered yet:
 
 - **New competitions** that are open for registration.
 - **New events** that need helpers (_Ny funktionärsanmälan öppen_).
 
 `gkk:notify-members` sends them the morning after they were added. Several competitions on the same morning are sent as
-one notification, and so are several events. Each member turns them on per device at `/profile`. On an iPhone that is
-only possible when the site is opened from the home screen, and it requires iOS 16.4.
+one notification, and so are several events. Admins can also send one to a single member at `/admin/notifications`,
+where everything that was sent is listed.
 
-## Turning them on
+All active members see them under the bell in the navbar (`/notifications`). One is read when the member has opened the
+page that it is about, or the list. They are saved for six months, in Laravel's table `notifications`.
+
+Members who want them on their phone or computer too (push notifications) turn them on per device at `/profile` or
+`/notifications`. On an iPhone that is only possible when the site is opened from the home screen, and it requires iOS
+16.4.
+
+## Turning on push notifications
 
 They are off until these are set on Laravel Cloud, followed by a redeploy:
 
 - `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`, which identify the site to the push services. Create them once with
   `php artisan webpush:vapid --show`. If they are replaced, everyone has to turn the notifications on again.
-- `PUSH_NOTIFICATIONS_FOR`, which says who can get them. The others don't see the setting at all.
+- `PUSH_NOTIFICATIONS_FOR`, which says who is told about new competitions and events, also under the bell. The others
+  don't see the setting for push notifications at all.
   - The email address you sign in with: only you. Separate several with commas.
   - `all`: all members.
 
@@ -45,8 +53,6 @@ running, so the page of the app is changed instead.
 An iPhone doesn't always report the tap when the app is already running
 ([WebKit bug 268797](https://bugs.webkit.org/show_bug.cgi?id=268797)). It just shows the app again, on the page it was
 on. So when the app is shown again, it asks the server which notifications were sent to the member
-(`sent_push_messages`), and opens the latest one that is gone from the phone's list
+(`/push-subscriptions/messages`), and opens the latest one that is gone from the phone's list
 (`resources/js/modules/tappedNotification.js`). One that was swiped away is also gone from the list, so its page is
 opened too. Nothing is opened if the member has typed something on the page.
-
-The rows are deleted after a week.
