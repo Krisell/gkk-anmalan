@@ -59,6 +59,7 @@ export default {
             data: {
               idToken: result.credential.idToken,
               to: this.to,
+              remember: this.isInstalledApp ? 1 : 0,
             },
           })
         })

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
@@ -71,6 +73,12 @@ class ProfileController extends Controller
 
         auth()->user()->update([
             'password' => bcrypt(request('password')),
+            // Nobody stays signed in with the old password, such as on a lost phone.
+            'remember_token' => Str::random(60),
         ]);
+
+        if ($request->hasCookie(Auth::getRecallerName())) {
+            Auth::login(auth()->user(), remember: true);
+        }
     }
 }

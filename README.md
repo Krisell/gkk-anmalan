@@ -64,6 +64,10 @@ Registreringen är öppen så medlemmar sjävla kan skapa ett konto, men före a
 
 Efter skapat konto kan inloggning ske enkelt via Google-knappen, så att lösenord inte behöver avges. Det krävs dock att ett konto skapas först, och att lösenord då sätts till något. En framtida förbättring är att tillåta även kontoskapande via knappen.
 
+## Appen
+
+Sajten kan installeras som en app på mobilen och öppnas då i helskärm på Insidan. På iPhone görs det i Safari med _Dela_ → _Lägg till på hemskärmen_, och på Android i Chrome med _Installera app_. Namn och ikoner finns i `public/manifest.json`. Den som loggar in i appen förblir inloggad, medan inloggningen i en vanlig webbläsare gäller som tidigare.
+
 ## Bidrag
 
 Idéer och hjälp mottages tacksamt. Du kan antingen skapa en Issue/PR direkt här, eller kontakta mig via epost.

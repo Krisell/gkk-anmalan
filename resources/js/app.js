@@ -7,6 +7,7 @@ import FloatingVue from 'floating-vue'
 import 'vue-toast-notification/dist/theme-sugar.css'
 import axios from 'axios'
 import { showFailedRequests } from './modules/failedRequests.js'
+import { isInstalledApp, reloadWhenOpenedAgain } from './modules/installedApp.js'
 
 import News from './components/News.vue'
 import Login from './components/Login.vue'
@@ -41,6 +42,11 @@ const app = createApp({
     isCustomComponent: (tag) => tag.startsWith('trix-editor'),
   },
 })
+
+app.config.globalProperties.isInstalledApp = isInstalledApp()
+if (isInstalledApp()) {
+  reloadWhenOpenedAgain()
+}
 
 app.use(ToastPlugin)
 app.use(FloatingVue)

@@ -31,7 +31,7 @@ class AuthController extends Controller
         $user = User::whereEmail($email)->first();
 
         if ($user) {
-            auth()->login($user);
+            auth()->login($user, request()->boolean('remember'));
 
             return redirect(request('to', '/insidan'));
         }
