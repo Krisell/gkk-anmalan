@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Competition;
 use App\Models\SentPushMessage;
 use App\Services\PushNotifications;
 use Closure;
@@ -67,14 +66,7 @@ class PushSubscriptionController extends Controller
     {
         abort_unless(PushNotifications::availableTo($request->user()), 403);
 
-        $example = collect([new Competition([
-            'name' => 'Testtävlingen',
-            'location' => 'Göteborg',
-            'date' => today()->addMonth(),
-            'last_registration_at' => today()->addDays(3),
-        ])]);
-
-        foreach ([PushNotifications::newCompetitions($example), PushNotifications::deadlines($example)] as $message) {
+        foreach (PushNotifications::examples() as $message) {
             PushNotifications::remember($request->user(), $message);
             $sent = collect($channel->send($request->user(), $message))->contains->isSuccess();
             abort_unless($sent, 422, 'The notification could not be sent.');

@@ -11,7 +11,7 @@ Detta projekt hanterar både hemida och den interna "anmälningssidan" för Göt
 - Dokumenthantering (ex. protokoll eller länkar som publiceras för medlemmarna, eller interna dokument för styrelsen)
 - Klubbrekord
 - Städschema, se [docs/cleaning.md](docs/cleaning.md)
-- Notiser om tävlingar i mobilen, se [docs/notifications.md](docs/notifications.md)
+- Notiser i mobilen om nya tävlingar och funktionärsanmälningar, se [docs/notifications.md](docs/notifications.md)
 - Medlemshantering med register, avtal, bokföring av funkionärshjälp mm
 - Grafik (overlay) för livesändningar av tävlingar i OBS, se [resources/js/live/README.md](resources/js/live/README.md)
 

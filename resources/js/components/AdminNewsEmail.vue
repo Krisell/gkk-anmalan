@@ -90,7 +90,7 @@
           <p class="text-xs text-gray-600 mb-3">
             {{ selectedCount }} av {{ recipients.length }} aktiva medlemmar valda. {{ alreadySentCount }} har redan fått
             detta mail<template v-if="registration"> och {{ answeredCount }} har svarat</template>.
-            <template v-if="notifiedCount > 0">{{ notifiedCount }} får notiser om nya tävlingar.</template>
+            <template v-if="notifiedCount > 0">{{ notifiedCount }} får notiser.</template>
           </p>
 
           <div class="flex flex-wrap gap-3 mb-3 text-xs">

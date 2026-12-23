@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Competition;
+use App\Models\Event;
 use App\Models\SentPushMessage;
 use App\Models\User;
 use App\Notifications\PushMessage;
@@ -141,9 +142,9 @@ test('a new competition is announced once, to those who test the notifications',
         'name' => 'Serie 1', 'date' => '2027-04-17', 'location' => 'Göteborg', 'last_registration_at' => '2027-04-01',
     ]);
 
-    $this->artisan('gkk:notify-members-of-competitions')->assertSuccessful();
+    $this->artisan('gkk:notify-members')->assertSuccessful();
     $this->travel(1)->day();
-    $this->artisan('gkk:notify-members-of-competitions')->assertSuccessful();
+    $this->artisan('gkk:notify-members')->assertSuccessful();
 
     expect(messagesTo($anna))->toBe([
         ['Ny tävling: Serie 1', 'Lördag 17 april, Göteborg. Anmäl dig senast torsdag 1 april.', "/competitions/{$competition->id}"],
@@ -151,12 +152,13 @@ test('a new competition is announced once, to those who test the notifications',
     Notification::assertCount(1);
 });
 
-test('competitions that members can not register for are not announced', function (array $attributes) {
+test('those that members can not register for are not announced', function (array $attributes) {
     Notification::fake();
     memberWithNotifications();
     Competition::factory()->create($attributes);
+    Event::factory()->create($attributes);
 
-    $this->artisan('gkk:notify-members-of-competitions');
+    $this->artisan('gkk:notify-members');
 
     Notification::assertNothingSent();
 })->with([
@@ -175,59 +177,76 @@ test('several new competitions are announced together', function () {
         Competition::factory()->create(['name' => $name, 'date' => $date]);
     }
 
-    $this->artisan('gkk:notify-members-of-competitions');
+    $this->artisan('gkk:notify-members');
 
     expect(messagesTo($member))->toBe([['3 nya tävlingar', 'Serie 1, Serie 2 och DM', '/competitions']]);
 });
 
-test('members who have not answered are reminded once, three days before the registration closes', function () {
-    Notification::fake();
-    [$anna, $bertil] = [memberWithNotifications(), memberWithNotifications()];
-    $competition = Competition::factory()->create([
-        'name' => 'Serie 1', 'date' => '2027-04-17', 'last_registration_at' => '2027-03-05', 'announced_at' => '2027-02-01',
-    ]);
-    $competition->registrations()->create(['user_id' => $bertil->id, 'status' => false, 'events' => '{}', 'gender' => 'M', 'weight_class' => '-83']);
-    $run = fn (string $date) => $this->travelTo("{$date} 06:20:00") ?? $this->artisan('gkk:notify-members-of-competitions');
-
-    $run('2027-03-01');
-    Notification::assertNothingSent();
-
-    $run('2027-03-02');
-    $run('2027-03-03');
-    $reminder = ['Snart stänger anmälan', 'Sista dagen att anmäla sig till Serie 1 är fredag 5 mars.', "/competitions/{$competition->id}"];
-    expect(messagesTo($anna))->toBe([$reminder])->and(messagesTo($bertil))->toBe([]);
-
-    // The registration is open for longer than planned
-    $competition->update(['last_registration_at' => '2027-03-12']);
-    $run('2027-03-04');
-    expect(messagesTo($anna))->toHaveCount(1);
-    $run('2027-03-12');
-    expect(messagesTo($anna))->toHaveCount(2)
-        ->and(messagesTo($anna)[1][1])->toBe('Sista dagen att anmäla sig till Serie 1 är idag.');
-});
-
-test('a new competition that closes soon gives one notification, not two', function () {
+test('a new event is announced once', function () {
     Notification::fake();
     $member = memberWithNotifications();
-    Competition::factory()->create(['last_registration_at' => '2027-03-03']);
+    $event = Event::factory()->create([
+        'name' => 'Serie 1', 'date' => '2027-04-17', 'location' => 'Göteborg', 'last_registration_at' => '2027-04-01',
+    ]);
 
-    $this->artisan('gkk:notify-members-of-competitions');
+    $this->artisan('gkk:notify-members')->assertSuccessful();
     $this->travel(1)->day();
-    $this->artisan('gkk:notify-members-of-competitions');
+    $this->artisan('gkk:notify-members')->assertSuccessful();
 
-    expect(messagesTo($member))->toHaveCount(1);
+    expect(messagesTo($member))->toBe([[
+        'Ny funktionärsanmälan öppen',
+        'Serie 1. Lördag 17 april, Göteborg. Anmäl dig senast torsdag 1 april.',
+        "/events/{$event->id}",
+    ]]);
+});
+
+test('an event without a date is announced with only its name', function () {
+    Notification::fake();
+    $member = memberWithNotifications();
+    Event::factory()->create(['name' => 'Städdag']);
+
+    $this->artisan('gkk:notify-members');
+
+    expect(messagesTo($member)[0][1])->toBe('Städdag.');
+});
+
+test('several new events are announced together, and apart from the competitions', function () {
+    Notification::fake();
+    $member = memberWithNotifications();
+    Event::factory()->create(['name' => 'Serie 1', 'date' => '2027-04-17']);
+    Event::factory()->create(['name' => 'Städdag', 'date' => '2027-05-17']);
+    Competition::factory()->create(['name' => 'DM']);
+
+    $this->artisan('gkk:notify-members');
+
+    expect(messagesTo($member))->toHaveCount(2)
+        ->and(messagesTo($member)[0][0])->toBe('Ny tävling: DM')
+        ->and(messagesTo($member)[1])->toBe(['2 nya funktionärsanmälningar öppna', 'Serie 1 och Städdag', '/events']);
+});
+
+test('members who have already answered are not told', function () {
+    Notification::fake();
+    [$anna, $bertil] = [memberWithNotifications(), memberWithNotifications()];
+    Competition::factory()->create()->registrations()
+        ->create(['user_id' => $bertil->id, 'status' => false, 'events' => '{}', 'gender' => 'M', 'weight_class' => '-83']);
+    Event::factory()->create()->registrations()->create(['user_id' => $bertil->id, 'status' => false]);
+
+    $this->artisan('gkk:notify-members');
+
+    expect(messagesTo($anna))->toHaveCount(2)->and(messagesTo($bertil))->toBe([]);
 });
 
 test('what happened before somebody turned on the notifications is not sent afterwards', function () {
     Notification::fake();
     config(['gkk.push-notifications-for' => null]);
     Competition::factory()->create();
-    $this->artisan('gkk:notify-members-of-competitions')->assertSuccessful();
+    Event::factory()->create();
+    $this->artisan('gkk:notify-members')->assertSuccessful();
 
     config(['gkk.push-notifications-for' => 'all']);
     memberWithNotifications();
     $this->travel(1)->day();
-    $this->artisan('gkk:notify-members-of-competitions')->assertSuccessful();
+    $this->artisan('gkk:notify-members')->assertSuccessful();
 
     Notification::assertNothingSent();
 });
@@ -237,7 +256,7 @@ test('the app can ask which notifications were sent to the member', function () 
     $anna = memberWithNotifications();
     $bertil = memberWithNotifications();
     $competition = Competition::factory()->create(['date' => '2027-04-01', 'last_registration_at' => '2027-03-20']);
-    $this->artisan('gkk:notify-members-of-competitions')->assertSuccessful();
+    $this->artisan('gkk:notify-members')->assertSuccessful();
     $this->travel(5)->minutes();
     $this->actingAs($bertil)->postJson('/push-subscriptions/test')->assertNoContent();
 
@@ -263,7 +282,7 @@ test('old notifications are forgotten', function () {
     $this->travel(8)->days();
     PushNotifications::remember($member, new PushMessage('Ny', '', '/competitions'));
 
-    $this->artisan('gkk:notify-members-of-competitions')->assertSuccessful();
+    $this->artisan('gkk:notify-members')->assertSuccessful();
 
     expect(SentPushMessage::pluck('url')->all())->toBe(['/competitions']);
 });
