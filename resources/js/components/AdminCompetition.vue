@@ -14,6 +14,14 @@
       >
         <i class="fa fa-clipboard" aria-hidden="true"></i>
       </button>
+      <a
+        :href="`/admin/competitions/${competition.id}/email`"
+        class="text-lg text-gray-400 hover:text-gkk transition-colors"
+        aria-label="Skicka mail till medlemmar"
+        v-tooltip="'Skicka mail till medlemmar'"
+      >
+        <i class="fa fa-envelope-o" aria-hidden="true"></i>
+      </a>
     </Breadcrumbs>
     <div class="rounded-lg border border-gray-200 bg-white shadow-sm mb-6">
       <div class="px-4 py-5 sm:p-6">

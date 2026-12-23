@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -43,6 +44,17 @@ class User extends Authenticatable
         return Attribute::make(
             set: fn (?string $value) => $value === null ? null : Str::lower(\trim($value)),
         );
+    }
+
+    public function fullName(): string
+    {
+        return \trim("{$this->first_name} {$this->last_name}");
+    }
+
+    /** Members whose account is approved and who have not left the club. */
+    public function scopeActive(Builder $query): void
+    {
+        $query->whereNull('inactivated_at')->where('granted_by', '!=', 0);
     }
 
     public function eventRegistrations(): HasMany

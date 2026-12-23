@@ -78,6 +78,15 @@
                   class="px-6 py-2 whitespace-no-wrap border-b border-gray-200"
                 >
                   <div class="flex">
+                    <a
+                      v-tooltip="'Skicka mail till medlemmar'"
+                      :href="`/admin/events/${event.id}/email`"
+                      class="mr-2 text-xl leading-6 text-gkk-light hover:text-gkk"
+                      aria-label="Skicka mail till medlemmar"
+                      @click.stop
+                    >
+                      <i class="fa fa-envelope-o" aria-hidden="true"></i>
+                    </a>
                     <svg
                       v-tooltip="'Redigera event'"
                       class="w-6 text-gkk-light hover:text-gkk"
