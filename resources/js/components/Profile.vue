@@ -45,8 +45,7 @@
               <h3 class="font-semibold" :class="helperAlertTitleClass">{{ helperAlertTitle }}</h3>
               <div class="mt-1 space-y-1 text-sm leading-relaxed" :class="helperAlertTextClass">
                 <p v-if="lastHelperDate">
-                  Du hjälpte senast till som funktionär <strong>{{ renderDate(lastHelperDate) }}</strong
-                  >.
+                  Du hjälpte senast till som funktionär <strong>{{ renderDate(lastHelperDate) }}</strong>.
                 </p>
                 <p v-else>Vi har ingen registrerad funktionärsaktivitet för dig.</p>
                 <p>Alla tävlingsaktiva medlemmar behöver ställa upp som funktionär minst en gång per år.</p>
@@ -86,8 +85,7 @@
               <i class="fa fa-exclamation-triangle mt-0.5 text-amber-600"></i>
               <p>
                 Avtalen behöver godkännas varje år. Läs igenom och godkänn dem igen senast
-                <strong>{{ renderDate(earliestAgreementExpiry) }}</strong
-                >.
+                <strong>{{ renderDate(earliestAgreementExpiry) }}</strong>.
               </p>
             </div>
             <ul class="divide-y divide-gray-100">

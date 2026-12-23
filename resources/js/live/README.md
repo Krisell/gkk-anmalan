@@ -229,11 +229,11 @@ iPad /live/control ──writes──▶ Realtime Database live/… ──pushes
   overlay itself never signs in; it may only write its own presence entry, in a fixed format.
 - **Deploying the rules**: `database.rules.json` must be published to the project once (and after each change), either
   in the Firebase console (Realtime Database → Rules) or with `firebase deploy --only database --project
-goteborg-kraftsportklubb`. Until then the database refuses everything and the overlay simply runs on its own.
+  goteborg-kraftsportklubb`. Until then the database refuses everything and the overlay simply runs on its own.
 - **Robustness**: without a connection the overlay keeps the last control state and the automation carries on. The
   control page's preview is the overlay itself (`&preview=1`, which doesn't report presence).
 - **Testing locally** with the Firebase emulators (Java needed): `firebase emulators:start --only auth,database
---project goteborg-kraftsportklubb` in the project root, then add `firebaseEmulator=127.0.0.1` to the overlay's and
+  --project goteborg-kraftsportklubb` in the project root, then add `firebaseEmulator=127.0.0.1` to the overlay's and
   the control page's URLs on the local site.
 
 ## Running locally

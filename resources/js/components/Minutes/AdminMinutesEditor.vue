@@ -227,9 +227,7 @@
                 class="flex scroll-mt-24 gap-2"
               >
                 <span class="w-10 shrink-0 text-slate-500 tabular-nums">§ {{ index + 1 }}</span>
-                <span
-                  ><span class="font-semibold">{{ item.title }}</span> — {{ item.body }}</span
-                >
+                <span><span class="font-semibold">{{ item.title }}</span> — {{ item.body }}</span>
               </li>
             </ol>
 
