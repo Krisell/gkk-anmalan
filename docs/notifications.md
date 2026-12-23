@@ -28,3 +28,17 @@ They are off until these are set on Laravel Cloud, followed by a redeploy:
 
 A competition is only announced once, also when just a few can get the notifications. Those who get access later are not
 told about the ones that were added before. Failed notifications are in the log as `Push notification failed`.
+
+## Opening the page of a notification
+
+A tap is reported to `public/sw.js`, which opens the page. An iPhone can't open a new window when the app is already
+running, so the page of the app is changed instead.
+
+An iPhone doesn't always report the tap when the app is already running
+([WebKit bug 268797](https://bugs.webkit.org/show_bug.cgi?id=268797)). It just shows the app again, on the page it was
+on. So when the app is shown again, it asks the server which notifications were sent to the member
+(`sent_push_messages`), and opens the latest one that is gone from the phone's list
+(`resources/js/modules/tappedNotification.js`). One that was swiped away is also gone from the list, so its page is
+opened too. Nothing is opened if the member has typed something on the page.
+
+The rows are deleted after a week.

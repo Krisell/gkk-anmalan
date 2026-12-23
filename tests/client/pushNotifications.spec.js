@@ -96,13 +96,31 @@ describe('the service worker', () => {
     expect(showNotification).toHaveBeenCalledWith('Ny tävling: Serie 1', { body: 'Anmäl dig', data: message.data })
   })
 
-  it('opens the page of the notification', () => {
-    const openWindow = vi.fn()
+  async function tap({ opened, windows }) {
+    const clients = { openWindow: vi.fn(async () => opened), matchAll: async () => windows }
     const notification = { close: vi.fn(), data: { url: '/competitions/1' } }
+    const waitUntil = vi.fn()
 
-    serviceWorker({ clients: { openWindow } }).notificationclick({ notification, waitUntil: vi.fn() })
+    serviceWorker({ clients }).notificationclick({ notification, waitUntil })
+    await waitUntil.mock.calls[0][0]
 
-    expect(openWindow).toHaveBeenCalledWith('/competitions/1')
+    expect(clients.openWindow).toHaveBeenCalledWith('/competitions/1')
     expect(notification.close).toHaveBeenCalled()
+  }
+
+  it('opens the page of the notification', async () => {
+    const other = { navigate: vi.fn() }
+
+    await tap({ opened: {}, windows: [other] })
+
+    expect(other.navigate).not.toHaveBeenCalled()
+  })
+
+  it('opens the page in the app that is already running on an iPhone, where no new window can be opened', async () => {
+    const app = { navigate: vi.fn() }
+
+    await tap({ opened: null, windows: [app] })
+
+    expect(app.navigate).toHaveBeenCalledWith('/competitions/1')
   })
 })

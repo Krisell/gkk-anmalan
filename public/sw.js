@@ -1,6 +1,8 @@
 // Shows the push notifications (app/Notifications/PushMessage.php). It doesn't handle any requests, so the pages load as
 // they do without it.
 self.addEventListener('install', () => self.skipWaiting())
+// Otherwise it can't open another page in a window that was opened before it was installed.
+self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()))
 
 self.addEventListener('push', (event) => {
   const { title, ...options } = event.data.json()
@@ -9,5 +11,15 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  event.waitUntil(self.clients.openWindow(event.notification.data.url))
+  event.waitUntil(open(event.notification.data.url))
 })
+
+async function open(url) {
+  if (await self.clients.openWindow(url)) {
+    return
+  }
+
+  // On an iPhone, nothing is opened if the app is already running. Its page is changed instead.
+  const [app] = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+  await app?.navigate(url)
+}

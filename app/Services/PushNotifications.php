@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Competition;
+use App\Models\SentPushMessage;
 use App\Models\User;
 use App\Notifications\PushMessage;
 use Carbon\CarbonInterface;
@@ -34,6 +35,12 @@ class PushNotifications
             // An admin who looks at the site as a member would otherwise connect their own phone to that member.
             && ! session()->has('original_impersonating_user')
             && self::members()->whereKey($user->id)->exists();
+    }
+
+    /** Has to be called when a message is sent. The app asks for them when it is opened again (tappedNotification.js). */
+    public static function remember(User $member, PushMessage $message): void
+    {
+        SentPushMessage::create(['user_id' => $member->id, 'tag' => $message->tag, 'url' => $message->url]);
     }
 
     /** @param  Collection<int, Competition>  $competitions */

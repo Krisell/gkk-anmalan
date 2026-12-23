@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Competition;
+use App\Models\SentPushMessage;
 use App\Services\PushNotifications;
 use Closure;
 use Illuminate\Http\Request;
@@ -47,6 +48,20 @@ class PushSubscriptionController extends Controller
         return response()->noContent();
     }
 
+    /** The latest messages to the member, with how many seconds ago they were sent, since the phone's clock may be wrong. */
+    public function messages(Request $request)
+    {
+        return SentPushMessage::where('user_id', $request->user()->id)
+            ->where('created_at', '>', now()->subDay())
+            ->orderBy('id')
+            ->get()
+            ->map(fn (SentPushMessage $message) => [
+                'tag' => $message->tag,
+                'url' => $message->url,
+                'age' => (int) $message->created_at->diffInSeconds(now()),
+            ]);
+    }
+
     /** One of each kind, to the member's own devices only. */
     public function test(Request $request, WebPushChannel $channel)
     {
@@ -60,6 +75,7 @@ class PushSubscriptionController extends Controller
         ])]);
 
         foreach ([PushNotifications::newCompetitions($example), PushNotifications::deadlines($example)] as $message) {
+            PushNotifications::remember($request->user(), $message);
             $sent = collect($channel->send($request->user(), $message))->contains->isSuccess();
             abort_unless($sent, 422, 'The notification could not be sent.');
         }
