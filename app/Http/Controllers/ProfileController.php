@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\PushNotifications;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -29,6 +30,7 @@ class ProfileController extends Controller
             'payments' => $payments,
             'lastHelperDate' => $lastHelperDate,
             'agreements' => $user->agreementStatuses(),
+            'pushKey' => PushNotifications::availableTo($user) ? config('webpush.vapid.public_key') : null,
         ]);
     }
 

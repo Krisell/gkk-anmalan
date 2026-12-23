@@ -92,6 +92,7 @@ const pages = {
   GkkEvent: () => import('./components/Event.vue'),
   GkkEvents: () => import('./components/Events.vue'),
   GkkProfile: () => import('./components/Profile.vue'),
+  GkkPushNotifications: () => import('./components/PushNotifications.vue'),
   GkkDocuments: () => import('./components/Documents.vue'),
   GkkAgreements: () => import('./components/Agreements.vue'),
   GkkCompetition: () => import('./components/Competition.vue'),

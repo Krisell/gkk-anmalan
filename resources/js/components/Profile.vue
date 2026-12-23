@@ -240,6 +240,8 @@
             <p v-else class="px-5 py-8 text-center text-sm text-gray-500 sm:px-6">Du har inga avgifter registrerade.</p>
           </section>
 
+          <slot />
+
           <!-- Kontouppgifter -->
           <section class="overflow-hidden rounded-2xl bg-white shadow-xs ring-1 ring-gray-900/5">
             <header class="section-header">

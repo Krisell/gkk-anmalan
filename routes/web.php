@@ -39,6 +39,7 @@ use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProvaPaController;
 use App\Http\Controllers\ProvaPaRegistrationAdminController;
+use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\RankingController;
 use App\Http\Controllers\RecordsController;
 use App\Http\Controllers\RegistrationEmailController;
@@ -131,6 +132,12 @@ Route::middleware('auth')->group(function () {
             Route::delete('/pick', 'removePick');
             Route::post('/periods/{period}/tasks/{task}', 'tickOff')->whereIn('task', \array_keys(CleaningPeriod::TASKS));
             Route::delete('/periods/{period}/tasks/{task}', 'untick')->whereIn('task', \array_keys(CleaningPeriod::TASKS));
+        });
+
+        Route::prefix('push-subscriptions')->controller(PushSubscriptionController::class)->group(function () {
+            Route::post('/', 'store');
+            Route::delete('/', 'destroy');
+            Route::post('/test', 'test')->middleware('throttle:10,1');
         });
 
         Route::prefix('member-documents')->group(function () {
