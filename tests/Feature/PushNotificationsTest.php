@@ -306,6 +306,22 @@ test('a notification is read when the member opens the page it is about', functi
     expect($unread())->toBe(["/competitions/{$second->id}"]);
 });
 
+test('a page that is fetched early marks its notifications as read when it is shown', function () {
+    $member = User::factory()->create();
+    $competition = Competition::factory()->create();
+    $url = "/competitions/{$competition->id}";
+    PushNotifications::send($member, PushNotifications::newCompetitions(collect([$competition])));
+    PushNotifications::send($member, new PushMessage('Från en admin', 'Text', $url, sender: User::factory()->create()));
+
+    $this->actingAs($member)->get($url, ['Sec-Purpose' => 'prefetch'])->assertOk()
+        ->assertSee(":loaded-early='true'", false)->assertSee(":unread-notifications='2'", false);
+
+    // An admin who looks at the site as the member
+    $this->withSession(['original_impersonating_user' => 1])->postJson('/notifications/page-shown', ['path' => $url])->assertExactJson(['count' => 2]);
+    $this->withSession(['original_impersonating_user' => null])->postJson('/notifications/page-shown', ['path' => $url])->assertExactJson(['count' => 1]);
+    $this->get('/insidan')->assertSee(":loaded-early='false'", false);
+});
+
 test('one from an admin is not read just because the member opens the page it leads to', function () {
     $member = User::factory()->create();
     $message = new PushMessage('Hej!', 'Glöm inte mötet.', '/insidan', sender: User::factory()->create());

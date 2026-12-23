@@ -19,9 +19,10 @@ function load(name) {
  * doesn't have to wait for them. They are missing if they are blocked, e.g. by an ad blocker, and then only uploading
  * doesn't work.
  */
-export async function loadGoogleScripts() {
+export async function loadGoogleScripts({ statistics }) {
+  const names = ['firebase-app', 'firebase-auth', ...(statistics ? ['firebase-analytics'] : []), 'firebase-storage']
   try {
-    await Promise.all(['firebase-app', 'firebase-auth', 'firebase-analytics', 'firebase-storage'].map(load))
+    await Promise.all(names.map(load))
   } catch {
     // Some of them may have been loaded, such as when only the statistics are blocked.
   }

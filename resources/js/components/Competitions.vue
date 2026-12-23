@@ -21,7 +21,6 @@
         :key="competition.id"
         :competition="competition"
         :registration="registrationFor(competition)"
-        @click="location(`/competitions/${competition.id}`)"
       ></CompetitionCard>
     </div>
 

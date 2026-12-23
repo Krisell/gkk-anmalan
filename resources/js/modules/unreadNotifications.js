@@ -40,3 +40,16 @@ export function watchUnreadNotifications(update) {
     })
   }
 }
+
+/**
+ * The server marks the notifications about a page as read when the page is fetched. If it was fetched early (see
+ * loadOnTouch.js), the server waits until the page tells that it is shown.
+ */
+export async function pageShown(update) {
+  try {
+    const { data } = await axios.post('/notifications/page-shown', { path: window.location.pathname })
+    update(data.count)
+  } catch {
+    // They are still new, and can be read under the bell.
+  }
+}

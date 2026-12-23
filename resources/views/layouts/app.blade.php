@@ -47,6 +47,7 @@
 <gkk-header 
     :user='@json(auth()->user())' 
     :unread-notifications='@json(auth()->user()?->unreadNotifications()->count() ?? 0)'
+    :loaded-early='@json(request()->prefetch())'
     :site='@json($site ?? '')' 
     :view='@json($view ?? '')'
     :impersonating='@json(session()->has('original_impersonating_user'))'

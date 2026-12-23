@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\PushNotifications;
 use Closure;
 use Illuminate\Http\Request;
 
@@ -14,11 +15,10 @@ class MarkNotificationsAsRead
     public function handle(Request $request, Closure $next)
     {
         if ($request->user() && $request->isMethod('GET') && ! $request->expectsJson()
-            && ! $request->session()->has('original_impersonating_user')) {
-            $request->user()->unreadNotifications()
-                ->whereNull('data->sent_by')
-                ->where('data->url', $request->getPathInfo())
-                ->update(['read_at' => now()]);
+            && ! $request->session()->has('original_impersonating_user')
+            // Fetched when the link was touched, and may never be shown. If it is, the page tells (Header.vue).
+            && ! $request->prefetch()) {
+            PushNotifications::markPageAsRead($request->user(), $request->getPathInfo());
         }
 
         return $next($request);
