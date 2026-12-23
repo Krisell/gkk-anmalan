@@ -33,8 +33,7 @@
         <div class="flex items-start justify-between gap-4 flex-wrap">
           <div>
             <h1 class="text-2xl font-semibold text-gkk">
-              Välkommen tillbaka<template v-if="user.first_name">, {{ user.first_name }}</template
-              >!
+              Välkommen tillbaka<template v-if="user.first_name">, {{ user.first_name }}</template>!
             </h1>
             <p class="text-gray-500 mt-1 text-sm">Här är vad som händer i klubben just nu.</p>
           </div>

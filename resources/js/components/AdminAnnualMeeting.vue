@@ -240,9 +240,7 @@
             class="mx-4 mt-3 flex gap-2.5 rounded-xl bg-gkk/5 px-3 py-2 text-sm text-gray-700 sm:mx-5"
           >
             <Info class="mt-0.5 size-4 shrink-0 text-gkk" stroke-width="2.25" />
-            <span
-              >{{ note.text }} <span class="whitespace-nowrap text-gray-400">{{ note.source }}</span></span
-            >
+            <span>{{ note.text }} <span class="whitespace-nowrap text-gray-400">{{ note.source }}</span></span>
           </p>
 
           <ul class="mt-2 pb-1.5">
