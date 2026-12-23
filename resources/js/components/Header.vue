@@ -111,6 +111,15 @@
                   ></i>
                   {{ tab.name }}
                 </a>
+                <button
+                  v-if="!impersonating"
+                  :style="{ '--row': memberTabs.length + adminTabs.length }"
+                  class="menu-row flex w-full items-center gap-3 rounded-xl px-4 py-3 text-base font-medium text-gray-700 transition-colors hover:bg-gray-50"
+                  @click="viewAsMember"
+                >
+                  <i class="fa fa-eye w-5 text-center text-gray-400"></i>
+                  Visa som medlem
+                </button>
               </template>
 
               <div
@@ -187,6 +196,14 @@
               <i class="fa w-5 text-center" :class="[`fa-${tab.icon}`, tab.current ? 'text-gkk' : 'text-gray-400']"></i>
               <span>{{ tab.name }}</span>
             </a>
+            <button
+              v-if="!impersonating"
+              class="flex w-full items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
+              @click="viewAsMember"
+            >
+              <i class="fa fa-eye w-5 text-center text-gray-400"></i>
+              <span>Visa som medlem</span>
+            </button>
           </div>
         </div>
 
@@ -198,20 +215,20 @@
     </div>
 
     <div
-      v-if="impersonating"
-      data-testid="impersonation-banner"
+      v-if="banner"
+      :data-testid="banner.testId"
       class="fixed inset-x-0 bottom-4 z-50 flex justify-center px-4 pointer-events-none"
     >
       <div
         class="pointer-events-auto flex items-center gap-3 rounded-full bg-amber-500 px-4 py-2 text-sm font-medium text-white shadow-lg"
       >
-        <i class="fa fa-user-secret"></i>
-        <span class="truncate">Inloggad som {{ user && user.email }}</span>
+        <i class="fa" :class="banner.icon"></i>
+        <span class="truncate">{{ banner.text }}</span>
         <button
-          @click="stopImpersonating"
+          @click="banner.stop"
           class="shrink-0 rounded-full bg-white/20 px-3 py-1 font-semibold transition-colors hover:bg-white/30"
         >
-          Tillbaka till mitt konto
+          {{ banner.stopText }}
         </button>
       </div>
     </div>
@@ -244,7 +261,7 @@ import axios from 'axios'
 export default {
   // The modal is only for admins, so other visitors don't download it.
   components: { Button, Modal: defineAsyncComponent(() => import('./ui/Modal.vue')) },
-  props: ['user', 'site', 'view', 'impersonating'],
+  props: ['user', 'site', 'view', 'impersonating', 'viewingAsMember'],
   data() {
     return {
       memberTabs: [
@@ -351,6 +368,29 @@ export default {
     isAdmin() {
       return this.user && ['admin', 'superadmin'].includes(this.user.role)
     },
+    banner() {
+      if (this.impersonating) {
+        return {
+          testId: 'impersonation-banner',
+          icon: 'fa-user-secret',
+          text: `Inloggad som ${this.user?.email}`,
+          stopText: 'Tillbaka till mitt konto',
+          stop: this.stopImpersonating,
+        }
+      }
+
+      if (this.viewingAsMember) {
+        return {
+          testId: 'view-as-member-banner',
+          icon: 'fa-eye',
+          text: 'Visas som medlem',
+          stopText: 'Tillbaka till admin',
+          stop: this.stopViewingAsMember,
+        }
+      }
+
+      return null
+    },
   },
   methods: {
     reload() {
@@ -370,6 +410,22 @@ export default {
       await axios.delete('/impersonate')
 
       window.location = '/admin/accounts'
+    },
+    async viewAsMember() {
+      await axios.post('/admin/view-as-member')
+
+      // Members can't open the admin pages.
+      if (window.location.pathname.startsWith('/admin/')) {
+        window.location = '/insidan'
+        return
+      }
+
+      window.location.reload()
+    },
+    async stopViewingAsMember() {
+      await axios.delete('/view-as-member')
+
+      window.location.reload()
     },
   },
   mounted() {
@@ -432,7 +488,7 @@ export default {
   /* Leaves room for the shadow */
   clip-path: inset(0 0 -3rem 0);
 }
-.dropdown-enter-active a {
+.dropdown-enter-active :is(a, .menu-row) {
   animation: menu-row 0.35s cubic-bezier(0.22, 1, 0.36, 1) calc(60ms + var(--row) * 22ms) both;
 }
 @keyframes menu-row {
@@ -480,7 +536,7 @@ export default {
   .menu-icon span {
     transition: none;
   }
-  .dropdown-enter-active a {
+  .dropdown-enter-active :is(a, .menu-row) {
     animation: none;
   }
 }
