@@ -66,6 +66,11 @@ class User extends Authenticatable
         $query->where('exempt_from_cleaning', false);
     }
 
+    public function logins(): HasMany
+    {
+        return $this->hasMany(Login::class);
+    }
+
     public function eventRegistrations(): HasMany
     {
         return $this->hasMany(EventRegistration::class);

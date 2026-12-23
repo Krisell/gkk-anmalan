@@ -585,6 +585,19 @@
             </button>
           </div>
         </div>
+
+        <div class="py-3" data-testid="logins">
+          <h4 class="text-sm font-medium text-gray-900">Senaste inloggningarna</h4>
+          <ul v-if="logins?.length" class="mt-1 text-sm text-gray-500">
+            <li v-for="login in logins" :key="login.id" class="flex justify-between gap-4 py-0.5">
+              <span>{{ loginTime(login) }}</span>
+              <span>{{ login.method === 'GOOGLE' ? 'Google' : 'Lösenord' }}</span>
+            </li>
+          </ul>
+          <p v-else-if="logins" class="text-sm text-gray-500">
+            Inga sparade. De från före 23 december 2026 finns inte med.
+          </p>
+        </div>
       </div>
 
       <template #footer="{ close }">
@@ -642,6 +655,7 @@ export default {
   data() {
     return {
       selectedAccount: null,
+      logins: null,
       selectedYear: null,
       grantStatus: '',
       sortKey: 'visits',
@@ -968,9 +982,19 @@ export default {
         this.$toast.error('Kunde inte uppdatera tävlingsrättigheter')
       }
     },
-    openSettingsModal(account) {
+    async openSettingsModal(account) {
       this.selectedAccount = account
+      this.logins = null
       this.$refs.settingsModal.show()
+
+      const { data } = await axios.get(`/admin/accounts/${account.id}/logins`)
+      // Another member's settings may have been opened meanwhile.
+      if (this.selectedAccount === account) {
+        this.logins = data
+      }
+    },
+    loginTime(login) {
+      return new window.Date(login.created_at).toLocaleString('sv-SE', { dateStyle: 'medium', timeStyle: 'short' })
     },
     async updateCompetitionRegistrationPermissionFromModal() {
       if (!this.selectedAccount) return
