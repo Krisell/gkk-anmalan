@@ -264,7 +264,6 @@
                 min-height="44px"
                 :editable="!locked"
                 v-model="item.body"
-                :jwt="jwt"
                 placeholder="Vad som sades och beslutades …"
               />
             </div>
@@ -285,7 +284,6 @@
                 min-height="44px"
                 :editable="!locked"
                 v-model="form.other_business"
-                :jwt="jwt"
                 placeholder="Lämna tomt för ”Inga övriga frågor.”"
               />
             </div>
@@ -358,7 +356,7 @@ export default {
     RichTextEditor,
     MinutesMenu,
   },
-  props: ['minutes', 'workflow', 'folders', 'nextNumbers', 'members', 'copiedFrom', 'jwt'],
+  props: ['minutes', 'workflow', 'folders', 'nextNumbers', 'members', 'copiedFrom'],
   setup() {
     // Shown from the start where it fits beside the form (Tailwind's xl).
     return { showAgenda: remembered('minutes-agenda', window.matchMedia('(min-width: 1280px)').matches) }

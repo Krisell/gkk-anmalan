@@ -74,7 +74,6 @@
           :current="current"
           :showing-now="showingNow"
           :can-hold="signedIn"
-          :jwt="jwt"
           @hold="(key) => save({ slide: key })"
           @rotation="saveRotation"
         />
@@ -259,6 +258,7 @@ import { onValue, push, ref as databaseRef, serverTimestamp, update } from 'fire
 import { ExternalLink, Globe, MessageSquare, Pause, Pin } from 'lucide-vue-next'
 import Breadcrumbs from './ui/Breadcrumbs.vue'
 import SlideList from './Slideshow/SlideList.vue'
+import { firebaseToken } from '../modules/firebaseToken.js'
 import { liveAuth } from '../live/remote/auth.js'
 import { SIGN_IN_APPS, liveDatabase } from '../live/remote/firebase.js'
 import { watchServerClock } from '../live/remote/serverClock.js'
@@ -278,14 +278,6 @@ import { activeButtonClass, buttonClass, secondaryButtonClass } from './Slidesho
  * The screen slideshow's admin page: what the open screens show and live control of them (through Firebase's Realtime
  * Database, slideshow/), and the slides themselves (SlideList.vue, with an edit mode for ordering and editing them).
  */
-const { jwt } = defineProps({
-  // The admin's Firebase sign-in (App\Firebase::makeAdminJwt): database.rules.json lets it control the slideshow, and
-  // it uploads the slides' images.
-  jwt: {
-    type: String,
-    required: true,
-  },
-})
 
 const card = 'rounded-sm bg-white p-4 shadow-sm sm:p-6'
 const inputClass =
@@ -312,7 +304,7 @@ onMounted(async () => {
   ticker = setInterval(() => (now.value = serverClock.now()), 5000)
 
   try {
-    await signInWithCustomToken(liveAuth(SIGN_IN_APPS.slideshowAdmin), jwt)
+    await signInWithCustomToken(liveAuth(SIGN_IN_APPS.slideshowAdmin), await firebaseToken())
   } catch {
     error.value = 'Kunde inte ansluta till skärmarna. Ladda om sidan och försök igen.'
     return

@@ -8,17 +8,17 @@ const NOT_SAVED = 'Något gick fel, och ändringen kanske inte sparades. Försö
 const NOT_UPLOADED = 'Filen kunde inte laddas upp. Försök igen.'
 
 function messageFor(error) {
-  if (error instanceof UploadError) {
-    // The page's sign-in to Firebase is only valid for an hour (App\Firebase::makeAdminJwt).
-    return error.cause?.code === 'auth/invalid-custom-token' ? SESSION_EXPIRED : NOT_UPLOADED
-  }
-
-  const { config, response } = error
-  if (response?.status === 401 || response?.status === 419) {
+  const isUpload = error instanceof UploadError
+  const status = (isUpload ? error.cause : error)?.response?.status
+  if (status === 401 || status === 419) {
     return SESSION_EXPIRED
   }
 
-  return config?.method === 'get' ? NOT_LOADED : NOT_SAVED
+  if (isUpload) {
+    return NOT_UPLOADED
+  }
+
+  return error.config?.method === 'get' ? NOT_LOADED : NOT_SAVED
 }
 
 /**

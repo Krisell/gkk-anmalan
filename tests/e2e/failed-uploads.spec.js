@@ -17,8 +17,16 @@ const fakeFirebase = (page) =>
       ref: () => ({ child: () => ({ put }) }),
     })
   })
-const finishUpload = (page) => page.evaluate(() => window.upload.resolve())
-const failUpload = (page) => page.evaluate(() => window.upload.reject(new Error('Some error')))
+// The upload starts once the page has fetched its sign-in.
+const endUpload = async (page, outcome) => {
+  await page.waitForFunction(() => window.upload)
+  await page.evaluate((outcome) => {
+    window.upload[outcome](new Error('Some error'))
+    window.upload = null
+  }, outcome)
+}
+const finishUpload = (page) => endUpload(page, 'resolve')
+const failUpload = (page) => endUpload(page, 'reject')
 
 test('A competition PDF that could not be uploaded can be chosen again', async ({ page }) => {
   await login(page, { role: 'admin' })
@@ -68,4 +76,56 @@ test('A PDF to sign that could not be uploaded can be chosen again', async ({ pa
   await input.setInputFiles({ ...PDF, name: 'Annat protokoll.pdf' })
   await failUpload(page)
   await expect(page.getByText('Ladda upp PDF')).toBeVisible()
+})
+
+test('A signature request says what is missing', async ({ page }) => {
+  await login(page, { role: 'admin' })
+  await page.goto('/admin/signature-requests')
+  await fakeFirebase(page)
+  await page.getByRole('button', { name: 'Ny signaturförfrågan' }).click()
+  const create = page.getByRole('button', { name: 'Skapa', exact: true })
+
+  await create.click()
+  await expect(toasts(page)).toHaveText('Ladda upp en PDF.')
+
+  await page.locator('input[type="file"]').setInputFiles(PDF)
+  await expect(create).toBeDisabled()
+  await finishUpload(page)
+  await page.getByPlaceholder('Namn, t.ex. Årsmötesprotokoll 2026').fill(' ')
+  await create.click()
+  await expect(toasts(page).filter({ hasText: 'Skriv ett namn.' })).toBeVisible()
+})
+
+// Adds an image to the news in the same way as when it is pasted.
+const pasteImage = (page) =>
+  page.locator('trix-editor').evaluate((element) => {
+    element.editor.insertFile(new File(['x'], 'bild.png', { type: 'image/png' }))
+  })
+
+test('A news item cannot be saved until its image is uploaded', async ({ page }) => {
+  await login(page, { role: 'admin' })
+  await page.goto('/admin/news')
+  await fakeFirebase(page)
+  await page.getByPlaceholder('Nyhetens titel').fill('Some title')
+  await pasteImage(page)
+  await expect(page.getByRole('button', { name: 'Laddar upp …' })).toBeDisabled()
+  await finishUpload(page)
+
+  const saved = page.waitForRequest((request) => request.method() === 'POST' && request.url().endsWith('/admin/news'))
+  await page.getByRole('button', { name: 'Skapa nyhet' }).click()
+  expect((await saved).postDataJSON().body).toContain('src="https://example.com/fil.pdf"')
+})
+
+test('The text of a news item is kept when the login has expired', async ({ page }) => {
+  await login(page, { role: 'admin' })
+  await page.goto('/admin/news')
+  await fakeFirebase(page)
+  await page.locator('trix-editor').click()
+  await page.keyboard.type('Some text')
+  await page.context().clearCookies()
+  await pasteImage(page)
+
+  await expect(toasts(page)).toContainText('Ladda om den')
+  await expect(page.locator('trix-editor')).toHaveText('Some text')
+  await expect(page.getByRole('button', { name: 'Skapa nyhet' })).toBeEnabled()
 })

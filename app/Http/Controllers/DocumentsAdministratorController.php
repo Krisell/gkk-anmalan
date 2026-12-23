@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Firebase;
 use App\Models\Document;
 use App\Models\DocumentFolder;
 use Illuminate\Http\Request;
@@ -13,7 +12,6 @@ class DocumentsAdministratorController extends Controller
     {
         return view('admin.documents', [
             'folders' => DocumentFolder::with('documents')->get(),
-            'jwt' => Firebase::makeAdminJwt(),
             'view' => 'member-documents',
         ]);
     }

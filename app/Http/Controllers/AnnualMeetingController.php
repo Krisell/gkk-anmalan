@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Firebase;
 use App\Models\AnnualMeeting;
 use App\Models\DocumentFolder;
 use Illuminate\Http\Request;
@@ -16,7 +15,6 @@ class AnnualMeetingController extends Controller
                 ->orderBy('year')
                 ->get()
                 ->map(fn (AnnualMeeting $meeting) => $meeting->present()),
-            'jwt' => Firebase::makeAdminJwt(),
             'folders' => DocumentFolder::where('only_administrators', false)->orderBy('order')->get(['id', 'name']),
         ]);
     }

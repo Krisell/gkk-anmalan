@@ -78,9 +78,9 @@ describe('messages for failed requests', () => {
     expect(messages()).toEqual(['Filen kunde inte laddas upp. Försök igen.'])
   })
 
-  it('asks for a reload when the sign-in for uploads has expired', () => {
+  it('asks for a reload when the session had expired before an upload', () => {
     start()
-    reject(new UploadError('Some error', { cause: { code: 'auth/invalid-custom-token' } }))
+    reject(new UploadError('Some error', { cause: failed(401, 'get') }))
 
     expect(messages()).toEqual([
       'Sidan har varit öppen för länge. Ladda om den och försök igen. Du kan behöva logga in på nytt.',

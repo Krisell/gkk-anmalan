@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\AnnualMeetingMinutesTemplate;
-use App\Firebase;
 use App\Models\AnnualMeeting;
 use App\Models\Document;
 use App\Models\DocumentFolder;
@@ -58,7 +57,6 @@ class MeetingMinutesController extends Controller
             'folders' => $this->folders(),
             'nextNumbers' => MeetingMinutes::nextNumbers($minutes->exists ? $minutes : null),
             'members' => $this->memberNames(),
-            'jwt' => Firebase::makeAdminJwt(),
         ]);
     }
 

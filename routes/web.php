@@ -20,6 +20,7 @@ use App\Http\Controllers\DocumentFolderController;
 use App\Http\Controllers\DocumentsAdministratorController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventRegistrationController;
+use App\Http\Controllers\FirebaseTokenController;
 use App\Http\Controllers\FortnoxIntegrationController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImpersonationController;
@@ -38,6 +39,7 @@ use App\Http\Controllers\ProvaPaController;
 use App\Http\Controllers\ProvaPaRegistrationAdminController;
 use App\Http\Controllers\RankingController;
 use App\Http\Controllers\RecordsController;
+use App\Http\Controllers\RegistrationEmailController;
 use App\Http\Controllers\ResultsController;
 use App\Http\Controllers\SignAgreementsController;
 use App\Http\Controllers\SignatureController;
@@ -152,6 +154,7 @@ Route::middleware('auth')->group(function () {
 
 Route::prefix('admin')->middleware(['auth', AdminMiddleware::class])->group(function () {
     Route::post('/impersonate/{userOrId}', [ImpersonationController::class, 'store']);
+    Route::get('/firebase-token', [FirebaseTokenController::class, 'show']);
 
     Route::patch('/competition-tasks/{task}', [CompetitionAdminTaskController::class, 'update']);
     Route::prefix('accounts')->group(function () {
@@ -183,6 +186,17 @@ Route::prefix('admin')->middleware(['auth', AdminMiddleware::class])->group(func
 
         Route::post('/{competition}/registrations/', 'add');
     });
+
+    // The email to members about an event or a competition. It is previewed and tested through /admin/news/email.
+    Route::prefix('{type}/{id}/email')
+        ->controller(RegistrationEmailController::class)
+        ->whereIn('type', ['events', 'competitions'])
+        ->whereNumber('id')
+        ->group(function () {
+            Route::get('/', 'show');
+            Route::get('/recipients', 'recipients');
+            Route::post('/send', 'send');
+        });
 
     Route::prefix('accounts')->group(function () {
         Route::get('', [AccountController::class, 'index']);

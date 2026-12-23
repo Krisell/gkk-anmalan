@@ -389,7 +389,7 @@ export default {
     Search,
     Trash2,
   },
-  props: ['jwt', 'folders'],
+  props: ['folders'],
   data() {
     // A copy of the folders in their set order, that dragging rearranges.
     const folderList = [...this.folders].sort((a, b) => a.order - b.order)
@@ -588,7 +588,7 @@ export default {
       this.newDocument.url = ''
       try {
         const extension = file.name.split('.').pop()
-        this.newDocument.url = await FirebaseFileUpload.upload(this.jwt, file, extension)
+        this.newDocument.url = await FirebaseFileUpload.upload(file, extension)
         // Suggest the file name, without its extension, unless a name is already written.
         if (!this.newDocument.name.trim()) {
           this.newDocument.name = file.name.replace(/\.[^.]+$/, '')

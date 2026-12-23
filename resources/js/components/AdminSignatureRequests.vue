@@ -106,7 +106,7 @@
       <template #footer="{ close }">
         <div class="flex gap-2 items-center justify-center mt-4">
           <Button type="secondary" @click="close">Stäng</Button>
-          <Button @click="create">Skapa</Button>
+          <Button :disabled="uploadStatus === 'pending'" @click="create">Skapa</Button>
         </div>
       </template>
     </Modal>
@@ -131,7 +131,7 @@ import Modal from './ui/Modal.vue'
 
 export default {
   components: { Breadcrumbs, Button, Modal },
-  props: ['jwt', 'requests', 'users'],
+  props: ['requests', 'users'],
   data() {
     return {
       uploadStatus: '',
@@ -158,7 +158,7 @@ export default {
       this.uploadStatus = 'pending'
       this.newRequest.pdf_url = ''
       try {
-        this.newRequest.pdf_url = await FirebaseFileUpload.upload(this.jwt, file, 'pdf')
+        this.newRequest.pdf_url = await FirebaseFileUpload.upload(file, 'pdf')
       } finally {
         this.uploadStatus = ''
       }
@@ -168,7 +168,13 @@ export default {
       }
     },
     async create() {
-      if (this.newRequest.name.length === 0 || this.newRequest.pdf_url.length === 0) {
+      if (!this.newRequest.pdf_url) {
+        this.$toast.warning('Ladda upp en PDF.', { position: 'top' })
+        return
+      }
+
+      if (!this.newRequest.name.trim()) {
+        this.$toast.warning('Skriv ett namn.', { position: 'top' })
         return
       }
 
