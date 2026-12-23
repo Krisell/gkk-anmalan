@@ -79,7 +79,6 @@ const props = defineProps({
   task: { type: Object, required: true },
   documents: { type: Array, default: () => [] },
   folders: { type: Array, default: () => [] },
-  jwt: { type: String, default: '' },
 })
 const emit = defineEmits(['change'])
 
@@ -106,7 +105,7 @@ async function add() {
   const chosen = file.value.files[0]
   busy.value = true
   try {
-    const uploaded = await FirebaseFileUpload.upload(props.jwt, chosen, chosen.name.split('.').pop().toLowerCase())
+    const uploaded = await FirebaseFileUpload.upload(chosen, chosen.name.split('.').pop().toLowerCase())
     const { data } = await axios.post(url.value, {
       name: name.value.trim(),
       url: uploaded,

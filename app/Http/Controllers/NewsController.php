@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Firebase;
 use App\Models\NewsItem;
 use Illuminate\Http\Request;
 
@@ -10,16 +9,13 @@ class NewsController extends Controller
 {
     public function index()
     {
-        return view('admin.news', [
-            'jwt' => Firebase::makeAdminJwt(),
-        ]);
+        return view('admin.news');
     }
 
     public function edit(NewsItem $news)
     {
         return view('admin.news', [
             'news' => $news,
-            'jwt' => Firebase::makeAdminJwt(),
         ]);
     }
 

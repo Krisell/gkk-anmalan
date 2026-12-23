@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Firebase;
-
 class AdminSlideshowController extends Controller
 {
     /**
@@ -16,7 +14,6 @@ class AdminSlideshowController extends Controller
         return view('admin.slideshow', [
             'user' => auth()->user(),
             'view' => 'slideshow',
-            'jwt' => Firebase::makeAdminJwt(),
         ]);
     }
 }

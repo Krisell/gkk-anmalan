@@ -357,7 +357,7 @@ import FirebaseFileUpload from '../modules/FirebaseFileUpload.js'
 
 export default {
   components: { Breadcrumbs, ToggleButton, Button, Modal },
-  props: ['competitions', 'showingOld', 'jwt'],
+  props: ['competitions', 'showingOld'],
   data() {
     return {
       editing: false,
@@ -455,7 +455,7 @@ export default {
 
       try {
         const extension = file.name.split('.').pop()
-        this.competition.pdf_url = await FirebaseFileUpload.upload(this.jwt, file, extension)
+        this.competition.pdf_url = await FirebaseFileUpload.upload(file, extension)
       } finally {
         this.pdfUploadStatus = ''
       }

@@ -148,7 +148,7 @@ import FirebaseFileUpload from '../../modules/FirebaseFileUpload.js'
 
 export default {
   components: { Breadcrumbs, Button, Modal },
-  props: ['members', 'jwt'],
+  props: ['members'],
   data() {
     return {
       items: this.members.map((member) => ({ ...member, areas: member.areas || [] })),
@@ -182,7 +182,7 @@ export default {
       this.uploading = true
       try {
         const extension = file.name.split('.').pop().toLowerCase()
-        this.form.photo_url = await FirebaseFileUpload.upload(this.jwt, file, extension)
+        this.form.photo_url = await FirebaseFileUpload.upload(file, extension)
       } catch (error) {
         this.$toast.error('Bilden kunde inte laddas upp.')
       } finally {

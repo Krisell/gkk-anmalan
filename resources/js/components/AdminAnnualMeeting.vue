@@ -284,7 +284,6 @@
                 :task="task"
                 :documents="documentsFor(task)"
                 :folders="folders"
-                :jwt="jwt"
                 @change="meetings[$event.year] = $event"
               />
             </li>
@@ -339,8 +338,6 @@ const props = defineProps({
   initialMeetings: { type: Array, default: () => [] },
   // The document folders the notice and the documents can be published in.
   folders: { type: Array, default: () => [] },
-  // For uploading files.
-  jwt: { type: String, default: '' },
 })
 
 const inputClass =

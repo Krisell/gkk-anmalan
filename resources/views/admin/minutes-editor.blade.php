@@ -8,6 +8,5 @@
     :workflow='@json($workflow)'
     :folders='@json($folders)'
     :copied-from='@json($copiedFrom)'
-    :jwt='@json($jwt)'
 ></gkk-admin-minutes-editor>
 @endsection

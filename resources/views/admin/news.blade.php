@@ -8,7 +8,6 @@
 @section('inside')
 <gkk-admin-news 
     :news='@json($news ?? null)' 
-    :jwt='@json($jwt)'
 ></gkk-admin-news>
 @endsection
 

@@ -45,7 +45,6 @@ import FirebaseFileUpload from '../../modules/FirebaseFileUpload.js'
 // Pasted, dropped or picked images are uploaded to Firebase storage and kept as links in the HTML.
 const {
   modelValue = '',
-  jwt,
   placeholder = '',
   minHeight = '96px',
   editable = true,
@@ -54,7 +53,6 @@ const {
   editable: { type: Boolean, default: true },
   documentMode: Boolean,
   modelValue: String,
-  jwt: String,
   placeholder: String,
   minHeight: String,
 })
@@ -73,7 +71,7 @@ const imageFiles = (files) => Array.from(files || []).filter((file) => file.type
 async function insertImages(files, position) {
   for (const file of files) {
     const extension = (file.name.split('.').pop() || 'png').toLowerCase()
-    const url = await FirebaseFileUpload.upload(jwt, file, extension)
+    const url = await FirebaseFileUpload.upload(file, extension)
     const chain = editor.value.chain().focus()
     ;(position === undefined ? chain : chain.setTextSelection(position)).setImage({ src: url }).run()
   }

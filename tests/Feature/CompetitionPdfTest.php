@@ -92,12 +92,6 @@ test('a non-admin cannot create a competition with a pdf_url', function () {
     ]);
 });
 
-test('the admin competitions page includes a firebase jwt', function () {
-    loginAdmin();
-
-    $this->get('/admin/competitions')->assertViewHas('jwt');
-});
-
 test('pdf_url is available when viewing a competition', function () {
     $user = login();
 
