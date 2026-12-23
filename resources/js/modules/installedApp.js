@@ -1,3 +1,5 @@
+import axios from 'axios'
+
 const RELOAD_AFTER = 60 * 60 * 1000
 
 /** Whether the site was opened from the phone's home screen, as an app of its own without the browser around it. */
@@ -19,6 +21,23 @@ export function reloadWhenOpenedAgain(reload = () => window.location.reload()) {
       reload()
     }
   })
+}
+
+/**
+ * Keeps the member signed in, once each time the app is started. On an iPhone, the app gets a copy of Safari's login when
+ * it is installed, but that one only lasts for a few hours.
+ */
+export async function staySignedIn() {
+  const key = 'stays-signed-in'
+  if (sessionStorage.getItem(key)) {
+    return
+  }
+
+  // Nothing the member has to know about if it fails. It is tried again on the next page.
+  await axios.post('/app/stay-signed-in').then(
+    () => sessionStorage.setItem(key, 'true'),
+    () => {},
+  )
 }
 
 /**

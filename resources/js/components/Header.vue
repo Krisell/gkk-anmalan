@@ -257,6 +257,7 @@ import { defineAsyncComponent } from 'vue'
 import TypeTrigger from '@krisell/type-trigger'
 import Button from './ui/Button.vue'
 import axios from 'axios'
+import { staySignedIn } from '../modules/installedApp.js'
 
 export default {
   // The modal is only for admins, so other visitors don't download it.
@@ -429,6 +430,10 @@ export default {
     },
   },
   mounted() {
+    if (this.isInstalledApp && this.user && !this.impersonating) {
+      void staySignedIn()
+    }
+
     // The browser may keep the page and show it again as it was, when the member goes back.
     window.addEventListener('pagehide', () => (this.navIsOpen = false))
 

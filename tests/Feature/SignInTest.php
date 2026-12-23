@@ -2,7 +2,9 @@
 
 use App\Models\Login;
 use App\Models\User;
+use Illuminate\Auth\Events\Login as SignedIn;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Event;
 
 test('sign in can be completed with the correct details', function () {
     $user = User::factory()->create();
@@ -52,6 +54,56 @@ test('a member stays signed in only when asked for, as the app does', function (
     'in the app' => [['remember' => '1'], true],
     'in a browser' => [[], false],
 ]);
+
+test('someone who is already signed in stays signed in in the app', function () {
+    $user = User::factory()->create();
+    $this->post('/login', ['email' => $user->email, 'password' => 'password']);
+    Event::fake([SignedIn::class]);
+
+    $response = $this->postJson('/app/stay-signed-in')->assertNoContent();
+
+    $cookie = $response->getCookie(Auth::getRecallerName());
+    expect($cookie->getExpiresTime())->toBeGreaterThan(now()->addDays(399)->timestamp);
+    // A new login would replace the session, and other requests from the same page would fail.
+    Event::assertNotDispatched(SignedIn::class);
+    expect($user->logins()->count())->toBe(1);
+
+    // Later, when the session has ended.
+    session()->flush();
+    Auth::forgetGuards();
+    $this->withCookie($cookie->getName(), $cookie->getValue())->get('/profile')->assertOk();
+    expect(auth()->id())->toBe($user->id);
+});
+
+test('starting the app does not sign the member out on other devices', function () {
+    $user = User::factory()->create(['remember_token' => 'the-token-of-another-phone']);
+
+    $this->actingAs($user)->postJson('/app/stay-signed-in')->assertNoContent();
+
+    expect($user->fresh()->remember_token)->toBe('the-token-of-another-phone');
+});
+
+test('an admin does not stay signed in as the member they impersonate', function () {
+    $this->actingAs(User::factory()->admin()->create())
+        ->post('/admin/impersonate/'.User::factory()->create()->id)->assertOk();
+
+    $this->postJson('/app/stay-signed-in')->assertForbidden()->assertCookieMissing(Auth::getRecallerName());
+});
+
+test('a visitor can not stay signed in', function () {
+    $this->postJson('/app/stay-signed-in')->assertUnauthorized();
+});
+
+test('signing in from the install page leads back to it', function () {
+    $user = User::factory()->create(['first_name' => 'Anna']);
+    $this->get('/app')->assertOk()->assertSee('first-name=""', false);
+
+    $this->get('/app/login')->assertRedirect('/login');
+    $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect('/app/login');
+    $this->get('/app/login')->assertRedirect('/app');
+
+    $this->get('/app')->assertSee('first-name="Anna"', false);
+});
 
 test('signing out on one device does not sign the member out of the app', function () {
     $user = User::factory()->create(['remember_token' => 'the-token-of-the-app']);

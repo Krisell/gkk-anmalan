@@ -1,8 +1,10 @@
+import axios from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import {
   isInstalledApp,
   newTab,
   reloadWhenOpenedAgain,
+  staySignedIn,
   stayInSameWindow,
 } from '../../resources/js/modules/installedApp.js'
 
@@ -54,6 +56,28 @@ describe('reloadWhenOpenedAgain', () => {
     setVisibility('visible')
 
     expect(reload).not.toHaveBeenCalled()
+  })
+})
+
+describe('staySignedIn', () => {
+  beforeEach(() => sessionStorage.clear())
+
+  it('is done once each time the app is started', async () => {
+    const post = vi.spyOn(axios, 'post').mockResolvedValue({ status: 204 })
+
+    await staySignedIn()
+    await staySignedIn()
+
+    expect(post).toHaveBeenCalledExactlyOnceWith('/app/stay-signed-in')
+  })
+
+  it('is tried again on the next page if it failed', async () => {
+    const post = vi.spyOn(axios, 'post').mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ status: 204 })
+
+    await staySignedIn()
+    await staySignedIn()
+
+    expect(post).toHaveBeenCalledTimes(2)
   })
 })
 

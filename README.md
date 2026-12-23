@@ -68,7 +68,9 @@ Efter skapat konto kan inloggning ske enkelt via Google-knappen, så att löseno
 
 ## Appen
 
-Sajten kan installeras som en app på mobilen och öppnas då i helskärm på Insidan. Hur man gör visas på [goteborgkk.se/app](https://goteborgkk.se/app), som också har en knapp för att installera den. Knappen syns bara i webbläsare som tillåter det, som Chrome på Android, men inte på iPhone. Namn och ikoner finns i `public/manifest.json`. Den som loggar in i appen förblir inloggad, medan inloggningen i en vanlig webbläsare gäller som tidigare.
+Sajten kan installeras som en app på mobilen och öppnas då i helskärm på Insidan. Hur man gör visas på [goteborgkk.se/app](https://goteborgkk.se/app), som också har en knapp för att installera den. Knappen syns bara i webbläsare som tillåter det, som Chrome på Android, men inte på iPhone. Namn och ikoner finns i `public/manifest.json`.
+
+Den som är inloggad i Safari är inloggad i appen också, eftersom en iPhone kopierar Safaris kakor när appen installeras. I appen förblir man inloggad: varje gång den startas förnyas inloggningen, som annars hade gällt i 400 dagar. Man loggas bara ut om man själv loggar ut, byter lösenord på en annan enhet eller får sitt konto inaktiverat. På Android delar appen kakor med webbläsaren, så där förblir man inloggad i den också. I andra webbläsare gäller inloggningen som tidigare.
 
 Medan appen startar visas loggan på blå bakgrund. En iPhone behöver en bild som är exakt lika stor som skärmen, så när det kommer en ny storlek ska den läggas till i `public/img/app/splash/sizes.json` och bilderna göras med `node bin/app-images.mjs`, som även gör ikonerna. En iPhone hämtar bilderna bara när appen installeras.
 
