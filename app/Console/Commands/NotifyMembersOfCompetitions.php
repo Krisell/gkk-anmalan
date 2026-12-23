@@ -50,7 +50,7 @@ class NotifyMembersOfCompetitions extends Command
 
         $members = $new->isEmpty() && $closing->isEmpty()
             ? collect()
-            : PushNotifications::members()->has('pushSubscriptions')->with('pushSubscriptions', 'competitionRegistrations')->get();
+            : PushNotifications::receivers()->with('pushSubscriptions', 'competitionRegistrations')->get();
 
         foreach ($members as $member) {
             $this->notifyMember($member, $new, $closing);

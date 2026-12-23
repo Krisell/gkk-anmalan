@@ -52,3 +52,37 @@ test('an email about an event is prefilled, chooses those who have not answered,
     { title: 'Funktionärsanmälan: Serie 2', body: expect.stringContaining('Friskis Majorna'), user_ids: [silent.id] },
   ])
 })
+
+test('those who do not get notifications can be chosen for an email about a competition', async ({ page }) => {
+  await login(page, { role: 'admin' })
+  const recipient = (id, name, values) => ({
+    id,
+    name,
+    email: `${id}@example.com`,
+    sent_at: null,
+    answered: false,
+    ...values,
+  })
+  await page.route('**/email/recipients', (route) =>
+    route.fulfill({
+      json: {
+        recipients: [
+          recipient(1, 'Anna Notis', { gets_notifications: true }),
+          recipient(2, 'Bertil Utan', { gets_notifications: false }),
+          recipient(3, 'Cecilia Svarat', { gets_notifications: false, answered: true }),
+        ],
+      },
+    }),
+  )
+  const competition = await create(page, 'Competition', { name: 'Serie 1', date: '2027-02-06' })
+
+  await page.goto(`/admin/competitions/${competition.id}/email`)
+  await page.getByRole('button', { name: 'Skicka som mail' }).click()
+  await expect(page.getByLabel('Anna Notis')).toBeChecked()
+  await expect(page.getByLabel('Anna Notis')).toHaveAccessibleName(/Får notiser/)
+  await page.getByRole('button', { name: 'eller får notiser' }).click()
+
+  await expect(page.getByLabel('Anna Notis')).not.toBeChecked()
+  await expect(page.getByLabel('Bertil Utan')).toBeChecked()
+  await expect(page.getByLabel('Cecilia Svarat')).not.toBeChecked()
+})
