@@ -10,7 +10,7 @@
       </div>
       <div class="flex-1 min-w-0">
         <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h3 class="text-base font-semibold text-gray-900 min-w-0">{{ item.title }}</h3>
+          <h3 class="text-base font-semibold text-gray-900 min-w-0 wrap-anywhere">{{ item.title }}</h3>
           <span class="text-xs text-gray-400">{{ publishDate }}</span>
         </div>
         <div v-if="!expanded" class="text-xs text-gray-400 mt-1">Klicka för att visa</div>
@@ -45,8 +45,8 @@
         </div>
       </div>
     </div>
-    <div v-if="expanded" class="px-4 pb-4 pl-[4.25rem]">
-      <div class="prose prose-sm max-w-none text-gray-700" v-html="item.body"></div>
+    <div v-if="expanded" class="px-4 pb-4 sm:pl-[4.25rem]">
+      <div class="prose prose-sm max-w-none text-gray-700 wrap-anywhere" v-html="item.body"></div>
     </div>
   </div>
 </template>
