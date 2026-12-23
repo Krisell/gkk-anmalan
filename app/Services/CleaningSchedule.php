@@ -11,10 +11,12 @@ use Illuminate\Support\Facades\DB;
 /** Makes the schedule for cleaning the gym, where every member in the rotation has one turn. */
 class CleaningSchedule
 {
+    private const GROUP_SIZE = 4;
+
     /** Replaces the draft, if there is one, with a new randomized schedule. */
-    public static function randomize(Carbon $startsOn, int $groupSize): void
+    public static function randomize(Carbon $startsOn): void
     {
-        $groups = self::groups(User::inCleaningRotation()->get(['id', 'last_visited_at']), $groupSize);
+        $groups = self::groups(User::inCleaningRotation()->get(['id', 'last_visited_at']));
 
         DB::transaction(function () use ($startsOn, $groups) {
             CleaningPeriod::draft()->delete();
@@ -31,15 +33,15 @@ class CleaningSchedule
     }
 
     /**
-     * Random groups with both members who visit the site often and members who seldom do. A group has at most the
-     * given size, and those that can't be full are one short.
+     * Random groups with both members who visit the site often and members who seldom do. The members that are left
+     * over when the groups are full get a group each, so some groups have one more.
      *
      * @param  Collection<int, User>  $members
      * @return Collection<int, Collection<int, User>>
      */
-    public static function groups(Collection $members, int $size): Collection
+    public static function groups(Collection $members): Collection
     {
-        $groupCount = \max(1, (int) \ceil($members->count() / $size));
+        $groupCount = \max(1, \intdiv($members->count(), self::GROUP_SIZE));
         $groups = [];
 
         // The members are split into levels from the latest visit to the oldest, with one member per group in each

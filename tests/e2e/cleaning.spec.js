@@ -25,7 +25,6 @@ test('an admin randomizes a cleaning schedule, which members see once it is acti
   expect((await exempted).ok()).toBe(true)
 
   await page.getByLabel('Börjar').selectOption({ index: 0 })
-  await page.getByLabel('Personer per grupp').selectOption('3–4')
   await page.getByRole('button', { name: 'Slumpa ett utkast' }).click()
 
   const draft = page.getByTestId('draft')

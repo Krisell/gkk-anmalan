@@ -24,7 +24,6 @@ class AdminCleaningController extends Controller
     {
         $data = $request->validate([
             'starts_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.today()->startOfWeek()->toDateString()],
-            'group_size' => 'required|integer|between:2,8',
         ]);
 
         $startsOn = Carbon::parse($data['starts_on']);
@@ -33,7 +32,7 @@ class AdminCleaningController extends Controller
             throw ValidationException::withMessages(['starts_on' => 'Schemat måste börja på en måndag.']);
         }
 
-        CleaningSchedule::randomize($startsOn, $data['group_size']);
+        CleaningSchedule::randomize($startsOn);
 
         return $this->schedule();
     }

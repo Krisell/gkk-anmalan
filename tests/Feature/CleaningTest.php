@@ -16,7 +16,7 @@ function cleaningPeriod(array $users = [], int $startsIn = 0): CleaningPeriod
     return $period;
 }
 
-test('every group mixes members who visit the site often and seldom', function (int $members, int $size, array $sizes) {
+test('every group mixes members who visit the site often and seldom', function (int $members, array $sizes) {
     // Member 1 visited most recently. The last two have never visited.
     $users = User::factory()->count($members)->sequence(fn ($sequence) => [
         'last_visited_at' => $sequence->index < $members - 2 ? now()->subDays($sequence->index) : null,
@@ -24,7 +24,7 @@ test('every group mixes members who visit the site often and seldom', function (
     $rank = $users->pluck('id')->flip();
     $groupCount = \count($sizes);
 
-    $groups = CleaningSchedule::groups($users->shuffle(), $size);
+    $groups = CleaningSchedule::groups($users->shuffle());
 
     expect($groups->map->count()->sort()->values()->all())->toBe($sizes)
         ->and($groups->flatten()->pluck('id')->all())->toEqualCanonicalizing($users->pluck('id')->all());
@@ -37,20 +37,20 @@ test('every group mixes members who visit the site often and seldom', function (
             ->and($ranks->map(fn ($rank) => \intdiv($rank, $groupCount))->unique())->toHaveCount($group->count());
     }
 })->with([
-    'full groups' => [12, 4, [4, 4, 4]],
-    'some groups one short' => [14, 4, [3, 3, 4, 4]],
-    'groups of three' => [9, 3, [3, 3, 3]],
+    'groups of four' => [12, [4, 4, 4]],
+    'some groups with one more' => [14, [4, 5, 5]],
+    'too few for a full group' => [3, [3]],
 ]);
 
 test('a new schedule is a draft with two-week periods, without the exempt, inactive and unapproved members', function () {
-    $members = User::factory()->count(6)->create();
+    $members = User::factory()->count(7)->create();
     User::factory()->create(['exempt_from_cleaning' => true]);
     User::factory()->inactivated()->create();
     User::factory()->ungranted()->create();
     $admin = loginAdmin();
     $monday = today()->startOfWeek()->addWeeks(2);
 
-    $this->postJson('/admin/cleaning/draft', ['starts_on' => $monday->toDateString(), 'group_size' => 4])
+    $this->postJson('/admin/cleaning/draft', ['starts_on' => $monday->toDateString()])
         ->assertOk()->assertJsonCount(2, 'draft')->assertJsonCount(0, 'active');
 
     $periods = CleaningPeriod::orderBy('starts_on')->get();
@@ -61,14 +61,14 @@ test('a new schedule is a draft with two-week periods, without the exempt, inact
         ->and($periods->flatMap->cleaners->pluck('id')->all())->toEqualCanonicalizing([...$members->pluck('id'), $admin->id]);
 
     // A new randomization replaces the draft.
-    $this->postJson('/admin/cleaning/draft', ['starts_on' => $monday->toDateString(), 'group_size' => 7])->assertOk();
-    expect(CleaningPeriod::count())->toBe(1);
+    $this->postJson('/admin/cleaning/draft', ['starts_on' => $monday->toDateString()])->assertOk();
+    expect(CleaningPeriod::count())->toBe(2);
 });
 
 test('a schedule has to start on a monday that is not in the past', function (Closure $date) {
     loginAdmin();
 
-    $this->postJson('/admin/cleaning/draft', ['starts_on' => $date()->toDateString(), 'group_size' => 4])
+    $this->postJson('/admin/cleaning/draft', ['starts_on' => $date()->toDateString()])
         ->assertJsonValidationErrors('starts_on');
 
     expect(CleaningPeriod::count())->toBe(0);

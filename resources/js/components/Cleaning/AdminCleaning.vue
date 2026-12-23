@@ -36,19 +36,14 @@
             <option v-for="monday in mondays" :key="monday.date" :value="monday.date">{{ monday.label }}</option>
           </select>
         </label>
-        <label class="block">
-          <span class="mb-1.5 block text-sm font-medium text-gray-700">Personer per grupp</span>
-          <select v-model.number="form.group_size" :class="[inputClass, 'pr-10']">
-            <option v-for="size in [3, 4, 5, 6]" :key="size" :value="size">{{ size - 1 }}–{{ size }}</option>
-          </select>
-        </label>
         <Button :disabled="busy || rotation.length === 0">
           {{ draft.length ? 'Slumpa om utkastet' : 'Slumpa ett utkast' }}
         </Button>
         <p class="basis-full text-sm text-gray-500">
           {{ rotation.length }} medlemmar ger {{ groupCount }} {{ groupCount === 1 ? 'grupp' : 'grupper' }} med två
-          veckor var, alltså {{ groupCount * 2 }} veckor. Varje grupp får både medlemmar som ofta är inne på Insidan och
-          sådana som sällan är det. Utkastet syns bara för administratörer.
+          veckor var, alltså {{ groupCount * 2 }} veckor. Det är 4 personer i varje grupp, eller 5 i några av dem om det
+          inte går jämnt ut. Varje grupp får både medlemmar som ofta är inne på Insidan och sådana som sällan är det.
+          Utkastet syns bara för administratörer.
         </p>
       </form>
     </section>
@@ -162,7 +157,7 @@ const inputClass =
 const mondays = upcomingMondays(new Date(), 16)
 
 const schedule = ref(props.initialSchedule)
-const form = reactive({ starts_on: mondays[1].date, group_size: 4 })
+const form = reactive({ starts_on: mondays[1].date })
 const search = ref('')
 const busy = ref(false)
 const activateModal = ref(null)
@@ -172,7 +167,8 @@ const active = computed(() => schedule.value.active)
 const draft = computed(() => schedule.value.draft)
 const members = computed(() => schedule.value.members)
 const rotation = computed(() => members.value.filter((member) => !member.exempt))
-const groupCount = computed(() => Math.ceil(rotation.value.length / form.group_size))
+// As in App\Services\CleaningSchedule
+const groupCount = computed(() => Math.max(1, Math.floor(rotation.value.length / 4)))
 const filteredMembers = computed(() =>
   members.value.filter((member) => member.name.toLowerCase().includes(search.value.trim().toLowerCase())),
 )
