@@ -2,6 +2,7 @@ import { AxiosError } from 'axios'
 import { createApp } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { showFailedRequests } from '../../resources/js/modules/failedRequests.js'
+import { UploadError } from '../../resources/js/modules/FirebaseFileUpload.js'
 
 const NOT_SAVED = 'Något gick fel, och ändringen kanske inte sparades. Försök igen.'
 
@@ -70,6 +71,22 @@ describe('messages for failed requests', () => {
     expect(messages()).toEqual([NOT_SAVED])
   })
 
+  it('shows that a file could not be uploaded', () => {
+    start()
+    reject(new UploadError('Some error', { cause: { code: 'storage/unauthorized' } }))
+
+    expect(messages()).toEqual(['Filen kunde inte laddas upp. Försök igen.'])
+  })
+
+  it('asks for a reload when the sign-in for uploads has expired', () => {
+    start()
+    reject(new UploadError('Some error', { cause: { code: 'auth/invalid-custom-token' } }))
+
+    expect(messages()).toEqual([
+      'Sidan har varit öppen för länge. Ladda om den och försök igen. Du kan behöva logga in på nytt.',
+    ])
+  })
+
   it('leaves other errors alone', () => {
     start()
     reject(new Error('Something else'))
@@ -102,6 +119,14 @@ describe('messages for failed requests', () => {
     vi.advanceTimersByTime(5000)
     reject(noResponse())
     expect(messages()).toEqual([NOT_SAVED])
+  })
+
+  it('shows a failed upload right after a download, which looks like leaving the page', () => {
+    start()
+    window.dispatchEvent(new Event('beforeunload'))
+    reject(new UploadError('Some error'))
+
+    expect(messages()).toEqual(['Filen kunde inte laddas upp. Försök igen.'])
   })
 
   it('shows nothing on a screen that nobody watches', () => {

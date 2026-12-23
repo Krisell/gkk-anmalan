@@ -578,11 +578,14 @@ export default {
     },
     async upload() {
       const file = this.$refs.fileUpload.files[0]
+      // Otherwise nothing happens when the same file is chosen again after a failure.
+      this.$refs.fileUpload.value = ''
       if (!file) {
         return
       }
 
       this.uploadStatus = 'pending'
+      this.newDocument.url = ''
       try {
         const extension = file.name.split('.').pop()
         this.newDocument.url = await FirebaseFileUpload.upload(this.jwt, file, extension)

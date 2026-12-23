@@ -294,9 +294,13 @@
       </div>
 
       <div class="flex">
-        <Button v-if="!editing" @click.prevent="createCompetition">Skapa tävling</Button>
+        <Button v-if="!editing" :disabled="pdfUploadStatus === 'pending'" @click.prevent="createCompetition"
+          >Skapa tävling</Button
+        >
         <Button type="secondary" class="mr-2" v-if="editing" @click.prevent="cancelUpdate">Ångra</Button>
-        <Button v-if="editing" @click.prevent="updateCompetition">Uppdatera tävling</Button>
+        <Button v-if="editing" :disabled="pdfUploadStatus === 'pending'" @click.prevent="updateCompetition"
+          >Uppdatera tävling</Button
+        >
       </div>
 
       <div v-if="newCompetitionError" class="mt-2">
@@ -449,9 +453,12 @@ export default {
         return
       }
 
-      const extension = file.name.split('.').pop()
-      this.competition.pdf_url = await FirebaseFileUpload.upload(this.jwt, file, extension)
-      this.pdfUploadStatus = ''
+      try {
+        const extension = file.name.split('.').pop()
+        this.competition.pdf_url = await FirebaseFileUpload.upload(this.jwt, file, extension)
+      } finally {
+        this.pdfUploadStatus = ''
+      }
     },
     updateCompetition() {
       this.newCompetitionError = false
