@@ -87,13 +87,20 @@ describe('the service worker', () => {
     return listeners
   }
 
-  it('shows the notification that arrives', () => {
+  it('shows the notification that arrives, and tells the open pages', async () => {
     const showNotification = vi.fn()
+    const page = { postMessage: vi.fn() }
+    const waitUntil = vi.fn()
     const message = { title: 'Ny tävling: Serie 1', body: 'Anmäl dig', data: { url: '/competitions/1' } }
 
-    serviceWorker({ registration: { showNotification } }).push({ data: { json: () => message }, waitUntil: vi.fn() })
+    serviceWorker({ registration: { showNotification }, clients: { matchAll: async () => [page] } }).push({
+      data: { json: () => message },
+      waitUntil,
+    })
+    await waitUntil.mock.calls[0][0]
 
     expect(showNotification).toHaveBeenCalledWith('Ny tävling: Serie 1', { body: 'Anmäl dig', data: message.data })
+    expect(page.postMessage).toHaveBeenCalledWith('notifications-changed')
   })
 
   async function tap({ opened, windows }) {
