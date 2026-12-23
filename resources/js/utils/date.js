@@ -46,3 +46,23 @@ export function getSwedishMonthName(monthIndex) {
   ]
   return monthNames[monthIndex]
 }
+
+/**
+ * This week's Monday and the ones after it, to choose from
+ *
+ * @param {Date} from - A day in the first week
+ * @param {number} count - The number of Mondays
+ * @return {{date: string, label: string}[]} - E.g. { date: '2027-01-11', label: 'Vecka 2 (11 januari)' }
+ */
+export function upcomingMondays(from, count) {
+  return Array.from({ length: count }, (_, index) => {
+    const monday = new Date(from.getFullYear(), from.getMonth(), from.getDate() - ((from.getDay() + 6) % 7) + index * 7)
+    const month = String(monday.getMonth() + 1).padStart(2, '0')
+    const day = String(monday.getDate()).padStart(2, '0')
+
+    return {
+      date: `${monday.getFullYear()}-${month}-${day}`,
+      label: `Vecka ${getISOWeek(monday)} (${monday.getDate()} ${getSwedishMonthName(monday.getMonth())})`,
+    }
+  })
+}

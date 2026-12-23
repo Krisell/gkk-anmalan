@@ -8,6 +8,10 @@
     :has-pending-payments='@json($hasPendingPayment)'
 ></gkk-navigation>
 
+@if ($cleaning)
+<gkk-cleaning-overview :cleaning='@json($cleaning)' :user='@json($user)'></gkk-cleaning-overview>
+@endif
+
 @auth
     @if ($user->granted_by != 0)
     <gkk-news :user='@json($user)' :news='@json($news)'></gkk-news>

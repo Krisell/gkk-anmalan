@@ -14,6 +14,7 @@ import Header from './components/Header.vue'
 import AuthTabs from './components/AuthTabs.vue'
 import Records from './components/Records.vue'
 import Navigation from './components/Navigation.vue'
+import CleaningOverview from './components/Cleaning/CleaningOverview.vue'
 
 window.axios = axios
 
@@ -71,6 +72,7 @@ app.component('GkkHeader', Header)
 app.component('GkkRecords', Records)
 app.component('GkkAuthTabs', AuthTabs)
 app.component('GkkNavigation', Navigation)
+app.component('GkkCleaningOverview', CleaningOverview)
 
 // Loaded on demand, so a visitor only downloads the pages they open.
 const pages = {
@@ -85,6 +87,7 @@ const pages = {
   GkkSignDocument: () => import('./components/SignDocument.vue'),
   GkkPointsHighScore: () => import('./components/PointsHighScore.vue'),
   GkkSlideshow: () => import('./components/Slideshow/Slideshow.vue'),
+  GkkCleaningSchedule: () => import('./components/Cleaning/CleaningSchedule.vue'),
   GkkSecretariat: () => import('./components/Secretariat/Secretariat.vue'),
   GkkAdminNews: () => import('./components/AdminNews.vue'),
   GkkAdminEvent: () => import('./components/AdminEvent.vue'),
@@ -92,6 +95,7 @@ const pages = {
   GkkAdminBoard: () => import('./components/Board/AdminBoard.vue'),
   GkkAdminResults: () => import('./components/AdminResults.vue'),
   GkkAdminProvaPa: () => import('./components/AdminProvaPa.vue'),
+  GkkAdminCleaning: () => import('./components/Cleaning/AdminCleaning.vue'),
   GkkAdminAccounts: () => import('./components/AdminAccounts.vue'),
   GkkAdminPayments: () => import('./components/AdminPayments.vue'),
   GkkAdminSlideshow: () => import('./components/AdminSlideshow.vue'),

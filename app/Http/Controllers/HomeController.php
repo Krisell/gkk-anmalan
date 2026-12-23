@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Exceptions\DatabaseMaintenanceException;
 use App\Models\AnnualMeeting;
 use App\Models\BoardMember;
+use App\Models\CleaningPeriod;
 use App\Models\CompetitionAdminTask;
 use App\Models\Event;
 use App\Models\NewsItem;
@@ -101,6 +102,7 @@ class HomeController extends Controller
             'unanswered' => $unanswered,
             'adminTasks' => $adminTasks,
             'hasPendingPayment' => auth()->user()?->hasPendingPayment() ?? false,
+            'cleaning' => auth()->user() ? CleaningPeriod::overviewFor(auth()->user()) : null,
             'news' => $news,
             'view' => 'inside',
         ]);
