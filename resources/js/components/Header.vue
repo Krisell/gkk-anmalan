@@ -49,6 +49,14 @@
             </a>
           </div>
           <button
+            v-if="isInstalledApp"
+            @click="reload"
+            class="flex h-10 w-10 items-center justify-center rounded-full text-gray-600 transition-colors hover:bg-gray-100 hover:text-gkk"
+            aria-label="Ladda om"
+          >
+            <i class="fa fa-refresh text-lg" :class="{ 'fa-spin': reloading }"></i>
+          </button>
+          <button
             v-if="!isInstalledApp || user"
             @click="navIsOpen = !navIsOpen"
             class="flex h-10 w-10 items-center justify-center rounded-full text-gray-600 transition-colors hover:bg-gray-100 hover:text-gkk lg:hidden"
@@ -305,6 +313,7 @@ export default {
         },
       ],
       navIsOpen: false,
+      reloading: false,
       impersonatedUser: '',
     }
   },
@@ -333,6 +342,11 @@ export default {
     },
   },
   methods: {
+    reload() {
+      // The phone doesn't show that the page is loading.
+      this.reloading = true
+      window.location.reload()
+    },
     logout() {
       axios.post('/logout').then((_) => (window.location = '/insidan'))
     },

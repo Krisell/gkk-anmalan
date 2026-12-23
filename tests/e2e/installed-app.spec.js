@@ -54,6 +54,24 @@ test('a member is signed out in a browser when the session ends', async ({ page,
   await expect(page.getByText('Skapa konto')).toBeVisible()
 })
 
+test('the page can be reloaded in the app', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const reload = page.getByRole('button', { name: 'Ladda om' })
+
+  await login(page)
+  await page.goto('/insidan')
+  await expect(page.getByRole('button', { name: 'Meny' })).toBeVisible()
+  await expect(reload).toHaveCount(0)
+
+  await openAsApp(page)
+  await page.goto('/insidan')
+  await page.evaluate(() => (window.isOldPage = true))
+  await reload.click()
+
+  await expect.poll(() => page.evaluate(() => window.isOldPage).catch(() => true)).toBeUndefined()
+  await expect(reload).toBeVisible()
+})
+
 test('the app only has Insidan', async ({ page }) => {
   await openAsApp(page)
   await page.setViewportSize({ width: 390, height: 844 })
