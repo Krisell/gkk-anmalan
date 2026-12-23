@@ -87,13 +87,21 @@ describe('the service worker', () => {
     return listeners
   }
 
-  it('shows the notification that arrives, and tells the open pages', async () => {
+  it.each([
+    ['', vi.fn()],
+    [', also when the number on the icon fails', vi.fn().mockRejectedValue(new Error('Not allowed'))],
+    [', also without numbers on icons', undefined],
+  ])('shows the notification that arrives, and tells the open pages%s', async (_, setAppBadge) => {
     const showNotification = vi.fn()
     const page = { postMessage: vi.fn() }
     const waitUntil = vi.fn()
-    const message = { title: 'Ny tävling: Serie 1', body: 'Anmäl dig', data: { url: '/competitions/1' } }
+    const message = { title: 'Ny tävling: Serie 1', body: 'Anmäl dig', data: { url: '/competitions/1', unread: 3 } }
 
-    serviceWorker({ registration: { showNotification }, clients: { matchAll: async () => [page] } }).push({
+    serviceWorker({
+      registration: { showNotification },
+      clients: { matchAll: async () => [page] },
+      navigator: { setAppBadge },
+    }).push({
       data: { json: () => message },
       waitUntil,
     })
@@ -101,6 +109,9 @@ describe('the service worker', () => {
 
     expect(showNotification).toHaveBeenCalledWith('Ny tävling: Serie 1', { body: 'Anmäl dig', data: message.data })
     expect(page.postMessage).toHaveBeenCalledWith('notifications-changed')
+    if (setAppBadge) {
+      expect(setAppBadge).toHaveBeenCalledExactlyOnceWith(3)
+    }
   })
 
   async function tap({ opened, windows }) {

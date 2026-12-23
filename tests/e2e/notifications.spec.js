@@ -158,8 +158,30 @@ test('the bell is updated when a push notification arrives', async ({ page, brow
   await client.send('ServiceWorker.deliverPushMessage', {
     origin: new URL(page.url()).origin,
     registrationId: await registration,
+    // Without the number for the app's icon. Playwright's browser has no icons, and crashes when a service worker sets it.
     data: JSON.stringify({ title: 'Ny tävling', body: 'Anmäl dig.', data: { url: '/competitions' } }),
   })
 
   await expect(page.getByRole('link', { name: 'Notiser, 1 ny' })).toBeVisible()
+})
+
+test('the icon of the app shows the number of new notifications', async ({ page }) => {
+  await page.addInitScript(() => {
+    const matchMedia = window.matchMedia.bind(window)
+    window.matchMedia = (query) => (query === '(display-mode: standalone)' ? { matches: true } : matchMedia(query))
+    navigator.setAppBadge = async (count) => (window.numberOnIcon = count)
+  })
+  const numberOnIcon = () => page.evaluate(() => window.numberOnIcon)
+  const member = await login(page, { email: `icon-${Date.now()}@example.com` })
+  await notify(page, member, 'Ny tävling', '/competitions')
+  await notify(page, member, 'Ny funktionärsanmälan öppen', '/events')
+
+  await page.goto('/insidan')
+  await expect.poll(numberOnIcon).toBe(2)
+
+  await page.goto('/events')
+  await expect.poll(numberOnIcon).toBe(1)
+
+  await page.goto('/notifications')
+  await expect.poll(numberOnIcon).toBe(0)
 })

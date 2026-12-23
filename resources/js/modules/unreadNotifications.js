@@ -6,6 +6,22 @@ const CHANGED = 'notifications-changed'
 /** Call it when a notification may have been sent to the member from this page. */
 export const notificationsChanged = () => window.dispatchEvent(new Event(CHANGED))
 
+/**
+ * The number of new notifications on the app's icon. An iPhone only shows it if the member has allowed notifications.
+ * Android has no numbers, and shows a dot by itself while there are notifications on the phone.
+ */
+export async function showOnAppIcon(count) {
+  if (!isInstalledApp()) {
+    return
+  }
+
+  try {
+    await navigator.setAppBadge?.(count)
+  } catch {
+    // The number is under the bell too.
+  }
+}
+
 /** Calls update with the number of new notifications, each time it may have changed while the page is open. */
 export function watchUnreadNotifications(update) {
   async function refresh() {

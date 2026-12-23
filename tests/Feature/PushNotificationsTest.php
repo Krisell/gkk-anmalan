@@ -330,7 +330,7 @@ test('one from an admin is not read just because the member opens the page it le
     $this->actingAs($member)->get('/insidan')->assertOk();
     $this->getJson('/notifications/unread')->assertExactJson(['count' => 1]);
 
-    $url = $message->toWebPush()->toArray()['data']['url'];
+    $url = $message->toWebPush($member)->toArray()['data']['url'];
 
     // An admin who looks at the site as the member
     $this->withSession(['original_impersonating_user' => 1])->get($url)->assertRedirect('/insidan');
@@ -355,12 +355,15 @@ test('members only see their own notifications', function () {
     $this->getJson('/push-subscriptions/messages')->assertExactJson([]);
 });
 
-test('the notification on the phone has the tag that the app is told about', function () {
+test('the notification on the phone has the tag that the app is told about, and the number for its icon', function () {
     $member = User::factory()->create();
+    PushNotifications::send($member, new PushMessage('Läst', 'Text', '/insidan'));
+    $member->unreadNotifications()->update(['read_at' => now()]);
+    PushNotifications::send($member, new PushMessage('Ny funktionärsanmälan öppen', 'Text', '/events'));
     PushNotifications::send($member, $message = new PushMessage('Ny tävling', 'Anmäl dig', '/competitions/1'));
 
-    expect($message->toWebPush()->toArray())
-        ->toMatchArray(['tag' => $member->notifications()->sole()->id, 'data' => ['url' => "/notifications/{$member->notifications()->sole()->id}"]]);
+    expect($message->toWebPush($member)->toArray())
+        ->toMatchArray(['tag' => $message->id, 'data' => ['url' => "/notifications/{$message->id}", 'unread' => 2]]);
 });
 
 test('a device that fails does not stop the notifications to the others', function () {

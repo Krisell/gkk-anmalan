@@ -39,7 +39,7 @@ class PushMessage extends Notification
         ];
     }
 
-    public function toWebPush(): WebPushMessage
+    public function toWebPush(User $member): WebPushMessage
     {
         return (new WebPushMessage)
             ->title($this->title)
@@ -47,7 +47,8 @@ class PushMessage extends Notification
             ->icon('/img/app/icon-192.png')
             // Tells the notifications on the phone apart.
             ->tag($this->id)
-            ->data(['url' => self::link($this->id)])
+            // The number is for the app's icon.
+            ->data(['url' => self::link($this->id), 'unread' => $member->unreadNotifications()->count()])
             // A phone that has been off for longer than a day doesn't get it.
             ->options(['TTL' => 24 * 60 * 60]);
     }
