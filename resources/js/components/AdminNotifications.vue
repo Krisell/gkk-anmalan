@@ -74,8 +74,8 @@
     </ul>
     <p v-else class="text-sm text-gray-500">Inga notiser har skickats än.</p>
     <p class="mt-3 text-xs text-gray-400">
-      Läst betyder att medlemmen har öppnat sidan som notisen handlar om, eller listan med notiser. Notiser sparas i ett
-      halvår.
+      Läst betyder att medlemmen har öppnat notisen eller listan med notiser, eller sidan för tävlingen eller eventet
+      som den handlar om. Notiser sparas i ett halvår.
     </p>
   </div>
 </template>
@@ -85,6 +85,7 @@ import { reactive, ref } from 'vue'
 import axios from 'axios'
 import Breadcrumbs from './ui/Breadcrumbs.vue'
 import Button from './ui/Button.vue'
+import { notificationsChanged } from '../modules/unreadNotifications.js'
 import { formatDateTime } from '../utils/date.js'
 
 const props = defineProps({
@@ -116,6 +117,8 @@ async function send() {
   try {
     const { data } = await axios.post('/admin/notifications', form)
     sent.value = data.sent
+    // Admins often try it on themselves.
+    notificationsChanged()
     result.value =
       data.devices > 0
         ? `Skickad till ${name}, på ${data.devices} ${data.devices === 1 ? 'enhet' : 'enheter'}.`

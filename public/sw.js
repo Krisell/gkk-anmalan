@@ -6,8 +6,14 @@ self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim(
 
 self.addEventListener('push', (event) => {
   const { title, ...options } = event.data.json()
-  event.waitUntil(self.registration.showNotification(title, options))
+  event.waitUntil(Promise.all([self.registration.showNotification(title, options), updateBell()]))
 })
+
+// In the pages that are open (resources/js/modules/unreadNotifications.js)
+async function updateBell() {
+  const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+  pages.forEach((page) => page.postMessage('notifications-changed'))
+}
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()

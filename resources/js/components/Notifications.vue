@@ -1,6 +1,16 @@
 <template>
   <div class="mx-auto max-w-2xl px-4 sm:px-6">
-    <Breadcrumbs class="mb-6" title="Notiser" />
+    <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+      <Breadcrumbs title="Notiser" />
+      <a
+        v-if="isAdmin"
+        href="/admin/notifications"
+        class="inline-flex items-center gap-1 rounded-full bg-gkk/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-gkk hover:bg-gkk/20"
+      >
+        <i class="fa fa-lock"></i>
+        Admin
+      </a>
+    </div>
 
     <ul
       v-if="notifications.length > 0"
@@ -44,5 +54,5 @@
 import Breadcrumbs from './ui/Breadcrumbs.vue'
 import { formatDateTime } from '../utils/date.js'
 
-defineProps({ notifications: { type: Array, required: true } })
+defineProps({ notifications: { type: Array, required: true }, isAdmin: Boolean })
 </script>

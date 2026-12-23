@@ -55,18 +55,14 @@
             href="/notifications"
             class="relative flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-gray-100 hover:text-gkk"
             :class="view === 'notifications' ? 'bg-gkk/10 text-gkk' : 'text-gray-600'"
-            :aria-label="
-              unreadNotifications > 0
-                ? `Notiser, ${unreadNotifications} ${unreadNotifications === 1 ? 'ny' : 'nya'}`
-                : 'Notiser'
-            "
+            :aria-label="unread > 0 ? `Notiser, ${unread} ${unread === 1 ? 'ny' : 'nya'}` : 'Notiser'"
           >
             <i class="fa fa-bell-o text-lg"></i>
             <span
-              v-if="unreadNotifications > 0"
+              v-if="unread > 0"
               class="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold leading-none text-white ring-2 ring-white"
               aria-hidden="true"
-              >{{ unreadNotifications > 9 ? '9+' : unreadNotifications }}</span
+              >{{ unread > 9 ? '9+' : unread }}</span
             >
           </a>
           <button
@@ -277,6 +273,7 @@ import TypeTrigger from '@krisell/type-trigger'
 import Button from './ui/Button.vue'
 import axios from 'axios'
 import { staySignedIn } from '../modules/installedApp.js'
+import { watchUnreadNotifications } from '../modules/unreadNotifications.js'
 
 export default {
   // The modal is only for admins, so other visitors don't download it.
@@ -368,6 +365,7 @@ export default {
       ],
       navIsOpen: false,
       reloading: false,
+      unread: this.unreadNotifications,
       impersonatedUser: '',
     }
   },
@@ -461,6 +459,10 @@ export default {
   mounted() {
     if (this.isInstalledApp && this.user && !this.impersonating) {
       void staySignedIn()
+    }
+
+    if (this.getsNotifications) {
+      watchUnreadNotifications((count) => (this.unread = count))
     }
 
     // The browser may keep the page and show it again as it was, when the member goes back.

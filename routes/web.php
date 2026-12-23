@@ -145,7 +145,12 @@ Route::middleware('auth')->group(function () {
             Route::delete('/periods/{period}/tasks/{task}', 'untick')->whereIn('task', \array_keys(CleaningPeriod::TASKS));
         });
 
-        Route::get('/notifications', [NotificationController::class, 'index'])->middleware(EnsureAgreementsAreSignedMiddleware::class);
+        Route::prefix('notifications')->controller(NotificationController::class)->group(function () {
+            Route::get('/', 'index')->middleware(EnsureAgreementsAreSignedMiddleware::class);
+            Route::get('/unread', 'unread');
+            Route::get('/{id}', 'open')->whereUuid('id');
+        });
+
         Route::prefix('push-subscriptions')->controller(PushSubscriptionController::class)->group(function () {
             Route::post('/', 'store');
             Route::delete('/', 'destroy');

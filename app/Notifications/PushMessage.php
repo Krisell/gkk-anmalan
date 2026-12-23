@@ -21,6 +21,12 @@ class PushMessage extends Notification
         public readonly bool $isTest = false,
     ) {}
 
+    /** Marks the notification as read and goes to its page. */
+    public static function link(string $id): string
+    {
+        return "/notifications/{$id}";
+    }
+
     /** @return array<string, mixed> */
     public function toArray(): array
     {
@@ -41,7 +47,7 @@ class PushMessage extends Notification
             ->icon('/img/app/icon-192.png')
             // Tells the notifications on the phone apart.
             ->tag($this->id)
-            ->data(['url' => $this->url])
+            ->data(['url' => self::link($this->id)])
             // A phone that has been off for longer than a day doesn't get it.
             ->options(['TTL' => 24 * 60 * 60]);
     }

@@ -258,8 +258,9 @@ test('the app can ask which notifications were sent to the member', function () 
     $messages = $this->actingAs($anna)->getJson('/push-subscriptions/messages')->assertOk()->json();
 
     expect($messages)->toHaveCount(1)
-        ->and($messages[0])->toMatchArray(['url' => "/competitions/{$competition->id}", 'age' => 300])
+        ->and($messages[0])->toMatchArray(['url' => "/notifications/{$messages[0]['tag']}", 'age' => 300])
         ->and($messages[0]['tag'])->toBeUuid();
+    $this->get($messages[0]['url'])->assertRedirect("/competitions/{$competition->id}");
     $this->actingAs($bertil)->getJson('/push-subscriptions/messages')->assertJsonCount(3);
 
     // One that is only in the list on the site can't have been tapped on the phone
@@ -305,6 +306,32 @@ test('a notification is read when the member opens the page it is about', functi
     expect($unread())->toBe(["/competitions/{$second->id}"]);
 });
 
+test('one from an admin is not read just because the member opens the page it leads to', function () {
+    $member = User::factory()->create();
+    $message = new PushMessage('Hej!', 'Glöm inte mötet.', '/insidan', sender: User::factory()->create());
+    PushNotifications::send($member, $message);
+
+    $this->actingAs($member)->get('/insidan')->assertOk();
+    $this->getJson('/notifications/unread')->assertExactJson(['count' => 1]);
+
+    $url = $message->toWebPush()->toArray()['data']['url'];
+
+    // An admin who looks at the site as the member
+    $this->withSession(['original_impersonating_user' => 1])->get($url)->assertRedirect('/insidan');
+    $this->getJson('/notifications/unread')->assertExactJson(['count' => 1]);
+
+    $this->withSession(['original_impersonating_user' => null])->get($url)->assertRedirect('/insidan');
+    $this->getJson('/notifications/unread')->assertExactJson(['count' => 0]);
+});
+
+test('a notification to somebody else leads to the list', function () {
+    $other = User::factory()->create();
+    PushNotifications::send($other, $message = new PushMessage('Hemlig', 'Text', '/events'));
+
+    $this->actingAs(User::factory()->create())->get("/notifications/{$message->id}")->assertRedirect('/notifications');
+    expect($other->unreadNotifications()->count())->toBe(1);
+});
+
 test('members only see their own notifications', function () {
     PushNotifications::send(User::factory()->create(), new PushMessage('Hemlig', 'Text', '/insidan'));
 
@@ -317,7 +344,7 @@ test('the notification on the phone has the tag that the app is told about', fun
     PushNotifications::send($member, $message = new PushMessage('Ny tävling', 'Anmäl dig', '/competitions/1'));
 
     expect($message->toWebPush()->toArray())
-        ->toMatchArray(['tag' => $member->notifications()->sole()->id, 'data' => ['url' => '/competitions/1']]);
+        ->toMatchArray(['tag' => $member->notifications()->sole()->id, 'data' => ['url' => "/notifications/{$member->notifications()->sole()->id}"]]);
 });
 
 test('a device that fails does not stop the notifications to the others', function () {

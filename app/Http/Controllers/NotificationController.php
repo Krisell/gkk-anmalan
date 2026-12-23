@@ -29,7 +29,31 @@ class NotificationController extends Controller
         return view('notifications', [
             'notifications' => $notifications,
             'pushKey' => PushNotifications::availableTo($user) ? config('webpush.vapid.public_key') : null,
+            'isAdmin' => \in_array($user->role, ['admin', 'superadmin'], true),
             'view' => 'notifications',
         ]);
+    }
+
+    /** For the bell, when something may have happened while the page is open. */
+    public function unread(Request $request)
+    {
+        return ['count' => $request->user()->unreadNotifications()->count()];
+    }
+
+    /** Where a push notification leads. */
+    public function open(Request $request, string $id)
+    {
+        $notification = $request->user()->notifications()->find($id);
+
+        // Removed, or sent to another member who was signed in on the same phone
+        if (! $notification) {
+            return redirect('/notifications');
+        }
+
+        if (! $request->session()->has('original_impersonating_user')) {
+            $notification->markAsRead();
+        }
+
+        return redirect($notification->data['url']);
     }
 }
