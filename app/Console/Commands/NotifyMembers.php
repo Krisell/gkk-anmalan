@@ -10,6 +10,7 @@ use App\Notifications\PushMessage;
 use App\Services\PushNotifications;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
 class NotifyMembers extends Command
@@ -52,7 +53,7 @@ class NotifyMembers extends Command
     /**
      * Those that are open for registration and that the members have not been told about.
      *
-     * @template T of Competition|Event
+     * @template T of Model
      *
      * @param  Builder<T>  $query
      * @return Collection<int, T>
@@ -72,7 +73,7 @@ class NotifyMembers extends Command
 
         // Also when nobody gets the notifications, so that old news is not sent once somebody does. Before sending, so
         // that nobody gets the same notification every morning if something fails.
-        $new->each(fn (Competition|Event $item) => $item->update(['announced_at' => now()]));
+        $new->each(fn (Model $item) => $item->update(['announced_at' => now()]));
 
         return $new;
     }
