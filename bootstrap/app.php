@@ -44,7 +44,6 @@ return Application::configure(basePath: \dirname(__DIR__))
         $middleware->redirectUsersTo(AppServiceProvider::HOME);
 
         $middleware->validateCsrfTokens(except: [
-            '/auth/*',
             '/admin/news/email/preview',
             // Open to everyone without logging in, and a page left open for a while should still be possible to send.
             '/prova-pa',
