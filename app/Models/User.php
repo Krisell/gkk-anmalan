@@ -34,6 +34,7 @@ class User extends Authenticatable
         'is_honorary_member' => 'boolean',
         'is_student_over_23' => 'boolean',
         'explicit_registration_approval' => 'boolean',
+        'exempt_from_cleaning' => 'boolean',
         'ren_vinnare_education_completed_at' => 'datetime',
         'background_check_valid_from' => 'datetime:Y-m-d',
     ];
@@ -55,6 +56,13 @@ class User extends Authenticatable
     public function scopeActive(Builder $query): void
     {
         $query->whereNull('inactivated_at')->where('granted_by', '!=', 0);
+    }
+
+    /** The members who take turns cleaning the gym. */
+    public function scopeInCleaningRotation(Builder $query): void
+    {
+        $this->scopeActive($query);
+        $query->where('exempt_from_cleaning', false);
     }
 
     public function eventRegistrations(): HasMany

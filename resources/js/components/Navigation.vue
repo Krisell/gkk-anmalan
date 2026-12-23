@@ -302,6 +302,13 @@ export default {
           admin: true,
         },
         {
+          href: '/admin/cleaning',
+          title: 'Städning',
+          description: 'Städschema',
+          icon: 'refresh',
+          admin: true,
+        },
+        {
           href: '/admin/activity-logs',
           title: 'Aktivitetslogg',
           description: 'Se vad som hänt',
