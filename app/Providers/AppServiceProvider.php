@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use NotificationChannels\WebPush\Events\NotificationFailed;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -70,6 +71,11 @@ class AppServiceProvider extends ServiceProvider
         Result::saved(fn () => SlideshowSnapshot::publishSoon());
         Result::deleted(fn () => SlideshowSnapshot::publishSoon());
         Result::restored(fn () => SlideshowSnapshot::publishSoon());
+
+        // The push services only answer the server, so without this nobody would know why a notification didn't arrive.
+        // Expired ones are devices where it has been turned off, and are removed.
+        Event::listen(fn (NotificationFailed $event) => $event->report->isSubscriptionExpired()
+            ?: Log::warning("Push notification failed: {$event->report->getReason()}"));
 
         // The scheduled tasks print nothing themselves, so without this nothing in Laravel Cloud's logs shows that
         // they ran. Find them with: cloud env:logs <app> <environment> --query="Scheduled task"

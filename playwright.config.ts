@@ -20,6 +20,9 @@ export default defineConfig({
       BCRYPT_ROUNDS: '4',
       // Emptied after each request, so that running the tests again doesn't reach the limit for new accounts
       CACHE_STORE: 'array',
+      PUSH_NOTIFICATIONS_FOR: 'all',
+      VAPID_PUBLIC_KEY: 'made-up',
+      VAPID_PRIVATE_KEY: 'made-up',
     },
   },
   timeout: 30 * 1000,

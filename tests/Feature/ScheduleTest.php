@@ -17,6 +17,7 @@ test('the scheduled tasks run at fixed UTC times', function () {
     expect($lines)->toBe([
         '20 6 * * * php artisan gkk:import-club-records',
         '20 6 * * * php artisan gkk:notify-competition-deadlines',
+        '20 6 * * * php artisan gkk:notify-members-of-competitions',
         '20 6 * * * php artisan gkk:publish-slideshow',
         '20 6 * * * php artisan gkk:remind-cleaners',
         '30 12 * * * php artisan fortnox:verify-payment --all',

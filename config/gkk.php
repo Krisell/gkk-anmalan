@@ -9,4 +9,8 @@ return [
 
     // Off until it is tested. See docs/cleaning.md.
     'cleaning-reminders' => (bool) env('CLEANING_REMINDERS_ENABLED', false),
+
+    // Who can get push notifications: "all", or the email addresses of those who test them, separated by commas.
+    // Nobody when it is empty. See docs/notifications.md.
+    'push-notifications-for' => env('PUSH_NOTIFICATIONS_FOR'),
 ];
