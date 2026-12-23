@@ -20,6 +20,10 @@ class AuthController extends Controller
 
         abort_if($payload['aud'] !== '52915573324-bn4g8a0iuv4r9mbgmi23sd8464g0j0mv.apps.googleusercontent.com', 401);
 
+        if (($payload['email_verified'] ?? false) !== true) {
+            return redirect()->route('login')->withErrors(['email' => trans('auth.failed')]);
+        }
+
         return $this->login($payload['email']);
     }
 
@@ -33,7 +37,7 @@ class AuthController extends Controller
         if ($user) {
             auth()->login($user);
 
-            return redirect(request('to', '/insidan'));
+            return redirect()->intended('/insidan');
         }
 
         return redirect()->route('register', ['email' => $email]);

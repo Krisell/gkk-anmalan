@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Http;
 /**
  * An ID token as Google signs it, with Google's key endpoint faked to return the matching key.
  */
-function googleIdToken(string $email): string
+function googleIdToken(string $email, array $claims = ['email_verified' => true]): string
 {
     $privateKey = config('firebase.private_key');
     $key = \openssl_pkey_get_details(\openssl_pkey_get_private($privateKey))['rsa'];
@@ -25,6 +25,7 @@ function googleIdToken(string $email): string
         'aud' => '52915573324-bn4g8a0iuv4r9mbgmi23sd8464g0j0mv.apps.googleusercontent.com',
         'email' => $email,
         'exp' => \time() + 60,
+        ...$claims,
     ], $privateKey, 'RS256', 'test');
 }
 
@@ -47,4 +48,28 @@ test('an address without an account is filled in on the register page', function
     'plain' => ['kurt.svensson@example.com'],
     'with +' => ['kurt+gkk@example.com'],
     'with other special characters' => ["kurt&o'hara#1%41@example.com"],
+]);
+
+test('a member who signs in with Google gets to the page they were going to, and nowhere else', function () {
+    $user = User::factory()->create();
+
+    $this->get('/events')->assertRedirect('/login');
+    $this->post('/auth/google', ['idToken' => googleIdToken($user->email), 'to' => 'https://example.com'])
+        ->assertRedirect('/events');
+
+    auth()->logout();
+    $this->post('/auth/google', ['idToken' => googleIdToken($user->email), 'to' => 'https://example.com'])
+        ->assertRedirect('/insidan');
+});
+
+test('an address that Google has not verified can not be used', function (array $claims) {
+    $user = User::factory()->create();
+
+    $this->followingRedirects()->post('/auth/google', ['idToken' => googleIdToken($user->email, $claims)])
+        ->assertSee('Kunde inte logga in med dessa användaruppgifter.');
+
+    $this->assertGuest();
+})->with([
+    'not verified' => [['email_verified' => false]],
+    'not stated' => [[]],
 ]);
