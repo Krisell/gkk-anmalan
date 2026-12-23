@@ -105,8 +105,10 @@ Route::prefix('klubbrekord')->group(function () {
     Route::get('/', [RecordsController::class, 'index']);
 });
 
-Route::prefix('auth')->group(function () {
-    Route::post('google', [AuthController::class, 'google']);
+Route::prefix('auth/google')->controller(AuthController::class)->group(function () {
+    Route::get('/', 'redirectToGoogle');
+    Route::view('/callback', 'auth.google-callback')->name('google.callback');
+    Route::post('/', 'google');
 });
 
 Route::middleware('auth')->group(function () {

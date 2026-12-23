@@ -38,7 +38,10 @@
     <span class="h-px flex-1 bg-gray-200"></span>
   </div>
 
-  <gkk-login to="{{ session('url.intended', '') }}"></gkk-login>
+  <gkk-login></gkk-login>
+  @error('google')
+    <p role="alert" class="mt-3 rounded-xl bg-red-50 p-4 text-sm text-red-700 ring-1 ring-red-200">{{ $message }}</p>
+  @enderror
 </div>
 
 <div class="border-t border-gray-100 bg-gray-50/60 px-6 py-5 text-center text-sm text-gray-500 sm:px-8">
