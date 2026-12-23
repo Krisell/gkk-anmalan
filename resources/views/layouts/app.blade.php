@@ -21,7 +21,7 @@
     <x-app-splash />
     {{-- Lets the site be installed as an app from the phone's browser. --}}
     <link rel="manifest" href="/manifest.json">
-    <link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png">
+    <link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png?v=2">
     <meta name="apple-mobile-web-app-title" content="GKK">
     <link rel="icon" type="image/png" href="https://goteborg-kraftsportklubb.web.app/img/favicon.png">
     <meta name="csrf-token" content="{{ csrf_token() }}">
