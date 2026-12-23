@@ -11,7 +11,7 @@ Din grupp städar klubblokalen {{ $period->dates() }} (vecka {{ $period->weeks()
 - {{ $cleaner->fullName() }}
 @endforeach
 
-Kan du inte städa då? Hör av dig till info@gkk-styrkelyft.se så snart som möjligt.
+Kan du inte städa då? Du ansvarar själv för att byta tillfälle med någon annan.
 
 @component('mail::button', ['url' => url('/cleaning')])
 Visa städschemat

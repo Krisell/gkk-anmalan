@@ -6,7 +6,7 @@
     <template v-else>
       <p class="mb-6 text-sm text-gray-600">
         Varje grupp har två veckor på sig och bestämmer själva vilken dag de städar. Kan du inte städa när det är din
-        tur? Hör av dig till <a href="mailto:info@gkk-styrkelyft.se" class="text-gkk underline">styrelsen</a>.
+        tur? Du ansvarar själv för att byta tillfälle med någon annan.
       </p>
 
       <ul class="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-xs">
