@@ -29,7 +29,7 @@ export default defineConfig({
     singleQuote: true,
     printWidth: 120,
     sortPackageJson: false,
-    ignorePatterns: [],
+    ignorePatterns: ['public/vendor'],
   },
   plugins: lazyPlugins(() => [
     tailwindcss(),

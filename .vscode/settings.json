@@ -16,7 +16,6 @@
     "editor.defaultFormatter": "oxc.oxc-vscode"
   },
   "oxc.fmt.configPath": "./vite.config.mjs",
-  "oxc.path.oxfmt": "./node_modules/vite-plus/bin/oxfmt",
   "eslint.format.enable": false,
   "editor.formatOnSave": true,
   "editor.formatOnSaveMode": "file",
