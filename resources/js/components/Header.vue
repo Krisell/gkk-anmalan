@@ -100,7 +100,7 @@
                 :key="tab.href"
                 :style="{ '--row': index }"
                 :href="tab.href"
-                class="flex items-center gap-3 rounded-xl px-4 py-3 text-base font-medium transition-colors"
+                class="pressable flex items-center gap-3 rounded-xl px-4 py-3 text-base font-medium transition-colors"
                 :class="tab.current ? 'bg-gkk/10 text-gkk' : 'text-gray-700 hover:bg-gray-50'"
               >
                 <i
@@ -117,7 +117,7 @@
                   :key="tab.href"
                   :style="{ '--row': memberTabs.length + index }"
                   :href="tab.href"
-                  class="flex items-center gap-3 rounded-xl px-4 py-3 text-base font-medium transition-colors"
+                  class="pressable flex items-center gap-3 rounded-xl px-4 py-3 text-base font-medium transition-colors"
                   :class="tab.current ? 'bg-gkk/10 text-gkk' : 'text-gray-700 hover:bg-gray-50'"
                 >
                   <i
@@ -151,7 +151,7 @@
             :key="link.href"
             :style="{ '--row': index }"
             :href="link.href"
-            class="flex items-center justify-between rounded-xl px-4 py-3 text-base font-medium transition-colors"
+            class="pressable flex items-center justify-between rounded-xl px-4 py-3 text-base font-medium transition-colors"
             :class="site === link.site ? 'bg-gkk/10 text-gkk' : 'text-gray-700 hover:bg-gray-50'"
           >
             {{ link.name }}
@@ -190,7 +190,7 @@
               v-for="tab in memberTabs"
               :key="tab.name"
               :href="tab.href"
-              class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors mb-0.5"
+              class="pressable flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors mb-0.5"
               :class="tab.current ? 'bg-gkk/10 text-gkk' : 'text-gray-700 hover:bg-gray-100'"
             >
               <i class="fa w-5 text-center" :class="[`fa-${tab.icon}`, tab.current ? 'text-gkk' : 'text-gray-400']"></i>
@@ -205,7 +205,7 @@
               v-for="tab in adminTabs"
               :key="tab.name"
               :href="tab.href"
-              class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors mb-0.5"
+              class="pressable flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors mb-0.5"
               :class="tab.current ? 'bg-gkk/10 text-gkk' : 'text-gray-700 hover:bg-gray-100'"
             >
               <i class="fa w-5 text-center" :class="[`fa-${tab.icon}`, tab.current ? 'text-gkk' : 'text-gray-400']"></i>
@@ -427,24 +427,24 @@ export default {
       window.location.reload()
     },
     logout() {
-      axios.post('/logout').then((_) => (window.location = '/insidan'))
+      axios.post('/logout').then((_) => this.location('/insidan'))
     },
     async impersonate() {
       await axios.post(`/admin/impersonate/${this.impersonatedUser}`)
 
-      window.location = '/profile'
+      this.location('/profile')
     },
     async stopImpersonating() {
       await axios.delete('/impersonate')
 
-      window.location = '/admin/accounts'
+      this.location('/admin/accounts')
     },
     async viewAsMember() {
       await axios.post('/admin/view-as-member')
 
       // Members can't open the admin pages.
       if (window.location.pathname.startsWith('/admin/')) {
-        window.location = '/insidan'
+        this.location('/insidan')
         return
       }
 

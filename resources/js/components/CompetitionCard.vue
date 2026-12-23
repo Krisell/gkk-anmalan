@@ -1,6 +1,6 @@
 <template>
   <div
-    class="group relative bg-white rounded-xl border border-gray-100 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all p-4 flex items-stretch gap-4 pointer-coarse:has-[h3>a:active]:opacity-60"
+    class="pressable group relative bg-white rounded-xl border border-gray-100 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all p-4 flex items-stretch gap-4"
   >
     <DateBlock :date="competition.date" :end-date="competition.end_date" />
 
@@ -10,9 +10,7 @@
           <div class="flex items-baseline flex-wrap gap-x-2">
             <h3 class="text-base font-semibold text-gkk">
               <!-- Covers the whole card -->
-              <a :href="`/competitions/${competition.id}`" class="after:absolute after:inset-0 active:opacity-100">{{
-                competition.name
-              }}</a>
+              <a :href="`/competitions/${competition.id}`" class="card-link">{{ competition.name }}</a>
             </h3>
             <span class="text-sm text-gray-500">({{ dateString }})</span>
             <span

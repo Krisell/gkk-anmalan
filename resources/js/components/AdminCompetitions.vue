@@ -43,6 +43,7 @@
               <tr
                 v-for="competition in competitions"
                 :key="competition.id"
+                class="pressable"
                 @click.prevent="location(`/admin/competitions/${competition.id}`)"
                 style="cursor: pointer"
               >

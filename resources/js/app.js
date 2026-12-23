@@ -7,7 +7,8 @@ import 'vue-toast-notification/dist/theme-sugar.css'
 import axios from 'axios'
 import { showFailedRequests } from './modules/failedRequests.js'
 import { isInstalledApp, refreshWhenOpenedAgain, stayInSameWindow } from './modules/installedApp.js'
-import { animatePageChanges, showLoadingPage } from './modules/pageTransitions.js'
+import { animatePageChanges } from './modules/pageTransitions.js'
+import { markOpeningPages, openPage } from './modules/openingPage.js'
 import { loadPagesOnTouch } from './modules/loadOnTouch.js'
 import { loadGoogleScripts } from './modules/googleScripts.js'
 
@@ -42,12 +43,12 @@ const app = createApp({
 
 animatePageChanges()
 loadPagesOnTouch()
+markOpeningPages()
 
 app.config.globalProperties.isInstalledApp = isInstalledApp()
 if (isInstalledApp()) {
   refreshWhenOpenedAgain()
   stayInSameWindow()
-  showLoadingPage()
 
   // The app is only for Insidan.
   if (['/', '/app'].includes(window.location.pathname)) {
@@ -63,7 +64,7 @@ import 'floating-vue/dist/style.css'
 app.mixin({
   methods: {
     location(url) {
-      window.location = url
+      openPage(url)
     },
     reload() {
       window.location.reload()
