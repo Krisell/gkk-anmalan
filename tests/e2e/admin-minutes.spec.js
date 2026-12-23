@@ -274,3 +274,28 @@ test('Focus mode keeps the minutes editable on a narrow screen', async ({ page }
   await page.getByText('Mötesinformation').click()
   await expect(page.getByPlaceholder('t.ex. Discord (distans)')).toBeVisible()
 })
+
+test('the buttons in the list of minutes do not cover the titles on a phone', async ({ page }) => {
+  await login(page, { role: 'admin' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/admin/minutes')
+  await page.evaluate(() =>
+    window.axios.post('/admin/minutes', {
+      meeting_type: 'Telefonmöte',
+      number: 10,
+      year: 2026,
+      date: '2026-12-13',
+      attendees: [],
+      items: [],
+    }),
+  )
+  await page.reload()
+
+  const row = page.locator('div:has(> a)', { hasText: 'Telefonmöte 10, 2026' })
+  const title = await row.getByText('Telefonmöte 10, 2026').boundingBox()
+  for (const name of ['Skriv ut', 'Kopiera', 'Redigera']) {
+    const button = await row.getByRole('button', { name }).boundingBox()
+    expect(button.y).toBeGreaterThanOrEqual(title.y + title.height)
+    expect(button.x + button.width).toBeLessThanOrEqual(390)
+  }
+})

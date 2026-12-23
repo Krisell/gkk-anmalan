@@ -121,7 +121,9 @@
                   <div class="flex items-center">
                     <div class="ml-4">
                       <div class="text-sm leading-5 text-gray-500">{{ registration.status == 1 ? 'Ja' : 'Nej' }}</div>
-                      <div class="text-xs leading-5 text-gray-500">{{ dateString(registration.created_at) }}</div>
+                      <div class="text-xs leading-5 text-gray-500 whitespace-nowrap">
+                        {{ dateString(registration.created_at) }}
+                      </div>
                     </div>
                   </div>
                 </td>
@@ -211,7 +213,9 @@
           <div class="text-sm leading-5 font-medium text-gray-900">
             {{ registrationToEdit.user.first_name }} {{ registrationToEdit.user.last_name }}
           </div>
-          <div class="text-sm leading-5 text-gray-500">{{ dateString(registrationToEdit.created_at) }}</div>
+          <div class="text-sm leading-5 text-gray-500 whitespace-nowrap">
+            {{ dateString(registrationToEdit.created_at) }}
+          </div>
         </div>
       </div>
       <div>

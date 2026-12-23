@@ -47,13 +47,13 @@
                   <div class="flex items-center">
                     <div class="ml-4">
                       <div class="text-sm leading-5 font-medium text-gray-900">{{ event.name }}</div>
-                      <div class="text-sm leading-5 text-gray-500">{{ dateString(event) }}</div>
+                      <div class="text-sm leading-5 text-gray-500 whitespace-nowrap">{{ dateString(event) }}</div>
                     </div>
                   </div>
                 </td>
 
                 <td class="px-6 py-2 whitespace-no-wrap border-b border-gray-200">
-                  <div class="text-sm leading-5 text-gray-500 text-center">
+                  <div class="text-sm leading-5 text-gray-500 text-center whitespace-nowrap">
                     {{ (event.last_registration_at || '').slice(0, 10) }}
                   </div>
                 </td>
