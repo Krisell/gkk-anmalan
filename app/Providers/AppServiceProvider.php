@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Result;
 use App\Models\Slide;
 use App\Services\SlideshowSnapshot;
+use Illuminate\Auth\SessionGuard;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\ScheduledTaskFailed;
 use Illuminate\Console\Events\ScheduledTaskFinished;
@@ -53,6 +54,13 @@ class AppServiceProvider extends ServiceProvider
         Vite::useScriptTagAttributes(fn () => [
             'blocking' => auth()->check() || request()->header('Sec-Fetch-Site') === 'same-origin' ? 'render' : false,
         ]);
+
+        // As when signing in with "remember", but for someone who is already signed in. Signing in again would replace the
+        // session, and the other requests that the page makes at the same time would fail.
+        SessionGuard::macro('staySignedIn', function () {
+            $this->ensureRememberTokenIsSet($this->user());
+            $this->queueRecallerCookie($this->user());
+        });
 
         // PIN attempts for the live overlay's remote control, counted on their own: the overlay polls the feed from
         // the same network (the venue's), which must not use up the attempts.

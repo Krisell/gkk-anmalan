@@ -10,6 +10,7 @@ use App\Http\Controllers\AdminSlideshowController;
 use App\Http\Controllers\AnnualMeetingController;
 use App\Http\Controllers\AnnualMeetingDocumentController;
 use App\Http\Controllers\AnnualMeetingNoticeController;
+use App\Http\Controllers\Auth\StaySignedInController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BoardMemberController;
 use App\Http\Controllers\CleaningController;
@@ -84,6 +85,8 @@ Route::post('/prova-pa', [ProvaPaController::class, 'register'])->middleware('th
 // Links and printable signs for the competition secretaries.
 Route::view('/sek', 'sek');
 Route::view('/app', 'install');
+// Signs in and comes back to the page.
+Route::redirect('/app/login', '/app')->middleware('auth');
 
 Route::controller(LagSMController::class)->group(function () {
     Route::get('/lag-sm', 'index');
@@ -114,6 +117,7 @@ Route::prefix('auth/google')->controller(AuthController::class)->group(function 
 });
 
 Route::middleware('auth')->group(function () {
+    Route::post('/app/stay-signed-in', StaySignedInController::class);
     Route::delete('/impersonate', [ImpersonationController::class, 'delete']);
 
     Route::prefix('admin')->middleware(SuperadminMiddleware::class)->group(function () {

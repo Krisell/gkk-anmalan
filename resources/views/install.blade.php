@@ -15,5 +15,5 @@
 @endsection
 
 @section('content')
-<gkk-install-app></gkk-install-app>
+<gkk-install-app first-name="{{ auth()->user()?->first_name }}"></gkk-install-app>
 @endsection

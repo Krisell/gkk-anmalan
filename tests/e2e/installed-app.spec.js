@@ -45,6 +45,19 @@ test('a member stays signed in in the app', async ({ page, context }) => {
   await expect(page.getByText('Välkommen tillbaka, Anna!')).toBeVisible()
 })
 
+test('a member who was signed in in the browser stays signed in in the app', async ({ page, context }) => {
+  await signIn(page)
+
+  await openAsApp(page)
+  const request = page.waitForResponse('**/app/stay-signed-in')
+  await page.goto('/insidan')
+  expect((await request).status()).toBe(204)
+  await endSession(context)
+  await page.goto('/insidan')
+
+  await expect(page.getByText('Välkommen tillbaka, Anna!')).toBeVisible()
+})
+
 test('a member is signed out in a browser when the session ends', async ({ page, context }) => {
   await signIn(page)
 
