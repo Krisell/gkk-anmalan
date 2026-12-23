@@ -33,7 +33,10 @@
     <link rel="canonical" href="@yield('canonical', url()->current())">
     <meta property="og:url" content="@yield('canonical', url()->current())" />
     @endif
-    @vite(['resources/css/main.css', 'resources/js/app.js'])
+    {{-- For the navbar, so that it doesn't flicker when the page changes. --}}
+    <link rel="preload" as="image" href="https://goteborg-kraftsportklubb.web.app/img/logo-min.png">
+    <link rel="preload" as="font" type="font/woff2" href="{{ Vite::asset('node_modules/font-awesome/fonts/fontawesome-webfont.woff2') }}" crossorigin>
+    @vite(['resources/css/main.css', 'resources/js/app.js', ...App\Support\PageCode::in($__env->yieldContent('content'))])
 
     @yield('head')
 </head>
@@ -57,10 +60,5 @@
 @endif
 
 </div>
-
-<script src="https://www.gstatic.com/firebasejs/7.22.0/firebase-app.js"></script>
-<script src="https://www.gstatic.com/firebasejs/7.22.0/firebase-auth.js"></script>
-<script src="https://www.gstatic.com/firebasejs/7.22.0/firebase-analytics.js"></script>
-<script src="https://www.gstatic.com/firebasejs/7.22.0/firebase-storage.js"></script>
 </body>
 </html>

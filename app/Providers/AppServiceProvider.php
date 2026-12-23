@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use NotificationChannels\WebPush\Events\NotificationFailed;
 
@@ -45,6 +46,13 @@ class AppServiceProvider extends ServiceProvider
         Json::encodeUsing(
             fn ($value) => \json_encode($value, JSON_UNESCAPED_UNICODE),
         );
+
+        // The browser keeps showing the page that the visitor comes from until Vue has filled in the new one (see
+        // page-transitions.css). The first public page is shown as soon as possible instead, since most of it doesn't
+        // need Vue.
+        Vite::useScriptTagAttributes(fn () => [
+            'blocking' => auth()->check() || request()->header('Sec-Fetch-Site') === 'same-origin' ? 'render' : false,
+        ]);
 
         // PIN attempts for the live overlay's remote control, counted on their own: the overlay polls the feed from
         // the same network (the venue's), which must not use up the attempts.

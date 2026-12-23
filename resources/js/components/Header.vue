@@ -1,6 +1,8 @@
 <template>
   <div>
-    <nav class="fixed inset-x-0 top-0 z-50 border-b border-gray-900/5 bg-white/90 shadow-sm backdrop-blur-md">
+    <nav
+      class="keep-navbar fixed inset-x-0 top-0 z-50 border-b border-gray-900/5 bg-white/90 shadow-sm backdrop-blur-md"
+    >
       <div class="relative mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
         <a
           :href="isInstalledApp ? '/insidan' : '/'"
@@ -153,7 +155,7 @@
     <div v-if="showInsideNav" class="fixed top-[64px] z-10 hidden md:block">
       <!-- Sidebar -->
       <nav
-        class="fixed top-[64px] h-[calc(100vh-64px)] w-[240px] bg-white border-r border-gray-200 flex flex-col overflow-y-auto"
+        class="keep-sidebar fixed top-[64px] h-[calc(100vh-64px)] w-[240px] bg-white border-r border-gray-200 flex flex-col overflow-y-auto"
         aria-label="Tabs"
       >
         <div class="flex-1 pt-16 pb-4">
@@ -371,6 +373,9 @@ export default {
     },
   },
   mounted() {
+    // The browser may keep the page and show it again as it was, when the member goes back.
+    window.addEventListener('pagehide', () => (this.navIsOpen = false))
+
     TypeTrigger.register('imp', () => {
       if (this.site !== '') {
         return

@@ -1,6 +1,5 @@
 import { createApp, defineAsyncComponent } from 'vue'
 import * as Sentry from '@sentry/vue'
-import { firebaseConfig } from './firebaseConfig.js'
 
 import ToastPlugin from 'vue-toast-notification'
 import FloatingVue from 'floating-vue'
@@ -8,6 +7,8 @@ import 'vue-toast-notification/dist/theme-sugar.css'
 import axios from 'axios'
 import { showFailedRequests } from './modules/failedRequests.js'
 import { isInstalledApp, reloadWhenOpenedAgain, stayInSameWindow } from './modules/installedApp.js'
+import { animatePageChanges, showLoadingPage } from './modules/pageTransitions.js'
+import { loadGoogleScripts } from './modules/googleScripts.js'
 
 import News from './components/News.vue'
 import Login from './components/Login.vue'
@@ -20,16 +21,6 @@ import CleaningOverview from './components/Cleaning/CleaningOverview.vue'
 window.axios = axios
 
 window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest'
-
-// Missing if Google's scripts could not be loaded, e.g. because of an ad blocker. The pages work without them, except
-// for signing in with Google and uploading files.
-if (window.firebase) {
-  window.firebase.initializeApp(firebaseConfig)
-
-  if (typeof window.firebase.analytics === 'function') {
-    window.firebase.analytics()
-  }
-}
 
 // After a deploy, a page that is still open may ask for a file that no longer exists. Reloading gets the new version.
 // Only once in ten minutes, so that a file that can't be loaded at all never makes the page reload over and over.
@@ -48,10 +39,13 @@ const app = createApp({
   },
 })
 
+animatePageChanges()
+
 app.config.globalProperties.isInstalledApp = isInstalledApp()
 if (isInstalledApp()) {
   reloadWhenOpenedAgain()
   stayInSameWindow()
+  showLoadingPage()
 
   // The app is only for Insidan.
   if (['/', '/app'].includes(window.location.pathname)) {
@@ -152,3 +146,5 @@ if (performance.getEntriesByName('first-contentful-paint').length > 0) {
 }
 
 app.mount('#app')
+
+void loadGoogleScripts()
