@@ -37,6 +37,10 @@
       </span>
       Logga in med Google
     </button>
+    <p v-if="failed" role="alert" class="rounded-xl bg-red-50 p-4 text-sm text-red-700 ring-1 ring-red-200">
+      Det gick inte att logga in med Google. Stäng av eventuell annonsblockerare, ladda om sidan och försök igen, eller
+      logga in med lösenord.
+    </p>
   </div>
 </template>
 
@@ -45,23 +49,28 @@ import PostRedirect from '../modules/PostRedirect.js'
 
 export default {
   props: ['to'],
+  data: () => ({ failed: false }),
   methods: {
-    google() {
-      firebase.auth().languageCode = 'sv'
-      const provider = new firebase.auth.GoogleAuthProvider()
-      provider.addScope('email')
-      firebase
-        .auth()
-        .signInWithPopup(provider)
-        .then((result) => {
-          PostRedirect.send({
-            url: '/auth/google',
-            data: {
-              idToken: result.credential.idToken,
-              to: this.to,
-            },
-          })
-        })
+    async google() {
+      this.failed = false
+
+      try {
+        const { auth } = window.firebase
+        auth().languageCode = 'sv'
+        const provider = new auth.GoogleAuthProvider()
+        provider.addScope('email')
+        const { credential } = await auth().signInWithPopup(provider)
+
+        PostRedirect.send({ url: '/auth/google', data: { idToken: credential.idToken, to: this.to } })
+      } catch (error) {
+        // The visitor closed Google's window, or opened another one.
+        if (['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(error.code)) {
+          return
+        }
+
+        this.failed = true
+        throw error
+      }
     },
   },
 }

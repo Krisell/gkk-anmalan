@@ -19,10 +19,14 @@ window.axios = axios
 
 window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest'
 
-window.firebase.initializeApp(firebaseConfig)
+// Missing if Google's scripts could not be loaded, e.g. because of an ad blocker. The pages work without them, except
+// for signing in with Google and uploading files.
+if (window.firebase) {
+  window.firebase.initializeApp(firebaseConfig)
 
-if (typeof window.firebase.analytics === 'function') {
-  window.firebase.analytics()
+  if (typeof window.firebase.analytics === 'function') {
+    window.firebase.analytics()
+  }
 }
 
 // After a deploy, a page that is still open may ask for a file that no longer exists. Reloading gets the new version.
