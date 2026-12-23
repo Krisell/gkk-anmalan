@@ -7,7 +7,7 @@ import FloatingVue from 'floating-vue'
 import 'vue-toast-notification/dist/theme-sugar.css'
 import axios from 'axios'
 import { showFailedRequests } from './modules/failedRequests.js'
-import { isInstalledApp, reloadWhenOpenedAgain } from './modules/installedApp.js'
+import { isInstalledApp, reloadWhenOpenedAgain, stayInSameWindow } from './modules/installedApp.js'
 
 import News from './components/News.vue'
 import Login from './components/Login.vue'
@@ -51,6 +51,12 @@ const app = createApp({
 app.config.globalProperties.isInstalledApp = isInstalledApp()
 if (isInstalledApp()) {
   reloadWhenOpenedAgain()
+  stayInSameWindow()
+
+  // The app is only for Insidan.
+  if (window.location.pathname === '/') {
+    window.location.replace('/insidan')
+  }
 }
 
 app.use(ToastPlugin)

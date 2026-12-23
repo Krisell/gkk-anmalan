@@ -186,7 +186,7 @@
           </a>
         </div>
 
-        <p class="mt-10 text-sm text-gray-500">
+        <p v-if="!isInstalledApp" class="mt-10 text-sm text-gray-500">
           Inte medlem i GKK än?
           <a href="/medlem" class="font-semibold text-gkk hover:underline">Läs om medlemskap</a>
         </p>

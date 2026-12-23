@@ -20,7 +20,7 @@
             </span>
           </div>
         </a>
-        <Button type="secondary" @click="window.open(`/admin/minutes/${item.id}/print`, '_blank')">
+        <Button type="secondary" @click="newTab().open(`/admin/minutes/${item.id}/print`)">
           <i class="fa fa-print mr-2"></i>Skriv ut
         </Button>
         <Button v-if="item.kind !== 'annual'" type="secondary" @click="location(`/admin/minutes/new?copy=${item.id}`)">
@@ -54,6 +54,7 @@ import axios from 'axios'
 import Breadcrumbs from '../ui/Breadcrumbs.vue'
 import Button from '../ui/Button.vue'
 import Modal from '../ui/Modal.vue'
+import { newTab } from '../../modules/installedApp.js'
 
 export default {
   components: { Breadcrumbs, Button, Modal },
@@ -73,6 +74,7 @@ export default {
     }
   },
   methods: {
+    newTab,
     title(item) {
       return item.kind === 'annual' ? `Årsmöte ${item.year}` : `${item.meeting_type} ${item.number}, ${item.year}`
     },

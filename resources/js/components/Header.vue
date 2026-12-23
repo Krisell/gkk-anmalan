@@ -3,7 +3,7 @@
     <nav class="fixed inset-x-0 top-0 z-50 border-b border-gray-900/5 bg-white/90 shadow-sm backdrop-blur-md">
       <div class="relative mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
         <a
-          href="/"
+          :href="isInstalledApp ? '/insidan' : '/'"
           class="relative flex shrink-0 items-center gap-3 lg:w-[88px] 2xl:absolute 2xl:right-full 2xl:top-1/2"
           aria-label="Göteborg Kraftsportklubb"
         >
@@ -34,7 +34,7 @@
           >
             Logga ut
           </button>
-          <div data-cy="inside" class="shrink-0">
+          <div v-if="!isInstalledApp" data-cy="inside" class="shrink-0">
             <a
               class="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold shadow-sm transition duration-200"
               :class="
@@ -49,6 +49,7 @@
             </a>
           </div>
           <button
+            v-if="!isInstalledApp || user"
             @click="navIsOpen = !navIsOpen"
             class="flex h-10 w-10 items-center justify-center rounded-full text-gray-600 transition-colors hover:bg-gray-100 hover:text-gkk lg:hidden"
             :aria-expanded="navIsOpen"
@@ -64,7 +65,7 @@
           v-if="navIsOpen"
           class="max-h-[calc(100dvh-64px)] overflow-y-auto border-t border-gray-900/5 bg-white px-4 pb-6 pt-3 shadow-xl lg:hidden"
         >
-          <template v-if="showInsideNav">
+          <template v-if="showInsideNav || (isInstalledApp && user)">
             <div class="md:hidden">
               <div class="mb-1 px-4 pt-1 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Insidan</div>
               <a
@@ -99,6 +100,7 @@
               </template>
 
               <div
+                v-if="publicLinks.length"
                 class="mb-1 mt-4 border-t border-gray-100 px-4 pt-4 text-[11px] font-semibold uppercase tracking-wider text-gray-400"
               >
                 Hemsidan
@@ -308,6 +310,11 @@ export default {
   },
   computed: {
     publicLinks() {
+      // The app is only for Insidan.
+      if (this.isInstalledApp) {
+        return []
+      }
+
       return [
         { name: 'Start', href: '/', site: 'landing' },
         { name: 'Styrkelyft', href: '/styrkelyft', site: 'powerlifting' },

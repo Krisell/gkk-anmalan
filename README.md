@@ -69,6 +69,8 @@ Efter skapat konto kan inloggning ske enkelt via Google-knappen, så att löseno
 
 Sajten kan installeras som en app på mobilen och öppnas då i helskärm på Insidan. På iPhone görs det i Safari med _Dela_ → _Lägg till på hemskärmen_, och på Android i Chrome med _Installera app_. Namn och ikoner finns i `public/manifest.json`. Den som loggar in i appen förblir inloggad, medan inloggningen i en vanlig webbläsare gäller som tidigare.
 
+Appen är bara till för Insidan, så de publika sidorna syns inte i menyn där. Den har inga flikar och ingen bakåtknapp, så våra egna sidor öppnas i samma fönster även när en länk har `target="_blank"`. En sida utan meny behöver `<x-app-back />`, och en knapp som öppnar en egen sida ska använda `newTab()` i `resources/js/modules/installedApp.js`.
+
 ## Bidrag
 
 Idéer och hjälp mottages tacksamt. Du kan antingen skapa en Issue/PR direkt här, eller kontakta mig via epost.

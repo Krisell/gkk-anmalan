@@ -122,6 +122,10 @@
         </div>
       </div>
     </div>
+
+    <AppWindow v-if="previewHtml" title="Förhandsvisning av mailet" @close="previewHtml = null">
+      <iframe :srcdoc="previewHtml" sandbox="" title="Mailet" class="h-full w-full bg-white"></iframe>
+    </AppWindow>
   </div>
 </template>
 
@@ -129,10 +133,11 @@
 import Breadcrumbs from './ui/Breadcrumbs.vue'
 import moment from 'moment'
 import PostRedirect from '../modules/PostRedirect'
+import AppWindow from './ui/AppWindow.vue'
 import Button from './ui/Button.vue'
 
 export default {
-  components: { Breadcrumbs, Button },
+  components: { AppWindow, Breadcrumbs, Button },
   props: {
     item: { type: Object, required: true },
     // The event or competition the email is about. Without one it is about a news item.
@@ -141,6 +146,8 @@ export default {
   data() {
     return {
       status: '',
+      // The email as it will look, in the installed app
+      previewHtml: null,
       sendMessage: '',
       failedNames: '',
       recipients: [],
@@ -199,17 +206,16 @@ export default {
           this.status = 'test-successful'
         })
     },
-    showPreview() {
+    async showPreview() {
       this.status = ''
 
-      PostRedirect.send({
-        open: true,
-        url: '/admin/news/email/preview',
-        data: {
-          title: this.item.title,
-          body: this.item.body,
-        },
-      })
+      const url = '/admin/news/email/preview'
+      const data = { title: this.item.title, body: this.item.body }
+      if (this.isInstalledApp) {
+        this.previewHtml = (await axios.post(url, data)).data
+      } else {
+        PostRedirect.send({ open: true, url, data })
+      }
     },
     toggleSendoutPanel() {
       this.sendoutOpen = !this.sendoutOpen

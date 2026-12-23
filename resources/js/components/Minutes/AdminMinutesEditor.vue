@@ -326,6 +326,7 @@ import MinutesMenu from './MinutesMenu.vue'
 import MinutesActions from './MinutesActions.vue'
 import MinutesAgenda from './MinutesAgenda.vue'
 import MinutesWorkflow from './MinutesWorkflow.vue'
+import { newTab } from '../../modules/installedApp.js'
 import { remembered } from '../../modules/remembered.js'
 
 let uid = 0
@@ -708,10 +709,9 @@ export default {
       }
     },
     async saveAndPrint() {
-      // Open the tab before awaiting, so popup blockers see it as a direct result of the click.
-      const tab = window.open('', '_blank')
+      const tab = newTab()
       if (this.locked || (await this.save())) {
-        tab.location = `/admin/minutes/${this.id}/print`
+        tab.open(`/admin/minutes/${this.id}/print`)
       } else {
         tab.close()
       }

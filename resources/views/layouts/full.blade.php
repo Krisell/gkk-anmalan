@@ -34,6 +34,7 @@
 <div id="app">
 @yield('content')
 </div>
+<x-app-back />
 
 <script src="https://www.gstatic.com/firebasejs/7.22.0/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/7.22.0/firebase-auth.js"></script>

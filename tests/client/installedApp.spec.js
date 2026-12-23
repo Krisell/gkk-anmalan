@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { isInstalledApp, reloadWhenOpenedAgain } from '../../resources/js/modules/installedApp.js'
+import {
+  isInstalledApp,
+  newTab,
+  reloadWhenOpenedAgain,
+  stayInSameWindow,
+} from '../../resources/js/modules/installedApp.js'
 
 const MINUTE = 60 * 1000
 
@@ -49,5 +54,47 @@ describe('reloadWhenOpenedAgain', () => {
     setVisibility('visible')
 
     expect(reload).not.toHaveBeenCalled()
+  })
+})
+
+describe('stayInSameWindow', () => {
+  it.each([
+    ['/slideshow', '_self'],
+    ['https://www.styrkelyft.se/', '_blank'],
+  ])('opens %s in %s', (href, target) => {
+    document.body.innerHTML = `<a href="${href}" target="_blank"><span>Öppna</span></a>`
+    const link = document.querySelector('a')
+    link.addEventListener('click', (event) => event.preventDefault())
+    stayInSameWindow()
+
+    link.querySelector('span').click()
+
+    expect(link.target).toBe(target)
+  })
+})
+
+describe('newTab', () => {
+  it('opens a tab at once in a browser, and the page in it later', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    const tab = { close: vi.fn() }
+    const open = vi.spyOn(window, 'open').mockReturnValue(tab)
+
+    const opened = newTab()
+    expect(open).toHaveBeenCalledWith('', '_blank')
+
+    opened.open('/arsmote/2026/kallelse')
+    expect(tab.location).toBe('/arsmote/2026/kallelse')
+
+    opened.close()
+    expect(tab.close).toHaveBeenCalled()
+  })
+
+  it('opens no tab in the app', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    const open = vi.spyOn(window, 'open')
+
+    newTab().close()
+
+    expect(open).not.toHaveBeenCalled()
   })
 })

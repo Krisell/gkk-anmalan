@@ -121,6 +121,7 @@ import { FileText, Megaphone } from 'lucide-vue-next'
 import { useToast } from 'vue-toast-notification'
 import Button from './ui/Button.vue'
 import { annualMeetingFolder } from '../modules/AnnualMeeting.js'
+import { newTab } from '../modules/installedApp.js'
 
 const props = defineProps({
   year: { type: Number, required: true },
@@ -189,10 +190,9 @@ const url = (path = '') => `/admin/annual-meeting/${props.year}/notice${path}`
 const save = () => run(() => axios.put(url(), { ...form, matters: form.matters.split('\n') }))
 
 async function preview() {
-  // Open the tab before awaiting, so popup blockers see it as a direct result of the click.
-  const tab = window.open('', '_blank')
+  const tab = newTab()
   if (await save()) {
-    tab.location = `/arsmote/${props.year}/kallelse`
+    tab.open(`/arsmote/${props.year}/kallelse`)
   } else {
     tab.close()
   }

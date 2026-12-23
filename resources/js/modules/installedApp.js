@@ -20,3 +20,33 @@ export function reloadWhenOpenedAgain(reload = () => window.location.reload()) {
     }
   })
 }
+
+/**
+ * Opens our own pages in the same window in the app, also when a link asks for a new one. A new window has no tabs or
+ * back button there, so there would be no way back. Other sites get a window with a button for closing it.
+ */
+export function stayInSameWindow() {
+  document.addEventListener(
+    'click',
+    (event) => {
+      const link = event.target.closest?.('a[target="_blank"]')
+      if (link?.origin === window.location.origin) {
+        link.target = '_self'
+      }
+    },
+    true,
+  )
+}
+
+/**
+ * A new tab for one of our own pages, or the same window in the app. Call it before awaiting anything, so that popup
+ * blockers see the tab as a direct result of the click.
+ */
+export function newTab() {
+  if (isInstalledApp()) {
+    return { open: (url) => window.location.assign(url), close: () => {} }
+  }
+
+  const tab = window.open('', '_blank')
+  return { open: (url) => (tab.location = url), close: () => tab.close() }
+}
