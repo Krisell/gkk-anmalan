@@ -136,6 +136,7 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware(GrantedUserMiddleware::class)->group(function () {
         Route::get('/points', [RankingController::class, 'index']);
+        Route::get('/news/older', [NewsController::class, 'older']);
 
         Route::prefix('cleaning')->controller(CleaningController::class)->group(function () {
             Route::get('/', 'index')->middleware(EnsureAgreementsAreSignedMiddleware::class);
