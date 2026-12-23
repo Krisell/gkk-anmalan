@@ -1,0 +1,136 @@
+/* From one page to the next. The browser keeps showing the old page until the new one is ready, and then animates between
+   them. resources/js/modules/pageTransitions.js sets data-page-change in the installed app. */
+@view-transition {
+  navigation: auto;
+}
+
+/* Stay in place while the rest of the page changes. */
+.keep-navbar {
+  view-transition-name: navbar;
+}
+.keep-sidebar {
+  view-transition-name: sidebar;
+}
+
+::view-transition-group(*) {
+  animation-duration: 200ms;
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 200ms;
+  animation-timing-function: ease-out;
+}
+/* The old navbar is on top until the logo and the icons of the new one have been loaded. If the menu was open, it fades
+   out with it. */
+::view-transition-old(navbar) {
+  z-index: 1;
+  mix-blend-mode: normal;
+  animation: navbar-out 380ms ease-out both;
+}
+::view-transition-new(navbar) {
+  mix-blend-mode: normal;
+  animation: none;
+}
+@keyframes navbar-out {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* In the app, a page slides in on top of the one it was opened from, and slides out again on the way back. */
+html[data-page-change]::view-transition-group(root) {
+  animation-duration: 380ms;
+}
+html[data-page-change]::view-transition-old(root),
+html[data-page-change]::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  animation-fill-mode: both;
+}
+html[data-page-change='forward']::view-transition-old(root) {
+  animation-name: page-to-below;
+}
+html[data-page-change='forward']::view-transition-new(root) {
+  animation-name: page-from-right;
+  box-shadow: 0 0 24px rgb(0 0 0 / 0.18);
+}
+html[data-page-change='back']::view-transition-old(root) {
+  z-index: 1;
+  animation-name: page-to-right;
+  box-shadow: 0 0 24px rgb(0 0 0 / 0.18);
+}
+html[data-page-change='back']::view-transition-new(root) {
+  animation-name: page-from-below;
+}
+@keyframes page-from-right {
+  from {
+    /* Past the edge, with its shadow */
+    transform: translateX(calc(100% + 40px));
+  }
+}
+@keyframes page-to-right {
+  to {
+    /* Past the edge, with its shadow */
+    transform: translateX(calc(100% + 40px));
+  }
+}
+@keyframes page-from-below {
+  from {
+    transform: translateX(-28%);
+    filter: brightness(0.92);
+  }
+}
+@keyframes page-to-below {
+  to {
+    transform: translateX(-28%);
+    filter: brightness(0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* What is pressed gives way a little, instead of the grey box that phones show. */
+@layer base {
+  @media (hover: none) {
+    a,
+    button {
+      -webkit-tap-highlight-color: transparent;
+    }
+    a:active,
+    button:not(:disabled):active {
+      opacity: 0.6;
+    }
+  }
+}
+
+/* Only if the next page takes a while */
+.page-loading .keep-navbar::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--color-gkk);
+  transform-origin: left;
+  animation: page-loading 8s cubic-bezier(0.1, 0.8, 0.2, 1) 200ms both;
+}
+@keyframes page-loading {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.95);
+  }
+}
