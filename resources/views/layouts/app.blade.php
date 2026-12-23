@@ -18,7 +18,7 @@
     <meta property="og:image:alt" content="Lyftare går in på flaket" />
     <meta property="og:image:type" content="image/jpeg" />
 
-    <link rel="apple-touch-startup-image" href="https://goteborg-kraftsportklubb.web.app/img/favicon.png">
+    <x-app-splash />
     {{-- Lets the site be installed as an app from the phone's browser. --}}
     <link rel="manifest" href="/manifest.json">
     <link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png">
