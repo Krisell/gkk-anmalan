@@ -17,6 +17,17 @@
     }
   }
 
+  /* Holding a finger on something in the app doesn't open Safari's preview of the page, and doesn't select its text. Files
+     and links to other sites keep it, since the member may want to copy or share them. */
+  @media (display-mode: standalone) {
+    a[href^='/']:not([target]),
+    button {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+  }
+
   [data-opening] {
     opacity: 0.6;
   }
