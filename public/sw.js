@@ -6,8 +6,24 @@ self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim(
 
 self.addEventListener('push', (event) => {
   const { title, ...options } = event.data.json()
-  event.waitUntil(Promise.all([self.registration.showNotification(title, options), updateBell()]))
+  event.waitUntil(
+    Promise.all([self.registration.showNotification(title, options), showOnAppIcon(options.data.unread), updateBell()]),
+  )
 })
+
+// The same as in resources/js/modules/unreadNotifications.js, for when the app is closed
+async function showOnAppIcon(count) {
+  // Sent before the messages had it
+  if (count === undefined) {
+    return
+  }
+
+  try {
+    await self.navigator.setAppBadge?.(count)
+  } catch {
+    // The notification is shown anyway.
+  }
+}
 
 // In the pages that are open (resources/js/modules/unreadNotifications.js)
 async function updateBell() {

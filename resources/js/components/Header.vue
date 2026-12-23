@@ -273,7 +273,7 @@ import TypeTrigger from '@krisell/type-trigger'
 import Button from './ui/Button.vue'
 import axios from 'axios'
 import { staySignedIn } from '../modules/installedApp.js'
-import { pageShown, watchUnreadNotifications } from '../modules/unreadNotifications.js'
+import { pageShown, showOnAppIcon, watchUnreadNotifications } from '../modules/unreadNotifications.js'
 
 export default {
   // The modal is only for admins, so other visitors don't download it.
@@ -454,6 +454,17 @@ export default {
       await axios.delete('/view-as-member')
 
       window.location.reload()
+    },
+  },
+  watch: {
+    unread: {
+      immediate: true,
+      handler(count) {
+        // Not the number of the member that an admin looks at the site as
+        if (!this.impersonating) {
+          void showOnAppIcon(count)
+        }
+      },
     },
   },
   mounted() {

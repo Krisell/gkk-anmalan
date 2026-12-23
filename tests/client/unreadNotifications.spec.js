@@ -1,7 +1,11 @@
 import axios from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import * as installedApp from '../../resources/js/modules/installedApp.js'
-import { notificationsChanged, watchUnreadNotifications } from '../../resources/js/modules/unreadNotifications.js'
+import {
+  notificationsChanged,
+  showOnAppIcon,
+  watchUnreadNotifications,
+} from '../../resources/js/modules/unreadNotifications.js'
 
 describe('watchUnreadNotifications', () => {
   let count
@@ -64,5 +68,31 @@ describe('watchUnreadNotifications', () => {
     notificationsChanged()
     await vi.waitFor(() => expect(get).toHaveBeenCalled())
     expect(count).toBeNull()
+  })
+})
+
+describe('the number on the icon of the app', () => {
+  afterEach(() => {
+    delete navigator.setAppBadge
+    vi.restoreAllMocks()
+  })
+
+  it('is only set in the app', async () => {
+    const setAppBadge = vi.fn()
+    navigator.setAppBadge = setAppBadge
+    await showOnAppIcon(2)
+    expect(setAppBadge).not.toHaveBeenCalled()
+
+    vi.spyOn(installedApp, 'isInstalledApp').mockReturnValue(true)
+    await showOnAppIcon(2)
+    expect(setAppBadge).toHaveBeenCalledExactlyOnceWith(2)
+  })
+
+  it('is left out on phones that do not have it or do not allow it', async () => {
+    vi.spyOn(installedApp, 'isInstalledApp').mockReturnValue(true)
+    await expect(showOnAppIcon(2)).resolves.toBeUndefined()
+
+    navigator.setAppBadge = vi.fn().mockRejectedValue(new Error('Not allowed'))
+    await expect(showOnAppIcon(2)).resolves.toBeUndefined()
   })
 })

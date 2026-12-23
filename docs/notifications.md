@@ -18,6 +18,10 @@ Members who want them on their phone or computer too (push notifications) turn t
 `/notifications`. On an iPhone that is only possible when the site is opened from the home screen, and it requires iOS
 16.4.
 
+The number of new ones is also shown on the icon of the app on an iPhone, if the member has turned on push notifications
+there. It is updated when a notification arrives and when a page is opened in the app, so it can be too high for a while
+if they were read somewhere else. Android has no numbers, and shows a dot by itself.
+
 ## Turning on push notifications
 
 They are off until these are set on Laravel Cloud, followed by a redeploy:
