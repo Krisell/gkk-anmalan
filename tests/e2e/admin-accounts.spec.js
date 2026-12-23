@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { test, login, create } from './helpers.ts'
+import { test, login, create, php } from './helpers.ts'
 
 test('The list of users can be seen', async ({ page }) => {
   const user = await login(page, { role: 'admin' })
@@ -183,4 +183,25 @@ test('The admin can set and clear background check date', async ({ page }) => {
 
   // Verify the shield icon is no longer visible
   await expect(page.getByRole('row', { name: name }).locator('i.fa-shield')).not.toBeVisible()
+})
+
+test('The admin can see who has turned on notifications', async ({ page }) => {
+  await login(page, { role: 'admin' })
+  const [anna, bertil] = [
+    await create(page, 'User', { first_name: 'Anna', last_name: 'Notis' }),
+    await create(page, 'User', { first_name: 'Bertil', last_name: 'Utan' }),
+  ]
+  await php(
+    page,
+    `App\\Models\\User::find(${anna.id})->updatePushSubscription('https://web.push.apple.com/${anna.id}', 'key', 'token')`,
+  )
+
+  await page.goto('/admin/accounts')
+  await expect(page.getByTestId(`account-${anna.id}`).getByLabel('Har slagit på notiser')).toBeVisible()
+  await expect(page.getByTestId(`account-${bertil.id}`).getByLabel('Har slagit på notiser')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Filter' }).click()
+  await page.getByText('Endast med notiser').click()
+  await expect(page.getByTestId(`account-${anna.id}`)).toBeVisible()
+  await expect(page.getByTestId(`account-${bertil.id}`)).toHaveCount(0)
 })

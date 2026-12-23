@@ -27,6 +27,16 @@ class PushNotifications
             : User::active()->whereIn('email', \array_map(\trim(...), \explode(',', $for)));
     }
 
+    /**
+     * Those who have turned them on, on at least one device.
+     *
+     * @return Builder<User>
+     */
+    public static function receivers(): Builder
+    {
+        return self::members()->has('pushSubscriptions');
+    }
+
     public static function availableTo(User $user): bool
     {
         return config('webpush.vapid.public_key')

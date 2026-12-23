@@ -19,7 +19,7 @@ class AccountController extends Controller
                 'eventRegistrations' => fn ($query) => $query->select('id', 'user_id', 'event_id', 'presence_confirmed'),
                 'eventRegistrations.event' => fn ($query) => $query->select('id', 'name', 'date'),
                 'payments',
-            ])->get();
+            ])->withExists('pushSubscriptions as has_notifications')->get();
         }
 
         return view('admin.accounts', [
@@ -28,7 +28,7 @@ class AccountController extends Controller
                 'eventRegistrations' => fn ($query) => $query->select('id', 'user_id', 'event_id', 'presence_confirmed'),
                 'eventRegistrations.event' => fn ($query) => $query->select('id', 'name', 'date'),
                 'payments',
-            ])->get(),
+            ])->withExists('pushSubscriptions as has_notifications')->get(),
             'user' => auth()->user(),
             'view' => 'accounts',
         ]);

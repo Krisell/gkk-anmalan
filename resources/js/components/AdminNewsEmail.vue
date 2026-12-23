@@ -90,6 +90,7 @@
           <p class="text-xs text-gray-600 mb-3">
             {{ selectedCount }} av {{ recipients.length }} aktiva medlemmar valda. {{ alreadySentCount }} har redan fått
             detta mail<template v-if="registration"> och {{ answeredCount }} har svarat</template>.
+            <template v-if="notifiedCount > 0">{{ notifiedCount }} får notiser om nya tävlingar.</template>
           </p>
 
           <div class="flex flex-wrap gap-3 mb-3 text-xs">
@@ -97,6 +98,9 @@
             <button class="text-gkk underline" @click="selectNone">Avmarkera alla</button>
             <button class="text-gkk underline" @click="selectUnsent">
               Markera endast de som inte {{ registration ? 'svarat eller fått det' : 'fått det' }}
+            </button>
+            <button v-if="notifiedCount > 0" class="text-gkk underline" @click="selectUnnotified">
+              Markera endast de som inte svarat, fått det eller får notiser
             </button>
           </div>
 
@@ -112,6 +116,7 @@
                 <span class="text-xs text-gray-500">{{ recipient.email }}</span>
               </span>
               <span class="text-right text-xs text-gray-500">
+                <span v-if="recipient.gets_notifications" class="ml-2">Får notiser</span>
                 <span v-if="recipient.answered" class="ml-2">Har svarat</span>
                 <span v-if="recipient.sent_at" class="ml-2">Skickat {{ formatSentAt(recipient.sent_at) }}</span>
               </span>
@@ -184,6 +189,9 @@ export default {
     },
     answeredCount() {
       return this.recipients.filter((r) => r.answered).length
+    },
+    notifiedCount() {
+      return this.recipients.filter((r) => r.gets_notifications).length
     },
     selectedCount() {
       return this.selectedIds.length
@@ -260,6 +268,11 @@ export default {
     },
     selectUnsent() {
       this.selectedIds = this.recipients.filter((r) => !r.sent_at && !r.answered).map((r) => r.id)
+    },
+    selectUnnotified() {
+      this.selectUnsent()
+      const notified = new Set(this.recipients.filter((r) => r.gets_notifications).map((r) => r.id))
+      this.selectedIds = this.selectedIds.filter((id) => !notified.has(id))
     },
     formatSentAt(date) {
       return moment(date).locale('sv').format('YYYY-MM-DD HH:mm')

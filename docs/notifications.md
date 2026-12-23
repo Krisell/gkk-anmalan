@@ -19,6 +19,14 @@ They are off until these are set on Laravel Cloud, followed by a redeploy:
   - The email address you sign in with: only you. Separate several with commas.
   - `all`: all members.
 
+## Who gets them
+
+Those who have turned them on have a bell in _Konton_, where there is also a filter for them. The page for emailing
+members about a competition can select the ones who don't get notifications.
+
+That a notification was sent does not say that it was shown: the phone can have them silenced. Devices that no longer
+accept them are removed when a notification is sent.
+
 ## Trying them out
 
 1. Open the site from the home screen, go to _Profil_ → _Notiser_ and turn them on.

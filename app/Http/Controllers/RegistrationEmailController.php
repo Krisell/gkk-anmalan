@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\NewsItem;
 use App\Models\User;
 use App\Services\MemberEmails;
+use App\Services\PushNotifications;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
@@ -35,6 +36,8 @@ class RegistrationEmailController extends Controller
     {
         $registrable = $this->find($type, $id);
         $answered = $registrable->registrations()->pluck('user_id');
+        // Notifications are only about competitions.
+        $notified = $type === 'competitions' ? PushNotifications::receivers()->pluck('id') : collect();
 
         $users = User::active()
             ->orderBy('first_name')
@@ -43,7 +46,11 @@ class RegistrationEmailController extends Controller
 
         return response()->json([
             'recipients' => MemberEmails::recipients($registrable, $users)
-                ->map(fn (array $recipient) => [...$recipient, 'answered' => $answered->contains($recipient['id'])]),
+                ->map(fn (array $recipient) => [
+                    ...$recipient,
+                    'answered' => $answered->contains($recipient['id']),
+                    'gets_notifications' => $notified->contains($recipient['id']),
+                ]),
         ]);
     }
 

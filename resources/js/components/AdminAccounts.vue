@@ -107,6 +107,9 @@
                       <ToggleButton v-model="show.onlyBackgroundCheck"
                         ><span class="ml-2">Endast med belastningsregisterutdrag</span></ToggleButton
                       >
+                      <ToggleButton v-model="show.onlyNotifications"
+                        ><span class="ml-2">Endast med notiser</span></ToggleButton
+                      >
                     </div>
                   </div>
                 </Teleport>
@@ -210,6 +213,13 @@
                             v-tooltip="{ content: `${account.email}<br>Klicka för att kopiera.`, html: true }"
                             @click="copyEmail(account.email)"
                             class="fa fa-envelope-o ml-2 cursor-pointer text-black"
+                          ></i>
+                          <i
+                            v-if="account.has_notifications"
+                            v-tooltip="'Har slagit på notiser'"
+                            class="fa fa-bell ml-2 text-gkk"
+                            role="img"
+                            aria-label="Har slagit på notiser"
                           ></i>
                         </div>
                         <span v-if="account.licence_number" class="text-xs text-gray-500">
@@ -677,6 +687,7 @@ export default {
         studentsOver23: true,
         rest: true,
         onlyBackgroundCheck: false,
+        onlyNotifications: false,
       },
     }
   },
@@ -720,6 +731,10 @@ export default {
         accounts = accounts.filter((account) => account.background_check_valid_from)
       }
 
+      if (this.show.onlyNotifications) {
+        accounts = accounts.filter((account) => account.has_notifications)
+      }
+
       if (this.search === '') {
         return accounts
       }
@@ -760,6 +775,7 @@ export default {
       if (!this.show.studentsOver23) count++
       if (!this.show.rest) count++
       if (this.show.onlyBackgroundCheck) count++
+      if (this.show.onlyNotifications) count++
       return count
     },
   },
