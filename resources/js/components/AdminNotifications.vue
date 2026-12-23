@@ -3,21 +3,13 @@
     <Breadcrumbs class="mb-6" title="Notiser" />
 
     <section class="rounded-2xl bg-white p-5 shadow-xs ring-1 ring-gray-900/5 sm:p-6">
-      <h2 class="text-base font-semibold text-gray-900">Skicka till en medlem</h2>
+      <h2 class="text-base font-semibold text-gray-900">Skicka en notis</h2>
       <p class="mt-1 text-sm text-gray-500">
-        Medlemmen ser den under klockan på Insidan, och på mobilen om medlemmen har slagit på notiser.
+        De som du väljer ser den under klockan på Insidan, och på mobilen om de har slagit på notiser.
       </p>
       <form class="mt-4 grid gap-4 sm:grid-cols-2" @submit.prevent="send">
-        <label class="block text-sm font-medium text-gray-700">
-          Medlem
-          <select v-model="form.user_id" required :class="field">
-            <option :value="null" disabled>Välj medlem</option>
-            <option v-for="member in members" :key="member.id" :value="member.id">
-              {{ member.first_name }} {{ member.last_name }}{{ member.has_notifications ? ' (notiser på)' : '' }}
-            </option>
-          </select>
-        </label>
-        <label class="block text-sm font-medium text-gray-700">
+        <MemberPicker v-model="form.user_ids" class="sm:col-span-2" :members="members" />
+        <label class="block text-sm font-medium text-gray-700 sm:col-span-2">
           Öppnar sidan
           <select v-model="form.url" :class="field">
             <option v-for="(name, url) in pages" :key="url" :value="url">{{ name }}</option>
@@ -32,7 +24,7 @@
           <textarea v-model.trim="form.body" required maxlength="300" rows="2" :class="field"></textarea>
         </label>
         <div class="flex flex-wrap items-center gap-x-4 gap-y-2 sm:col-span-2">
-          <Button type="primary" :disabled="busy">Skicka</Button>
+          <Button type="primary" :disabled="busy || form.user_ids.length === 0">{{ sendLabel }}</Button>
           <p v-if="result" role="status" class="text-sm text-gray-700">{{ result }}</p>
         </div>
       </form>
@@ -44,8 +36,12 @@
       data-testid="sent"
       class="divide-y divide-gray-100 overflow-hidden rounded-2xl bg-white shadow-xs ring-1 ring-gray-900/5"
     >
-      <li v-for="(notification, index) in sent" :key="index" class="gap-6 px-5 py-4 sm:flex sm:justify-between sm:px-6">
-        <div class="min-w-0">
+      <li
+        v-for="notification in sent"
+        :key="notification.id"
+        class="gap-x-6 px-5 py-4 sm:flex sm:flex-wrap sm:justify-between sm:px-6"
+      >
+        <div class="min-w-0 sm:flex-1">
           <a :href="notification.url" class="font-semibold text-gray-900 hover:text-gkk hover:underline">{{
             notification.title
           }}</a>
@@ -63,13 +59,36 @@
         <dl class="mt-2 shrink-0 text-sm text-gray-600 sm:mt-0 sm:text-right">
           <dt class="sr-only">Till</dt>
           <dd class="font-medium text-gray-900">
-            {{
-              notification.member ?? `${notification.members} ${notification.members === 1 ? 'medlem' : 'medlemmar'}`
-            }}
+            <button
+              v-if="notification.members > 1"
+              type="button"
+              class="text-gkk underline"
+              :aria-expanded="notification.id in recipients"
+              @click="toggleRecipients(notification)"
+            >
+              {{ notification.members }} medlemmar
+            </button>
+            <template v-else>{{ notification.member ?? '1 medlem' }}</template>
           </dd>
           <dd>{{ onDevices(notification) }}</dd>
           <dd>{{ readBy(notification) }}</dd>
         </dl>
+        <ul
+          v-if="recipients[notification.id]"
+          data-testid="recipients"
+          class="mt-3 max-h-60 w-full divide-y divide-gray-100 overflow-y-auto rounded-md text-sm ring-1 ring-gray-200"
+        >
+          <li
+            v-for="recipient in recipients[notification.id]"
+            :key="recipient.id"
+            class="flex justify-between gap-4 px-3 py-2"
+          >
+            <span class="text-gray-900">{{ recipient.name }}</span>
+            <span class="shrink-0 text-gray-500">
+              {{ recipient.on_device ? 'På mobilen · ' : '' }}{{ recipient.read ? 'Läst' : 'Inte läst' }}
+            </span>
+          </li>
+        </ul>
       </li>
     </ul>
     <p v-else class="text-sm text-gray-500">Inga notiser har skickats än.</p>
@@ -81,10 +100,11 @@
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import axios from 'axios'
 import Breadcrumbs from './ui/Breadcrumbs.vue'
 import Button from './ui/Button.vue'
+import MemberPicker from './MemberPicker.vue'
 import { notificationsChanged } from '../modules/unreadNotifications.js'
 import { formatDateTime } from '../utils/date.js'
 
@@ -100,31 +120,67 @@ const field =
 const sent = ref(props.initialSent)
 const busy = ref(false)
 const result = ref('')
+// Of the notifications that are expanded in the list, by the id of the notification
+const recipients = ref({})
 
 // The link in the settings of a member in Konton
 const chosen = Number(new URLSearchParams(window.location.search).get('member'))
 const form = reactive({
-  user_id: props.members.some(({ id }) => id === chosen) ? chosen : null,
+  user_ids: props.members.some(({ id }) => id === chosen) ? [chosen] : [],
   title: 'Test från GKK',
   body: 'Det här är en testnotis.',
   url: Object.keys(props.pages)[0],
 })
 
+const sendLabel = computed(() => {
+  if (busy.value) {
+    return 'Skickar ...'
+  }
+
+  return form.user_ids.length > 1 ? `Skicka till ${form.user_ids.length} medlemmar` : 'Skicka'
+})
+
 async function send() {
-  const { first_name: name } = props.members.find(({ id }) => id === form.user_id)
+  const count = form.user_ids.length
+  if (count > 1 && !window.confirm(`Vill du skicka ”${form.title}” till ${count} medlemmar?`)) {
+    return
+  }
+
   busy.value = true
   result.value = ''
   try {
     const { data } = await axios.post('/admin/notifications', form)
     sent.value = data.sent
+    recipients.value = {}
     // Admins often try it on themselves.
     notificationsChanged()
-    result.value =
-      data.devices > 0
-        ? `Skickad till ${name}, på ${data.devices} ${data.devices === 1 ? 'enhet' : 'enheter'}.`
-        : `${name} får den inte på mobilen, men ser den under klockan på Insidan.`
+    result.value = describe(data)
   } finally {
     busy.value = false
+  }
+}
+
+function describe({ members, on_devices: onDevices, devices }) {
+  if (members > 1) {
+    const onPhones =
+      onDevices > 0 ? `${onDevices} av dem får den på mobilen, och` : 'Ingen av dem får den på mobilen, men'
+
+    return `Skickad till ${members} medlemmar. ${onPhones} alla ser den under klockan på Insidan.`
+  }
+
+  const { first_name: name } = props.members.find(({ id }) => id === form.user_ids[0])
+
+  return devices > 0
+    ? `Skickad till ${name}, på ${devices} ${devices === 1 ? 'enhet' : 'enheter'}.`
+    : `${name} får den inte på mobilen, men ser den under klockan på Insidan.`
+}
+
+async function toggleRecipients({ id }) {
+  if (id in recipients.value) {
+    delete recipients.value[id]
+  } else {
+    const { data } = await axios.get(`/admin/notifications/${id}/members`)
+    recipients.value[id] = data
   }
 }
 

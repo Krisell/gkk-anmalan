@@ -266,6 +266,7 @@ Route::prefix('admin')->middleware(['auth', AdminMiddleware::class])->group(func
     Route::get('/activity-logs', [ActivityLogController::class, 'index']);
     Route::get('/notifications', [AdminNotificationController::class, 'index']);
     Route::post('/notifications', [AdminNotificationController::class, 'store']);
+    Route::get('/notifications/{id}/members', [AdminNotificationController::class, 'members'])->whereUuid('id');
 
     Route::prefix('slideshow')->controller(AdminSlideshowController::class)->group(function () {
         Route::get('/', 'index');

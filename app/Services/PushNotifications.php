@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Notifications\Channels\DatabaseChannel;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Minishlink\WebPush\MessageSentReport;
 use NotificationChannels\WebPush\WebPushChannel;
@@ -56,10 +57,37 @@ class PushNotifications
      */
     public static function send(User $member, PushMessage $message): int
     {
+        self::save($member, $message);
+
+        return self::push($member, $message);
+    }
+
+    /**
+     * Saves the message for all of the members before it is sent to the first device. If the sending is interrupted, all
+     * of them still have it in their lists. Returns how many devices it was sent to for each member.
+     *
+     * @param  Collection<int, User>  $members
+     * @return Collection<int, int>
+     */
+    public static function sendToSeveral(Collection $members, PushMessage $message): Collection
+    {
+        // Each member has their own, since the id tells who has read it.
+        $messages = $members->map(fn () => clone $message);
+
+        DB::transaction(fn () => $members->each(fn (User $member, int $key) => self::save($member, $messages[$key])));
+
+        return $members->map(fn (User $member, int $key) => self::push($member, $messages[$key]));
+    }
+
+    private static function save(User $member, PushMessage $message): void
+    {
         // In the order they are sent, since several can be sent the same second.
         $message->id = (string) Str::uuid7();
         app(DatabaseChannel::class)->send($member, $message);
+    }
 
+    private static function push(User $member, PushMessage $message): int
+    {
         if ($member->pushSubscriptions->isEmpty()) {
             return 0;
         }

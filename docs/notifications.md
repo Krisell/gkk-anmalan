@@ -6,8 +6,8 @@ Members are told about what they have not answered yet:
 - **New events** that need helpers (_Ny funktionärsanmälan öppen_).
 
 `gkk:notify-members` sends them the morning after they were added. Several competitions on the same morning are sent as
-one notification, and so are several events. Admins can also send one to a single member at `/admin/notifications`,
-where everything that was sent is listed.
+one notification, and so are several events. Admins can also send one to the members they choose at
+`/admin/notifications`, where everything that was sent is listed.
 
 All active members see them under the bell in the navbar (`/notifications`). The number of new ones
 is updated while the page is open, when one arrives on the device or the member returns to the app. One is read when the

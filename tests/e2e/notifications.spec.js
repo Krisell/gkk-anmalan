@@ -53,10 +53,10 @@ test('an admin sends a notification to a member from Konton, and sees it in the 
   await expect(page.getByText('Inte påslagna på någon enhet')).toBeVisible()
   await page.getByRole('link', { name: 'Skicka en notis' }).click()
 
-  await expect(page.getByLabel('Medlem')).toHaveValue(String(member.id))
+  await expect(page.getByTestId('selected')).toContainText(': Anna Notis')
   await page.getByLabel('Rubrik').fill('Hej Anna!')
   await page.getByLabel('Öppnar sidan').selectOption('Funktionärsanmälan')
-  await page.getByRole('button', { name: 'Skicka' }).click()
+  await page.getByRole('button', { name: 'Skicka', exact: true }).click()
 
   await expect(page.getByRole('status')).toHaveText(
     'Anna får den inte på mobilen, men ser den under klockan på Insidan.',
@@ -64,6 +64,53 @@ test('an admin sends a notification to a member from Konton, and sees it in the 
   const sent = page.getByTestId('sent').getByRole('listitem').filter({ hasText: 'Hej Anna!' })
   await expect(sent).toContainText('Anna Notis')
   await expect(sent).toContainText('Inte läst')
+})
+
+test('an admin sends a notification to several members', async ({ page }) => {
+  await login(page, { role: 'admin' })
+  const lastName = `Flera${Date.now()}`
+  for (const name of ['Anna', 'Bertil', 'Cecilia']) {
+    await create(page, 'User', { first_name: name, last_name: lastName })
+  }
+  await page.goto('/admin/notifications')
+  await expect(page.getByRole('button', { name: 'Skicka', exact: true })).toBeDisabled()
+
+  await page.getByLabel('Sök medlem').fill(`${lastName} an`)
+  await expect(page.getByRole('checkbox')).toHaveCount(1)
+  await page.getByRole('checkbox', { name: `Anna ${lastName}` }).check()
+  // Those who are selected stay selected when the search hides them
+  await page.getByLabel('Sök medlem').fill('bertil')
+  await page.getByRole('checkbox', { name: `Bertil ${lastName}` }).check()
+  await expect(page.getByTestId('selected')).toContainText(`: Anna ${lastName}, Bertil ${lastName}`)
+
+  await page.getByLabel('Rubrik').fill(`Till ${lastName}`)
+  page.once('dialog', (dialog) => dialog.dismiss())
+  await page.getByRole('button', { name: 'Skicka till 2 medlemmar' }).click()
+  await expect(page.getByTestId('sent').getByText(`Till ${lastName}`)).toHaveCount(0)
+
+  let question
+  page.once('dialog', (dialog) => {
+    question = dialog.message()
+    return dialog.accept()
+  })
+  await page.getByRole('button', { name: 'Skicka till 2 medlemmar' }).click()
+  await expect(page.getByRole('status')).toHaveText(
+    'Skickad till 2 medlemmar. Ingen av dem får den på mobilen, men alla ser den under klockan på Insidan.',
+  )
+  expect(question).toBe(`Vill du skicka ”Till ${lastName}” till 2 medlemmar?`)
+
+  const sent = page
+    .getByTestId('sent')
+    .getByRole('listitem')
+    .filter({ hasText: `Till ${lastName}` })
+  await sent.getByRole('button', { name: '2 medlemmar' }).click()
+  await expect(sent.getByTestId('recipients').getByRole('listitem')).toContainText([
+    `Anna ${lastName}`,
+    `Bertil ${lastName}`,
+  ])
+
+  await page.getByRole('button', { name: 'Avmarkera alla' }).click()
+  await expect(page.getByTestId('selected')).toHaveText('Ingen vald')
 })
 
 test('the bell is updated while the page is open', async ({ page }) => {
@@ -74,8 +121,8 @@ test('the bell is updated while the page is open', async ({ page }) => {
   await expect(page).toHaveURL('/admin/notifications')
 
   // Leads to Insidan, where the notification should still be new
-  await page.getByLabel('Medlem').selectOption(String(admin.id))
-  await page.getByRole('button', { name: 'Skicka' }).click()
+  await page.getByRole('checkbox', { name: `${admin.first_name} ${admin.last_name}` }).check()
+  await page.getByRole('button', { name: 'Skicka', exact: true }).click()
   await expect(page.getByRole('link', { name: 'Notiser, 1 ny' })).toBeVisible()
 
   await page.goto('/insidan')
