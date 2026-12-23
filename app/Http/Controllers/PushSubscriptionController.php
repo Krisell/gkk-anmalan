@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Notifications\PushMessage;
 use App\Services\PushNotifications;
 use Closure;
 use Illuminate\Http\Request;
@@ -56,7 +57,7 @@ class PushSubscriptionController extends Controller
             ->get()
             ->map(fn (DatabaseNotification $notification) => [
                 'tag' => $notification->id,
-                'url' => $notification->data['url'],
+                'url' => PushMessage::link($notification->id),
                 'age' => (int) $notification->created_at->diffInSeconds(now()),
             ]);
     }

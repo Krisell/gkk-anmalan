@@ -38,6 +38,7 @@
 import { onMounted, ref } from 'vue'
 import Button from './ui/Button.vue'
 import { sendTest, status, turnOff, turnOn } from '../modules/pushNotifications.js'
+import { notificationsChanged } from '../modules/unreadNotifications.js'
 
 defineProps({ publicKey: { type: String, required: true } })
 
@@ -69,6 +70,7 @@ async function test() {
   try {
     await sendTest()
     message.value = 'Två notiser är skickade till dina enheter.'
+    notificationsChanged()
   } catch (error) {
     message.value = 'Testet kunde inte skickas. Stäng av notiserna, slå på dem igen och försök på nytt.'
     throw error

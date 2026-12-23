@@ -9,8 +9,10 @@ Members are told about what they have not answered yet:
 one notification, and so are several events. Admins can also send one to a single member at `/admin/notifications`,
 where everything that was sent is listed.
 
-All active members see them under the bell in the navbar (`/notifications`). One is read when the member has opened the
-page that it is about, or the list. They are saved for six months, in Laravel's table `notifications`.
+All active members see them under the bell in the navbar (`/notifications`). The number of new ones
+is updated while the page is open, when one arrives on the device or the member returns to the app. One is read when the
+member has opened it on the phone, the list, or the page of the competition or event that it is about. They are saved for
+six months, in Laravel's table `notifications`.
 
 Members who want them on their phone or computer too (push notifications) turn them on per device at `/profile` or
 `/notifications`. On an iPhone that is only possible when the site is opened from the home screen, and it requires iOS
