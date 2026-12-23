@@ -30,6 +30,7 @@ test('A visitor can register for the prova på competition, and an admin can edi
   await page.goto('/admin/prova-pa')
   const row = page.getByRole('listitem').filter({ hasText: email })
   await expect(row).toContainText('Anna {{ 1 + 1 }}')
+  await expect(row).toContainText(/Anmäld \d{1,2} [a-z]+ \d{4}/)
   await row.getByRole('button', { name: 'Redigera' }).click()
   await page.getByLabel('Namn').fill('Anna Andersson')
   await page.getByLabel('Gren').selectOption('styrkelyft')
