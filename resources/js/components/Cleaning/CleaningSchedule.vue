@@ -2,9 +2,15 @@
   <div class="container mx-auto max-w-3xl px-4 pb-12">
     <Breadcrumbs class="mb-6" title="Städschema" />
 
-    <p v-if="periods.length === 0" class="text-sm text-gray-600">Det finns inget städschema just nu.</p>
-    <template v-else>
-      <p class="mb-6 text-sm text-gray-600">
+    <CleaningChecklist v-if="own" class="mb-10" :period="own" :supplies="supplies" />
+    <CleaningPicker v-if="picking" class="mb-10" :initial-picking="picking" :user="user" />
+
+    <p v-if="periods.length === 0 && !picking && !own" class="text-sm text-gray-600">
+      Det finns inget städschema just nu.
+    </p>
+    <section v-if="periods.length">
+      <h2 v-if="picking || own" class="mb-1 text-lg font-semibold text-gray-900">Nuvarande schema</h2>
+      <p class="mb-4 text-sm text-gray-600">
         Varje grupp har två veckor på sig och bestämmer själva vilken dag de städar. Kan du inte städa när det är din
         tur? Du ansvarar själv för att byta tillfälle med någon annan.
       </p>
@@ -30,18 +36,25 @@
           </div>
           <div class="min-w-0 flex-1 basis-60 text-sm text-gray-700">
             {{ period.cleaners.map((cleaner) => cleaner.name).join(', ') }}
+            <CleaningTaskStatus v-if="!isOwn(period)" class="mt-1" :period="period" />
           </div>
         </li>
       </ul>
-    </template>
+    </section>
   </div>
 </template>
 
 <script setup>
+import CleaningChecklist from './CleaningChecklist.vue'
+import CleaningPicker from './CleaningPicker.vue'
+import CleaningTaskStatus from './CleaningTaskStatus.vue'
 import Breadcrumbs from '../ui/Breadcrumbs.vue'
 
 const props = defineProps({
   periods: { type: Array, required: true },
+  own: { type: Object, default: null },
+  picking: { type: Object, default: null },
+  supplies: { type: String, required: true },
   user: { type: Object, required: true },
 })
 

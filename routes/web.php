@@ -52,6 +52,7 @@ use App\Http\Middleware\AdminMiddleware;
 use App\Http\Middleware\EnsureAgreementsAreSignedMiddleware;
 use App\Http\Middleware\GrantedUserMiddleware;
 use App\Http\Middleware\SuperadminMiddleware;
+use App\Models\CleaningPeriod;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -123,7 +124,14 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware(GrantedUserMiddleware::class)->group(function () {
         Route::get('/points', [RankingController::class, 'index']);
-        Route::get('/cleaning', [CleaningController::class, 'index'])->middleware(EnsureAgreementsAreSignedMiddleware::class);
+
+        Route::prefix('cleaning')->controller(CleaningController::class)->group(function () {
+            Route::get('/', 'index')->middleware(EnsureAgreementsAreSignedMiddleware::class);
+            Route::post('/periods/{period}/pick', 'pick');
+            Route::delete('/pick', 'removePick');
+            Route::post('/periods/{period}/tasks/{task}', 'tickOff')->whereIn('task', \array_keys(CleaningPeriod::TASKS));
+            Route::delete('/periods/{period}/tasks/{task}', 'untick')->whereIn('task', \array_keys(CleaningPeriod::TASKS));
+        });
 
         Route::prefix('member-documents')->group(function () {
             Route::get('/', [DocumentController::class, 'index'])->middleware(EnsureAgreementsAreSignedMiddleware::class);
@@ -203,7 +211,9 @@ Route::prefix('admin')->middleware(['auth', AdminMiddleware::class])->group(func
 
     Route::prefix('cleaning')->controller(AdminCleaningController::class)->group(function () {
         Route::get('/', 'index');
+        Route::post('/picks', 'openPicks');
         Route::post('/draft', 'randomize');
+        Route::post('/draft/rest', 'randomizeRest');
         Route::delete('/draft', 'destroyDraft');
         Route::post('/activate', 'activate');
         Route::delete('/active', 'deactivate');
