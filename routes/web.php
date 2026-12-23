@@ -146,6 +146,7 @@ Route::middleware('auth')->group(function () {
         Route::prefix('push-subscriptions')->controller(PushSubscriptionController::class)->group(function () {
             Route::post('/', 'store');
             Route::delete('/', 'destroy');
+            Route::get('/messages', 'messages');
             Route::post('/test', 'test')->middleware('throttle:10,1');
         });
 

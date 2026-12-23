@@ -3,10 +3,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import {
   isInstalledApp,
   newTab,
-  reloadWhenOpenedAgain,
+  refreshWhenOpenedAgain,
   staySignedIn,
   stayInSameWindow,
 } from '../../resources/js/modules/installedApp.js'
+import {
+  forgetNotifications,
+  rememberNotifications,
+  tappedNotification,
+} from '../../resources/js/modules/tappedNotification.js'
+
+vi.mock('../../resources/js/modules/tappedNotification.js', () => ({
+  forgetNotifications: vi.fn(),
+  rememberNotifications: vi.fn(),
+  tappedNotification: vi.fn(async () => null),
+}))
 
 const MINUTE = 60 * 1000
 
@@ -24,38 +35,109 @@ describe('isInstalledApp', () => {
   })
 })
 
-describe('reloadWhenOpenedAgain', () => {
+describe('refreshWhenOpenedAgain', () => {
   const setVisibility = (state) => {
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state)
     document.dispatchEvent(new Event('visibilitychange'))
   }
 
-  beforeEach(() => vi.useFakeTimers())
+  beforeEach(() => {
+    vi.useFakeTimers()
+    tappedNotification.mockResolvedValue(null)
+  })
 
   it.each([
     [59, 0],
     [60, 1],
-  ])('after %i minutes in the background reloads %i times', (minutes, times) => {
+  ])('after %i minutes in the background reloads %i times', async (minutes, times) => {
     const reload = vi.fn()
-    reloadWhenOpenedAgain(reload)
+    refreshWhenOpenedAgain(vi.fn(), reload)
 
     setVisibility('hidden')
     vi.advanceTimersByTime(minutes * MINUTE)
     setVisibility('visible')
+    await vi.runAllTimersAsync()
 
     expect(reload).toHaveBeenCalledTimes(times)
   })
 
-  it('does not count the time the app is open', () => {
+  it('does not count the time the app is open', async () => {
     const reload = vi.fn()
-    reloadWhenOpenedAgain(reload)
+    refreshWhenOpenedAgain(vi.fn(), reload)
 
     vi.advanceTimersByTime(120 * MINUTE)
     setVisibility('hidden')
     vi.advanceTimersByTime(MINUTE)
     setVisibility('visible')
+    await vi.runAllTimersAsync()
 
     expect(reload).not.toHaveBeenCalled()
+  })
+
+  it.each([1, 120])('opens the page of a tapped notification after %i minutes', async (minutes) => {
+    const [visit, reload] = [vi.fn(), vi.fn()]
+    refreshWhenOpenedAgain(visit, reload)
+    await vi.runAllTimersAsync()
+
+    setVisibility('hidden')
+    vi.advanceTimersByTime(minutes * MINUTE)
+    tappedNotification.mockResolvedValue('/events')
+    setVisibility('visible')
+    await vi.runAllTimersAsync()
+
+    expect(rememberNotifications).toHaveBeenCalled()
+    expect(visit).toHaveBeenCalledExactlyOnceWith('/events')
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('opens the page of a tapped notification when the phone had to load the page again', async () => {
+    tappedNotification.mockResolvedValue('/events')
+    const visit = vi.fn()
+
+    refreshWhenOpenedAgain(visit)
+    await vi.runAllTimersAsync()
+
+    expect(visit).toHaveBeenCalledExactlyOnceWith('/events')
+  })
+
+  it('waits until the app is shown when the phone loads the page again before that', async () => {
+    const visit = vi.fn()
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    tappedNotification.mockResolvedValue('/events')
+    refreshWhenOpenedAgain(visit)
+    await vi.runAllTimersAsync()
+    expect(visit).not.toHaveBeenCalled()
+
+    setVisibility('visible')
+    await vi.runAllTimersAsync()
+
+    expect(visit).toHaveBeenCalledExactlyOnceWith('/events')
+  })
+
+  it('stays on the page when the member has typed something', async () => {
+    const visit = vi.fn()
+    refreshWhenOpenedAgain(visit)
+    await vi.runAllTimersAsync()
+
+    document.body.dispatchEvent(new Event('input', { bubbles: true }))
+    setVisibility('hidden')
+    tappedNotification.mockResolvedValue('/events')
+    setVisibility('visible')
+    await vi.runAllTimersAsync()
+
+    expect(visit).not.toHaveBeenCalled()
+  })
+
+  it('remembers nothing when the member goes to another page', () => {
+    refreshWhenOpenedAgain()
+    rememberNotifications.mockClear()
+
+    window.dispatchEvent(new Event('pagehide'))
+    setVisibility('hidden')
+
+    expect(forgetNotifications).toHaveBeenCalled()
+    expect(rememberNotifications).not.toHaveBeenCalled()
+    window.dispatchEvent(new Event('pageshow'))
   })
 })
 

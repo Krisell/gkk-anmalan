@@ -1,8 +1,10 @@
 <?php
 
 use App\Models\Competition;
+use App\Models\SentPushMessage;
 use App\Models\User;
 use App\Notifications\PushMessage;
+use App\Services\PushNotifications;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
@@ -228,4 +230,40 @@ test('what happened before somebody turned on the notifications is not sent afte
     $this->artisan('gkk:notify-members-of-competitions')->assertSuccessful();
 
     Notification::assertNothingSent();
+});
+
+test('the app can ask which notifications were sent to the member', function () {
+    Http::fake(['web.push.apple.com/*' => Http::response(status: 201)]);
+    $anna = memberWithNotifications();
+    $bertil = memberWithNotifications();
+    $competition = Competition::factory()->create(['date' => '2027-04-01', 'last_registration_at' => '2027-03-20']);
+    $this->artisan('gkk:notify-members-of-competitions')->assertSuccessful();
+    $this->travel(5)->minutes();
+    $this->actingAs($bertil)->postJson('/push-subscriptions/test')->assertNoContent();
+
+    $messages = $this->actingAs($anna)->getJson('/push-subscriptions/messages')->assertOk()->json();
+
+    expect($messages)->toHaveCount(1)
+        ->and($messages[0])->toMatchArray(['url' => "/competitions/{$competition->id}", 'age' => 300])
+        ->and($messages[0]['tag'])->toBeUuid();
+    $this->actingAs($bertil)->getJson('/push-subscriptions/messages')->assertJsonCount(3);
+
+    $this->travel(1)->day();
+    $this->actingAs($anna)->getJson('/push-subscriptions/messages')->assertExactJson([]);
+});
+
+test('a notification has the tag that the app is told about', function () {
+    $message = new PushMessage('Ny tävling', 'Anmäl dig', '/competitions/1');
+
+    expect($message->toWebPush()->toArray())->toMatchArray(['tag' => $message->tag, 'data' => ['url' => '/competitions/1']]);
+});
+
+test('old notifications are forgotten', function () {
+    PushNotifications::remember($member = User::factory()->create(), new PushMessage('Gammal', '', '/'));
+    $this->travel(8)->days();
+    PushNotifications::remember($member, new PushMessage('Ny', '', '/competitions'));
+
+    $this->artisan('gkk:notify-members-of-competitions')->assertSuccessful();
+
+    expect(SentPushMessage::pluck('url')->all())->toBe(['/competitions']);
 });

@@ -6,7 +6,7 @@ import FloatingVue from 'floating-vue'
 import 'vue-toast-notification/dist/theme-sugar.css'
 import axios from 'axios'
 import { showFailedRequests } from './modules/failedRequests.js'
-import { isInstalledApp, reloadWhenOpenedAgain, stayInSameWindow } from './modules/installedApp.js'
+import { isInstalledApp, refreshWhenOpenedAgain, stayInSameWindow } from './modules/installedApp.js'
 import { animatePageChanges, showLoadingPage } from './modules/pageTransitions.js'
 import { loadGoogleScripts } from './modules/googleScripts.js'
 
@@ -43,7 +43,7 @@ animatePageChanges()
 
 app.config.globalProperties.isInstalledApp = isInstalledApp()
 if (isInstalledApp()) {
-  reloadWhenOpenedAgain()
+  refreshWhenOpenedAgain()
   stayInSameWindow()
   showLoadingPage()
 

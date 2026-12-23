@@ -3,7 +3,9 @@
 namespace App\Console\Commands;
 
 use App\Models\Competition;
+use App\Models\SentPushMessage;
 use App\Models\User;
+use App\Notifications\PushMessage;
 use App\Services\PushNotifications;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
@@ -18,6 +20,9 @@ class NotifyMembersOfCompetitions extends Command
 
     public function handle(): int
     {
+        // The app only asks for those from the last day.
+        SentPushMessage::where('created_at', '<', now()->subWeek())->delete();
+
         $open = Competition::visible()
             ->where(fn ($query) => $query
                 ->whereNull('date')
@@ -68,13 +73,19 @@ class NotifyMembersOfCompetitions extends Command
         $new = $new->whereNotIn('id', $answered);
 
         if ($new->isNotEmpty()) {
-            $member->notify(PushNotifications::newCompetitions($new));
+            $this->send($member, PushNotifications::newCompetitions($new));
         }
 
         $closing = $closing->whereNotIn('id', $answered);
 
         if ($closing->isNotEmpty()) {
-            $member->notify(PushNotifications::deadlines($closing));
+            $this->send($member, PushNotifications::deadlines($closing));
         }
+    }
+
+    private function send(User $member, PushMessage $message): void
+    {
+        PushNotifications::remember($member, $message);
+        $member->notify($message);
     }
 }
