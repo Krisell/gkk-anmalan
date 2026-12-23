@@ -1,6 +1,6 @@
 <template>
   <div v-if="news.length || isAdmin" class="max-w-6xl mx-auto px-4 mt-8">
-    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
       <div class="min-w-0">
         <div class="flex items-center justify-between mb-4">
           <h2 class="text-xl font-semibold text-gkk inline-block border-b-2 border-gkk pb-1">Nyheter</h2>
@@ -18,7 +18,8 @@
         </div>
       </div>
 
-      <aside v-if="news.length" class="lg:sticky lg:top-24 self-start">
+      <!-- Only beside the news, since it is just links to them. -->
+      <aside v-if="news.length" class="hidden lg:block lg:sticky lg:top-24 self-start">
         <div class="bg-white rounded-lg shadow-xs border border-gray-100 p-4">
           <div class="flex items-center justify-between mb-3">
             <h3 class="font-semibold text-gkk">Senaste nyheterna</h3>
