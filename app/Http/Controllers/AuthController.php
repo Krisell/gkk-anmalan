@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Login;
 use App\Models\User;
 use Firebase\JWT\JWK;
 use Firebase\JWT\JWT;
@@ -78,6 +79,7 @@ class AuthController extends Controller
 
         if ($user) {
             auth()->login($user, $remember);
+            $user->logins()->create(['method' => Login::GOOGLE]);
 
             return redirect()->intended('/insidan');
         }

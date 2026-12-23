@@ -34,6 +34,12 @@ class AccountController extends Controller
         ]);
     }
 
+    /** The latest ones, with how the member signed in. */
+    public function logins(User $user)
+    {
+        return $user->logins()->latest('id')->limit(5)->get(['id', 'method', 'created_at']);
+    }
+
     public function promote(User $user)
     {
         $user->update(['role' => 'admin']);

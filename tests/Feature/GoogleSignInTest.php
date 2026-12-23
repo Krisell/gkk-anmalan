@@ -54,6 +54,7 @@ test('a member can sign in with Google', function () {
     signInWithGoogle('Martin@example.com')->assertRedirect('/insidan');
 
     $this->assertAuthenticatedAs($user);
+    expect($user->logins()->pluck('method')->all())->toBe(['GOOGLE']);
 });
 
 test('a member who signs in with Google stays signed in only when asked for, as the app does', function (string $url, bool $remembered) {

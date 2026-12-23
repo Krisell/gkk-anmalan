@@ -235,6 +235,7 @@ Route::prefix('admin')->middleware(['auth', AdminMiddleware::class])->group(func
 
     Route::prefix('accounts')->group(function () {
         Route::get('', [AccountController::class, 'index']);
+        Route::get('/{user}/logins', [AccountController::class, 'logins']);
         Route::post('/{user}/grant', [AccountController::class, 'grant']);
         Route::delete('/{user}/grant', [AccountController::class, 'destroyUngranted']);
         Route::patch('/{user}/competition-permission', [AccountController::class, 'updateCompetitionPermission']);

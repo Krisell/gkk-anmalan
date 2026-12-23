@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Login;
+use App\Models\User;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -37,6 +39,12 @@ class LoginController extends Controller
     public function __construct()
     {
         $this->middleware('guest')->except('logout');
+    }
+
+    /** Called when the password was right. */
+    protected function authenticated(Request $request, User $user): void
+    {
+        $user->logins()->create(['method' => Login::PASSWORD]);
     }
 
     /** Only on this device, so that signing out on a computer doesn't also sign the member out of the app. */
