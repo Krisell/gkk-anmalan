@@ -77,9 +77,14 @@ export default {
         }, progress * 10)
       })
 
-      const url = await FirebaseFileUpload.upload(this.jwt, file, extension)
-
-      event.attachment.setAttributes({ url: url, href: url })
+      try {
+        const url = await FirebaseFileUpload.upload(this.jwt, file, extension)
+        event.attachment.setAttributes({ url: url, href: url })
+      } catch (error) {
+        // Otherwise the file still looks attached, but is missing from the news once saved.
+        event.attachment.remove()
+        throw error
+      }
     })
   },
   methods: {

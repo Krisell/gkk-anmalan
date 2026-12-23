@@ -109,7 +109,10 @@ test('Documents are gathered for the annual meeting, and its minutes start from 
   await page.evaluate(() => {
     const ref = { getDownloadURL: async () => 'https://example.com/fil.pdf' }
     window.firebase.auth = () => ({ signInWithCustomToken: async () => {} })
-    window.firebase.storage = () => ({ ref: () => ({ child: () => ({ put: async () => ({ ref }) }) }) })
+    window.firebase.storage = () => ({
+      setMaxUploadRetryTime: () => {},
+      ref: () => ({ child: () => ({ put: async () => ({ ref }) }) }),
+    })
   })
   await page.getByRole('button', { name: 'Ladda upp till Lägg ut verksamhetsberättelsen' }).click()
   await expect(page.getByLabel('Namn', { exact: true })).toHaveValue('Verksamhetsberättelse 2032')

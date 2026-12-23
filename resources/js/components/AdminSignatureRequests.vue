@@ -148,14 +148,20 @@ export default {
     },
     async upload() {
       const file = this.$refs.fileUpload.files[0]
+      // Otherwise nothing happens when the same file is chosen again after a failure.
+      this.$refs.fileUpload.value = ''
 
       if (!file) {
         return
       }
 
       this.uploadStatus = 'pending'
-      this.newRequest.pdf_url = await FirebaseFileUpload.upload(this.jwt, file, 'pdf')
-      this.uploadStatus = ''
+      this.newRequest.pdf_url = ''
+      try {
+        this.newRequest.pdf_url = await FirebaseFileUpload.upload(this.jwt, file, 'pdf')
+      } finally {
+        this.uploadStatus = ''
+      }
 
       if (this.newRequest.name.length === 0) {
         this.newRequest.name = file.name.replace(/\.pdf$/i, '')

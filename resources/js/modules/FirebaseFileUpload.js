@@ -1,23 +1,28 @@
 import Random from '@krisell/random'
 
+// A failed upload. A page that doesn't handle it gets a message from failedRequests.js.
+export class UploadError extends Error {
+  name = 'UploadError'
+}
+
 const FirebaseFileUpload = {
   async upload(jwt, data, extension) {
-    await window.firebase.auth().signInWithCustomToken(jwt)
+    try {
+      await window.firebase.auth().signInWithCustomToken(jwt)
 
-    const storage = window.firebase.storage()
+      const storage = window.firebase.storage()
+      // When the connection is lost, Firebase otherwise keeps trying for ten minutes before it says that it failed.
+      storage.setMaxUploadRetryTime(60000)
 
-    return new Promise((resolve, reject) => {
-      return storage
+      const file = await storage
         .ref()
         .child(`/uploaded/${Random.randomString(30)}.${extension}`)
         .put(data, { cacheControl: 'public, max-age=31536000' })
-        .then((file) =>
-          file.ref.getDownloadURL().then((url) => {
-            resolve(url)
-          }),
-        )
-        .catch(reject)
-    })
+
+      return await file.ref.getDownloadURL()
+    } catch (error) {
+      throw new UploadError(error.message, { cause: error })
+    }
   },
 }
 

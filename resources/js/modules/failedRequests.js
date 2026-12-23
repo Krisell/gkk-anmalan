@@ -1,11 +1,19 @@
 import axios from 'axios'
 import { useToast } from 'vue-toast-notification'
+import { UploadError } from './FirebaseFileUpload.js'
 
 const SESSION_EXPIRED = 'Sidan har varit öppen för länge. Ladda om den och försök igen. Du kan behöva logga in på nytt.'
 const NOT_LOADED = 'Något gick fel, och uppgifterna kunde inte hämtas. Försök igen.'
 const NOT_SAVED = 'Något gick fel, och ändringen kanske inte sparades. Försök igen.'
+const NOT_UPLOADED = 'Filen kunde inte laddas upp. Försök igen.'
 
-function messageFor({ config, response }) {
+function messageFor(error) {
+  if (error instanceof UploadError) {
+    // The page's sign-in to Firebase is only valid for an hour (App\Firebase::makeAdminJwt).
+    return error.cause?.code === 'auth/invalid-custom-token' ? SESSION_EXPIRED : NOT_UPLOADED
+  }
+
+  const { config, response } = error
   if (response?.status === 401 || response?.status === 419) {
     return SESSION_EXPIRED
   }
@@ -14,8 +22,9 @@ function messageFor({ config, response }) {
 }
 
 /**
- * Shows an error message for the requests that fail without the code that made them handling it. Call it after Sentry
- * is started, since both wrap Vue's error handler and Sentry reports the errors as handled if there already is one.
+ * Shows an error message for the requests and uploads that fail without the code that made them handling it. Call it
+ * after Sentry is started, since both wrap Vue's error handler and Sentry reports the errors as handled if there already
+ * is one.
  */
 export function showFailedRequests(app) {
   // Nobody can act on a message on the hall's screen, and in the live stream every viewer would see it.
@@ -27,12 +36,14 @@ export function showFailedRequests(app) {
   let leaving = false
 
   function show(error) {
-    if (!axios.isAxiosError(error)) {
+    const isUpload = error instanceof UploadError
+    if (!axios.isAxiosError(error) && !isUpload) {
       return
     }
 
-    // Leaving the page cancels its requests, which looks like an aborted request or a network error.
-    if (!error.response && (leaving || error.code === 'ECONNABORTED')) {
+    // Leaving the page cancels its requests, which looks like an aborted request or a network error. Uploads are shown
+    // anyway, since a signed PDF is downloaded, which looks like leaving the page, right before it is uploaded.
+    if (!isUpload && !error.response && (leaving || error.code === 'ECONNABORTED')) {
       return
     }
 
