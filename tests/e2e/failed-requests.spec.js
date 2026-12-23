@@ -1,7 +1,12 @@
 import { expect } from '@playwright/test'
-import { test, login, create } from './helpers.ts'
+import { test as base, login, create } from './helpers.ts'
 
 const NOT_SAVED = 'Något gick fel, och ändringen kanske inte sparades. Försök igen.'
+
+// Nothing is reported to Sentry from localhost, but it is from this address, which leads to the same server.
+const test = base.extend({
+  baseURL: ({ baseURL }, use) => use(baseURL.replace('//localhost', '//reported.localhost')),
+})
 
 let reportedToSentry
 
@@ -52,6 +57,25 @@ test('A failed request in an async click handler is shown and reported', async (
   await expect(toasts(page)).toHaveText(NOT_SAVED)
   // Reported as unhandled, as it was before there was a message.
   await expect.poll(() => reportedToSentry.some((data) => data.includes('"handled":false'))).toBe(true)
+})
+
+test('Errors on localhost are not reported', async ({ page, baseURL }) => {
+  const fail = (message) =>
+    page.evaluate(
+      (text) =>
+        void setTimeout(() => {
+          throw new Error(text)
+        }),
+      message,
+    )
+
+  await page.goto(baseURL.replace('reported.', ''))
+  await fail('from localhost')
+  await page.goto('/')
+  await fail('from the other address')
+
+  await expect.poll(() => reportedToSentry.some((data) => data.includes('from the other address'))).toBe(true)
+  expect(reportedToSentry.some((data) => data.includes('from localhost'))).toBe(false)
 })
 
 test('An expired session asks for a reload', async ({ page }) => {

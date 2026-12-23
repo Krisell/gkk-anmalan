@@ -108,7 +108,10 @@ for (const [name, load] of Object.entries(pages)) {
   app.component(name, defineAsyncComponent(load))
 }
 
-if (!window.location.hostname.endsWith('.test')) {
+// Errors during development and in the e2e tests are not reported.
+const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname) || location.hostname.endsWith('.test')
+
+if (!isLocal) {
   Sentry.init({
     app,
     dsn: 'https://8bc6e0c7e49295e24ee19574114b058c@o4509509926060032.ingest.de.sentry.io/4509509927174224',
