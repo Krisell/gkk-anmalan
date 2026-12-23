@@ -1,13 +1,13 @@
 # Push notifications
 
-Members can get notifications on their phone or computer about competitions they have not answered yet:
+Members can get notifications on their phone or computer about what they have not answered yet:
 
-- **New competitions** that are open for registration, the morning after they were added.
-- **Registration that closes soon**, three days before the last day.
+- **New competitions** that are open for registration.
+- **New events** that need helpers (_Ny funktionärsanmälan öppen_).
 
-`gkk:notify-members-of-competitions` sends them daily. Several competitions on the same morning are sent as one
-notification. Each member turns them on per device at `/profile`. On an iPhone that is only possible when the site is
-opened from the home screen, and it requires iOS 16.4.
+`gkk:notify-members` sends them the morning after they were added. Several competitions on the same morning are sent as
+one notification, and so are several events. Each member turns them on per device at `/profile`. On an iPhone that is
+only possible when the site is opened from the home screen, and it requires iOS 16.4.
 
 ## Turning them on
 
@@ -21,8 +21,8 @@ They are off until these are set on Laravel Cloud, followed by a redeploy:
 
 ## Who gets them
 
-Those who have turned them on have a bell in _Konton_, where there is also a filter for them. The page for emailing
-members about a competition can select the ones who don't get notifications.
+Those who have turned them on have a bell in _Konton_, where there is also a filter for them. The pages for emailing
+members about a competition or an event can select the ones who don't get notifications.
 
 That a notification was sent does not say that it was shown: the phone can have them silenced. Devices that no longer
 accept them are removed when a notification is sent.
@@ -31,10 +31,10 @@ accept them are removed when a notification is sent.
 
 1. Open the site from the home screen, go to _Profil_ → _Notiser_ and turn them on.
 2. _Skicka ett test_ sends one of each kind to your own devices.
-3. To try the real thing, add a competition and wait until the next morning, or run
-   `php artisan gkk:notify-members-of-competitions` on Laravel Cloud.
+3. To try the real thing, add a competition or an event and wait until the next morning, or run
+   `php artisan gkk:notify-members` on Laravel Cloud.
 
-A competition is only announced once, also when just a few can get the notifications. Those who get access later are not
+Each one is only announced once, also when just a few can get the notifications. Those who get access later are not
 told about the ones that were added before. Failed notifications are in the log as `Push notification failed`.
 
 ## Opening the page of a notification

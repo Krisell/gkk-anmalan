@@ -36,8 +36,7 @@ class RegistrationEmailController extends Controller
     {
         $registrable = $this->find($type, $id);
         $answered = $registrable->registrations()->pluck('user_id');
-        // Notifications are only about competitions.
-        $notified = $type === 'competitions' ? PushNotifications::receivers()->pluck('id') : collect();
+        $notified = PushNotifications::receivers()->pluck('id');
 
         $users = User::active()
             ->orderBy('first_name')

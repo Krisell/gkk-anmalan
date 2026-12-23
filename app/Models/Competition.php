@@ -21,7 +21,6 @@ class Competition extends Model
         'date' => 'datetime:Y-m-d',
         'end_date' => 'datetime:Y-m-d',
         'announced_at' => 'datetime',
-        'reminded_of_deadline' => 'datetime:Y-m-d',
     ];
 
     public function registrations(): HasMany

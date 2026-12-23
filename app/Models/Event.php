@@ -18,6 +18,7 @@ class Event extends Model
         'publish_list' => 'boolean',
         'deleted_at' => 'datetime',
         'last_registration_at' => 'datetime:Y-m-d',
+        'announced_at' => 'datetime',
     ];
 
     public function registrations(): HasMany

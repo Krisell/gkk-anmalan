@@ -6,7 +6,7 @@
       </span>
       <div>
         <h2 class="text-base font-semibold text-gray-900">Notiser</h2>
-        <p class="text-sm text-gray-500">Nya tävlingar, och när anmälan snart stänger</p>
+        <p class="text-sm text-gray-500">Nya tävlingar och funktionärsanmälningar</p>
       </div>
     </header>
 

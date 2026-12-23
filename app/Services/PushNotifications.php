@@ -3,11 +3,12 @@
 namespace App\Services;
 
 use App\Models\Competition;
+use App\Models\Event;
 use App\Models\SentPushMessage;
 use App\Models\User;
 use App\Notifications\PushMessage;
-use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -57,47 +58,70 @@ class PushNotifications
     public static function newCompetitions(Collection $competitions): PushMessage
     {
         if ($competitions->count() > 1) {
-            return self::message("{$competitions->count()} nya tävlingar", $competitions->pluck('name')->join(', ', ' och '));
+            return self::message("{$competitions->count()} nya tävlingar", self::names($competitions), '/competitions');
         }
 
         $competition = $competitions->firstOrFail();
-        $day = Str::ucfirst(self::day($competition->date));
 
-        return self::message("Ny tävling: {$competition->name}", collect([
-            collect([$day, $competition->location])->filter()->join(', '),
-            $competition->last_registration_at ? 'Anmäl dig senast '.self::day($competition->last_registration_at) : null,
-        ])->filter()->map(fn (string $sentence) => "{$sentence}.")->join(' '), $competition);
+        return self::message("Ny tävling: {$competition->name}", self::details($competition), "/competitions/{$competition->id}");
     }
 
-    /** @param  Collection<int, Competition>  $competitions */
-    public static function deadlines(Collection $competitions): PushMessage
+    /** @param  Collection<int, Event>  $events */
+    public static function newEvents(Collection $events): PushMessage
     {
-        if ($competitions->count() > 1) {
-            return self::message(
-                "Snart stänger anmälan till {$competitions->count()} tävlingar",
-                $competitions
-                    ->map(fn (Competition $competition) => "{$competition->name} (".self::day($competition->last_registration_at, 'D MMMM').')')
-                    ->join(', ', ' och '),
-            );
+        if ($events->count() > 1) {
+            return self::message("{$events->count()} nya funktionärsanmälningar öppna", self::names($events), '/events');
         }
 
-        $competition = $competitions->firstOrFail();
-        $day = $competition->last_registration_at?->isToday() ? 'idag' : self::day($competition->last_registration_at);
+        $event = $events->firstOrFail();
 
-        return self::message('Snart stänger anmälan', "Sista dagen att anmäla sig till {$competition->name} är {$day}.", $competition);
-    }
-
-    private static function message(string $title, string $body, ?Competition $competition = null): PushMessage
-    {
-        return new PushMessage(
-            $title,
-            Str::limit($body, 300),
-            $competition?->exists ? "/competitions/{$competition->id}" : '/competitions',
+        return self::message(
+            'Ny funktionärsanmälan öppen',
+            \trim("{$event->name}. ".self::details($event)),
+            "/events/{$event->id}",
         );
     }
 
-    private static function day(?CarbonInterface $date, string $format = 'dddd D MMMM'): string
+    /**
+     * One of each kind, about something made up.
+     *
+     * @return list<PushMessage>
+     */
+    public static function examples(): array
     {
-        return (string) $date?->locale('sv')->isoFormat($format);
+        $example = [
+            'location' => 'Göteborg',
+            'date' => today()->addMonth(),
+            'last_registration_at' => today()->addWeeks(2),
+        ];
+
+        return [
+            self::message('Ny tävling: Testtävlingen', self::details(new Competition($example)), '/competitions'),
+            self::message('Ny funktionärsanmälan öppen', 'Testtävlingen. '.self::details(new Event($example)), '/events'),
+        ];
+    }
+
+    private static function message(string $title, string $body, string $url): PushMessage
+    {
+        return new PushMessage($title, Str::limit($body, 300), $url);
+    }
+
+    private static function names(Collection $items): string
+    {
+        return $items->pluck('name')->join(', ', ' och ');
+    }
+
+    /** When, where and the last day to register, as far as they are known. */
+    private static function details(Competition|Event $item): string
+    {
+        return collect([
+            collect([Str::ucfirst(self::day($item->date)), $item->location])->filter()->join(', '),
+            $item->last_registration_at ? 'Anmäl dig senast '.self::day($item->last_registration_at) : null,
+        ])->filter()->map(fn (string $sentence) => "{$sentence}.")->join(' ');
+    }
+
+    private static function day(mixed $date): string
+    {
+        return $date ? Carbon::parse($date)->locale('sv')->isoFormat('dddd D MMMM') : '';
     }
 }
