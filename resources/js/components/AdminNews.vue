@@ -23,8 +23,12 @@
       input="news-content"
     ></trix-editor>
 
-    <Button v-if="!news" class="mt-2" @click="create"> Skapa nyhet </Button>
-    <Button v-if="news" class="mt-2" @click="update"> Uppdatera nyhet </Button>
+    <Button v-if="!news" class="mt-2" :disabled="uploads > 0" @click="create">
+      {{ uploads ? 'Laddar upp …' : 'Skapa nyhet' }}
+    </Button>
+    <Button v-if="news" class="mt-2" :disabled="uploads > 0" @click="update">
+      {{ uploads ? 'Laddar upp …' : 'Uppdatera nyhet' }}
+    </Button>
     <Button v-if="news" type="secondary" class="mt-2 ml-2" @click="$refs.deleteModal.show()"> Radera nyhet </Button>
 
     <Modal v-if="news" ref="deleteModal" :title="`Är du säker på att du vill radera ${news.title}?`">
@@ -47,12 +51,14 @@ import axios from 'axios'
 
 export default {
   components: { Breadcrumbs, Button, Modal },
-  props: ['news', 'jwt'],
+  props: ['news'],
   data() {
     return {
       title: '',
       body: '',
       published_at_date: '',
+      // The number of files being uploaded. The news would be saved without them.
+      uploads: 0,
     }
   },
   mounted() {
@@ -77,13 +83,16 @@ export default {
         }, progress * 10)
       })
 
+      this.uploads++
       try {
-        const url = await FirebaseFileUpload.upload(this.jwt, file, extension)
+        const url = await FirebaseFileUpload.upload(file, extension)
         event.attachment.setAttributes({ url: url, href: url })
       } catch (error) {
         // Otherwise the file still looks attached, but is missing from the news once saved.
         event.attachment.remove()
         throw error
+      } finally {
+        this.uploads--
       }
     })
   },

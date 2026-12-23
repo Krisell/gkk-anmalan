@@ -1,4 +1,5 @@
 import Random from '@krisell/random'
+import { firebaseToken } from './firebaseToken.js'
 
 // A failed upload. A page that doesn't handle it gets a message from failedRequests.js.
 export class UploadError extends Error {
@@ -6,9 +7,9 @@ export class UploadError extends Error {
 }
 
 const FirebaseFileUpload = {
-  async upload(jwt, data, extension) {
+  async upload(data, extension) {
     try {
-      await window.firebase.auth().signInWithCustomToken(jwt)
+      await window.firebase.auth().signInWithCustomToken(await firebaseToken())
 
       const storage = window.firebase.storage()
       // When the connection is lost, Firebase otherwise keeps trying for ten minutes before it says that it failed.

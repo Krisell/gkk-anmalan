@@ -210,7 +210,7 @@ const SIGNER_COLORS = ['#1d4ed8', '#b91c1c', '#047857', '#7c3aed', '#b45309', '#
 
 export default {
   components: { Breadcrumbs, Button, Modal, PdfViewer },
-  props: ['initialRequest', 'signUrls', 'users', 'folders', 'jwt'],
+  props: ['initialRequest', 'signUrls', 'users', 'folders'],
   data() {
     return {
       request: JSON.parse(JSON.stringify(this.initialRequest)),
@@ -458,7 +458,7 @@ export default {
         link.click()
 
         if (!this.request.completed_pdf_url) {
-          const url = await FirebaseFileUpload.upload(this.jwt, blob, 'pdf')
+          const url = await FirebaseFileUpload.upload(blob, 'pdf')
           await window.axios.post(`/admin/signature-requests/${this.request.id}/complete`, { completed_pdf_url: url })
           this.request.completed_pdf_url = url
         }

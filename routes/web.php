@@ -20,6 +20,7 @@ use App\Http\Controllers\DocumentFolderController;
 use App\Http\Controllers\DocumentsAdministratorController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventRegistrationController;
+use App\Http\Controllers\FirebaseTokenController;
 use App\Http\Controllers\FortnoxIntegrationController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImpersonationController;
@@ -152,6 +153,7 @@ Route::middleware('auth')->group(function () {
 
 Route::prefix('admin')->middleware(['auth', AdminMiddleware::class])->group(function () {
     Route::post('/impersonate/{userOrId}', [ImpersonationController::class, 'store']);
+    Route::get('/firebase-token', [FirebaseTokenController::class, 'show']);
 
     Route::patch('/competition-tasks/{task}', [CompetitionAdminTaskController::class, 'update']);
     Route::prefix('accounts')->group(function () {
