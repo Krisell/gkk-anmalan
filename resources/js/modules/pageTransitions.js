@@ -56,30 +56,3 @@ export function animatePageChanges() {
     }
   })
 }
-
-/** Shows a thin line in the navbar while the next page loads, since the app has nothing of its own that shows it. */
-export function showLoadingPage() {
-  const root = document.documentElement
-  let timeout
-
-  const stop = () => {
-    clearTimeout(timeout)
-    root.classList.remove('page-loading')
-  }
-
-  document.addEventListener('click', (event) => {
-    const link = event.target.closest?.('a[href]')
-    const opensHere = link && link.origin === window.location.origin && !link.target && !link.hasAttribute('download')
-    if (event.defaultPrevented || !opensHere || link.pathname === window.location.pathname) {
-      return
-    }
-
-    root.classList.add('page-loading')
-    // The link may have been to a file, which doesn't replace the page.
-    clearTimeout(timeout)
-    timeout = setTimeout(stop, 8000)
-  })
-
-  // Back on this page, which the phone kept as it was.
-  window.addEventListener('pageshow', stop)
-}

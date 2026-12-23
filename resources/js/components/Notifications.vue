@@ -19,7 +19,7 @@
       <li v-for="notification in notifications" :key="notification.id">
         <a
           :href="notification.url"
-          class="flex gap-3 px-4 py-4 transition-colors hover:bg-gray-50 sm:px-5"
+          class="pressable flex gap-3 px-4 py-4 transition-colors hover:bg-gray-50 sm:px-5"
           :class="{ 'bg-gkk/5': notification.unread }"
         >
           <span

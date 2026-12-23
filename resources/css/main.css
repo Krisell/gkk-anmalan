@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './page-transitions.css';
+@import './opening-page.css';
 
 /*
   Font Awesome is imported into the `base` layer so that Tailwind's

@@ -48,7 +48,7 @@
             v-for="card in cards"
             :key="card.href"
             :href="card.href"
-            class="group relative bg-white rounded-xl border border-gray-100 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all p-4 flex flex-col gap-6"
+            class="pressable group relative bg-white rounded-xl border border-gray-100 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all p-4 flex flex-col gap-6"
             :class="{ 'ring-1 ring-gkk/20 bg-gkk/5': card.admin }"
           >
             <div
@@ -171,7 +171,7 @@
 
           <a
             href="/register"
-            class="group flex flex-col rounded-2xl bg-white p-6 shadow-lg shadow-gkk/5 ring-1 ring-gray-900/10 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:ring-gkk/30"
+            class="pressable group flex flex-col rounded-2xl bg-white p-6 shadow-lg shadow-gkk/5 ring-1 ring-gray-900/10 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:ring-gkk/30"
           >
             <div
               class="flex h-12 w-12 items-center justify-center rounded-xl bg-gkk/10 text-gkk transition-colors group-hover:bg-gkk group-hover:text-white"

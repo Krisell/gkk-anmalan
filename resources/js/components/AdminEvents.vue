@@ -37,7 +37,7 @@
             </thead>
             <tbody class="bg-white">
               <tr
-                class="event-row"
+                class="pressable"
                 v-for="event in events"
                 :key="event.id"
                 @click.prevent="location(`/admin/events/${event.id}`)"
