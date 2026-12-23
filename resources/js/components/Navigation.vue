@@ -201,7 +201,7 @@ import CompetitionAdminTasks from '../modules/CompetitionAdminTasks.js'
 import { meetsHelperRequirement } from '../modules/HelperRequirement.js'
 
 export default {
-  props: ['user', 'unanswered', 'hasPendingPayments', 'adminTasks'],
+  props: ['user', 'unanswered', 'hasPendingPayments', 'adminTasks', 'helperRegistrations'],
   data() {
     return {
       pendingTasks: [...(this.adminTasks || [])],
@@ -318,7 +318,7 @@ export default {
       ]
     },
     meetsHelperRequirement() {
-      return meetsHelperRequirement(this.user?.event_registrations)
+      return meetsHelperRequirement(this.helperRegistrations)
     },
     isUserOlderThanOneMonth() {
       if (!this.user || !this.user.created_at) {

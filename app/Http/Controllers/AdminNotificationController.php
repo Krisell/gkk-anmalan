@@ -142,7 +142,7 @@ class AdminNotificationController extends Controller
             'url' => $row['url'],
             'is_test' => $row['is_test'],
             'sent_at' => Carbon::parse($row['sent_at']),
-            'sent_by' => $names[$row['sent_by']] ?? null,
+            'sent_by' => $names->get($row['sent_by']),
             'member' => (int) $row['members'] === 1 ? ($names[$row['member_id']] ?? null) : null,
             'members' => (int) $row['members'],
             'read_by' => (int) $row['read_by'],

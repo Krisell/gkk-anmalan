@@ -6,6 +6,7 @@
     :unanswered='@json($unanswered)'
     :admin-tasks='@json($adminTasks)'
     :has-pending-payments='@json($hasPendingPayment)'
+    :helper-registrations='@json($helperRegistrations)'
 ></gkk-navigation>
 
 @if ($cleaning)
@@ -14,7 +15,7 @@
 
 @auth
     @if ($user->granted_by != 0)
-    <gkk-news :user='@json($user)' :news='@json($news)'></gkk-news>
+    <gkk-news :user='@json($user)' :news='@json($news)' :older-count='@json($olderNewsCount)'></gkk-news>
     @endif
 @endauth
 

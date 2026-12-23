@@ -25,3 +25,22 @@ test('news with long titles and links fit on a phone', async ({ page }) => {
   await expect(news.getByRole('link', { name: link })).toBeVisible()
   expect(await overflow(page)).toBe(0)
 })
+
+test('the news from before the last year are shown when the member asks for them', async ({ page }) => {
+  await login(page)
+  const old = await create(page, 'NewsItem', {
+    title: 'Nyhet från 2021',
+    body: '<div>Text från 2021</div>',
+    published_at_date: '2021-03-28',
+  })
+  await create(page, 'NewsItem', { title: 'Ny nyhet', body: '<div>Text</div>' })
+  await page.goto('/insidan')
+  await expect(page.getByRole('heading', { name: 'Ny nyhet' }).first()).toBeVisible()
+  await expect(page.locator(`#news-${old.id}`)).toHaveCount(0)
+
+  await page.getByRole('button', { name: /^Visa äldre nyheter \(\d+\)$/ }).click()
+
+  await page.locator(`#news-${old.id}`).getByRole('heading', { name: 'Nyhet från 2021' }).click()
+  await expect(page.getByText('Text från 2021')).toBeVisible()
+  await expect(page.getByRole('button', { name: /Visa äldre nyheter/ })).toHaveCount(0)
+})
