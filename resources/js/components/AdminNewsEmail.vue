@@ -1,8 +1,15 @@
 <template>
   <div class="container mx-auto max-w-3xl px-4 sm:px-6">
-    <Breadcrumbs class="mb-6" title="Gör epostutskick" />
+    <Breadcrumbs class="mb-6" title="Gör epostutskick" :items="crumbs" />
 
-    <div class="bg-blue-50 border border-blue-100 text-blue-900 text-sm rounded-md px-4 py-3 mb-6">
+    <div v-if="registration" class="bg-blue-50 border border-blue-100 text-blue-900 text-sm rounded-md px-4 py-3 mb-6">
+      <p class="font-medium mb-1">Skicka ett mail om {{ registration.name }}</p>
+      <p class="text-blue-800">
+        Justera vid behov titel och innehåll nedan – ändringarna gäller endast detta utskick. De som inte har svarat är
+        valda från början.
+      </p>
+    </div>
+    <div v-else class="bg-blue-50 border border-blue-100 text-blue-900 text-sm rounded-md px-4 py-3 mb-6">
       <p class="font-medium mb-1">Skicka denna nyhet som epost</p>
       <p class="text-blue-800">
         Justera vid behov titel och innehåll nedan – ändringarna gäller endast detta utskick och påverkar inte nyheten
@@ -13,7 +20,7 @@
     </div>
 
     <input
-      placeholder="Nyhetens titel"
+      :placeholder="registration ? 'Mailets titel' : 'Nyhetens titel'"
       class="appearance-none rounded-md relative block w-full px-3 py-2 mb-4 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-hidden focus:border-gkk focus:ring-gkk focus:z-10 sm:text-sm sm:leading-5"
       v-model="item.title"
     />
@@ -80,13 +87,15 @@
         <div v-if="recipientsLoaded && !recipientsFailed">
           <p class="text-xs text-gray-600 mb-3">
             {{ selectedCount }} av {{ recipients.length }} aktiva medlemmar valda. {{ alreadySentCount }} har redan fått
-            detta mail.
+            detta mail<template v-if="registration"> och {{ answeredCount }} har svarat</template>.
           </p>
 
           <div class="flex flex-wrap gap-3 mb-3 text-xs">
             <button class="text-gkk underline" @click="selectAll">Markera alla</button>
             <button class="text-gkk underline" @click="selectNone">Avmarkera alla</button>
-            <button class="text-gkk underline" @click="selectUnsent">Markera endast de som inte fått det</button>
+            <button class="text-gkk underline" @click="selectUnsent">
+              Markera endast de som inte {{ registration ? 'svarat eller fått det' : 'fått det' }}
+            </button>
           </div>
 
           <div class="border rounded-sm max-h-80 overflow-y-auto bg-white">
@@ -100,8 +109,9 @@
                 <span>{{ recipient.name }}</span>
                 <span class="text-xs text-gray-500">{{ recipient.email }}</span>
               </span>
-              <span v-if="recipient.sent_at" class="text-xs text-gray-500">
-                Skickat {{ formatSentAt(recipient.sent_at) }}
+              <span class="text-right text-xs text-gray-500">
+                <span v-if="recipient.answered" class="ml-2">Har svarat</span>
+                <span v-if="recipient.sent_at" class="ml-2">Skickat {{ formatSentAt(recipient.sent_at) }}</span>
               </span>
             </label>
           </div>
@@ -123,7 +133,11 @@ import Button from './ui/Button.vue'
 
 export default {
   components: { Breadcrumbs, Button },
-  props: ['item'],
+  props: {
+    item: { type: Object, required: true },
+    // The event or competition the email is about. Without one it is about a news item.
+    registration: { type: Object, default: null },
+  },
   data() {
     return {
       status: '',
@@ -139,6 +153,29 @@ export default {
     }
   },
   computed: {
+    emailUrl() {
+      return this.registration
+        ? `/admin/${this.registration.type}/${this.item.id}/email`
+        : `/admin/news/email/${this.item.id}`
+    },
+    crumbs() {
+      if (!this.registration) {
+        return []
+      }
+
+      const { type, name } = this.registration
+
+      return [
+        {
+          name: type === 'events' ? 'Admin - Funktionärsanmälningar' : 'Admin - Tävlingsanmälan',
+          href: `/admin/${type}`,
+        },
+        { name, href: `/admin/${type}/${this.item.id}` },
+      ]
+    },
+    answeredCount() {
+      return this.recipients.filter((r) => r.answered).length
+    },
     selectedCount() {
       return this.selectedIds.length
     },
@@ -184,7 +221,7 @@ export default {
       const isFirstLoad = !this.recipientsLoaded
       this.loadingRecipients = true
       return axios
-        .get(`/admin/news/email/${this.item.id}/recipients`)
+        .get(`${this.emailUrl}/recipients`)
         .then((response) => {
           const previouslySentAt = new Map(this.recipients.map((r) => [r.id, r.sent_at]))
           this.recipients = response.data.recipients
@@ -214,7 +251,7 @@ export default {
       this.selectedIds = []
     },
     selectUnsent() {
-      this.selectedIds = this.recipients.filter((r) => !r.sent_at).map((r) => r.id)
+      this.selectedIds = this.recipients.filter((r) => !r.sent_at && !r.answered).map((r) => r.id)
     },
     formatSentAt(date) {
       return moment(date).locale('sv').format('YYYY-MM-DD HH:mm')
@@ -234,7 +271,7 @@ export default {
       this.sending = true
       this.status = ''
       axios
-        .post(`/admin/news/email/${this.item.id}/send`, {
+        .post(`${this.emailUrl}/send`, {
           title: this.item.title,
           body: this.item.body,
           user_ids: this.selectedIds,
