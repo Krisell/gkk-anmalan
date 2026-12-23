@@ -54,7 +54,7 @@ if (isInstalledApp()) {
   stayInSameWindow()
 
   // The app is only for Insidan.
-  if (window.location.pathname === '/') {
+  if (['/', '/app'].includes(window.location.pathname)) {
     window.location.replace('/insidan')
   }
 }
@@ -91,6 +91,7 @@ const pages = {
   LagSM: () => import('./components/LagSM.vue'),
   GkkEvent: () => import('./components/Event.vue'),
   GkkEvents: () => import('./components/Events.vue'),
+  GkkInstallApp: () => import('./components/InstallApp.vue'),
   GkkProfile: () => import('./components/Profile.vue'),
   GkkPushNotifications: () => import('./components/PushNotifications.vue'),
   GkkDocuments: () => import('./components/Documents.vue'),

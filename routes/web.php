@@ -83,6 +83,7 @@ Route::get('/prova-pa', [ProvaPaController::class, 'show']);
 Route::post('/prova-pa', [ProvaPaController::class, 'register'])->middleware('throttle:10,1');
 // Links and printable signs for the competition secretaries.
 Route::view('/sek', 'sek');
+Route::view('/app', 'install');
 
 Route::controller(LagSMController::class)->group(function () {
     Route::get('/lag-sm', 'index');

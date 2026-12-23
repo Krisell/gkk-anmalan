@@ -12,8 +12,8 @@
 
     <div class="px-5 py-5 text-sm text-gray-700 sm:px-6">
       <p v-if="state === 'unsupported' && isIos">
-        Öppna GKK från hemskärmen för att få notiser. Lägg till sidan där i Safari med Dela och sedan Lägg till på
-        hemskärmen.
+        Öppna GKK från hemskärmen för att få notiser.
+        <a href="/app" class="font-semibold text-gkk hover:underline">Så installerar du appen</a>
       </p>
       <p v-else-if="state === 'unsupported'">Den här webbläsaren stöder inte notiser.</p>
       <p v-else-if="state === 'blocked'">
