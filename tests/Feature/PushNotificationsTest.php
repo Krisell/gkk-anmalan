@@ -2,13 +2,12 @@
 
 use App\Models\Competition;
 use App\Models\Event;
-use App\Models\SentPushMessage;
 use App\Models\User;
 use App\Notifications\PushMessage;
 use App\Services\PushNotifications;
 use Illuminate\Http\Client\Request;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Notification;
 use Minishlink\WebPush\VAPID;
 
 beforeEach(function () {
@@ -19,6 +18,8 @@ beforeEach(function () {
         'gkk.push-notifications-for' => 'all',
     ]);
     $this->travelTo('2027-03-01 06:20:00');
+    Http::preventStrayRequests();
+    Http::fake(['web.push.apple.com/device-gone' => Http::response(status: 410), 'web.push.apple.com/*' => Http::response(status: 201)]);
 });
 
 /** What a browser sends when notifications are turned on in it. */
@@ -42,8 +43,10 @@ function memberWithNotifications(array $attributes = []): User
 /** The texts of what the member has got. */
 function messagesTo(User $user): array
 {
-    return Notification::sent($user, PushMessage::class)
-        ->map(fn (PushMessage $message) => [$message->title, $message->body, $message->url])
+    return $user->notifications()->reorder('id')->get()
+        ->map(fn (DatabaseNotification $notification) => [
+            $notification->data['title'], $notification->data['body'], $notification->data['url'],
+        ])
         ->all();
 }
 
@@ -113,8 +116,6 @@ test('the server only sends to the push services of the browsers', function (str
 ]);
 
 test('a test is sent only to the devices of the member', function () {
-    Http::preventStrayRequests();
-    Http::fake(['web.push.apple.com/*' => Http::response(status: 201)]);
     $member = memberWithNotifications();
     memberWithNotifications();
 
@@ -125,8 +126,8 @@ test('a test is sent only to the devices of the member', function () {
 });
 
 test('a device that no longer accepts notifications is removed', function () {
-    Http::fake(['web.push.apple.com/*' => Http::response(status: 410)]);
-    $member = memberWithNotifications();
+    $member = User::factory()->create();
+    $member->updatePushSubscription('https://web.push.apple.com/device-gone', ...\array_values(pushSubscription()['keys']));
 
     $this->actingAs($member)->postJson('/push-subscriptions/test')->assertUnprocessable();
 
@@ -134,7 +135,6 @@ test('a device that no longer accepts notifications is removed', function () {
 });
 
 test('a new competition is announced once, to those who test the notifications', function () {
-    Notification::fake();
     config(['gkk.push-notifications-for' => 'anna@example.com']);
     $anna = memberWithNotifications(['email' => 'anna@example.com']);
     memberWithNotifications();
@@ -149,18 +149,19 @@ test('a new competition is announced once, to those who test the notifications',
     expect(messagesTo($anna))->toBe([
         ['Ny tävling: Serie 1', 'Lördag 17 april, Göteborg. Anmäl dig senast torsdag 1 april.', "/competitions/{$competition->id}"],
     ]);
-    Notification::assertCount(1);
+    expect(DatabaseNotification::count())->toBe(1);
+    Http::assertSentCount(1);
 });
 
 test('those that members can not register for are not announced', function (array $attributes) {
-    Notification::fake();
     memberWithNotifications();
     Competition::factory()->create($attributes);
     Event::factory()->create($attributes);
 
     $this->artisan('gkk:notify-members');
 
-    Notification::assertNothingSent();
+    expect(DatabaseNotification::count())->toBe(0);
+    Http::assertNothingSent();
 })->with([
     'hidden' => [['show_status' => 'hide']],
     'closed' => [['last_registration_at' => '2027-02-28']],
@@ -170,7 +171,6 @@ test('those that members can not register for are not announced', function (arra
 ]);
 
 test('several new competitions are announced together', function () {
-    Notification::fake();
     $member = memberWithNotifications();
 
     foreach (['Serie 1' => '2027-04-17', 'Serie 2' => '2027-05-17', 'DM' => '2027-06-17'] as $name => $date) {
@@ -183,7 +183,6 @@ test('several new competitions are announced together', function () {
 });
 
 test('a new event is announced once', function () {
-    Notification::fake();
     $member = memberWithNotifications();
     $event = Event::factory()->create([
         'name' => 'Serie 1', 'date' => '2027-04-17', 'location' => 'Göteborg', 'last_registration_at' => '2027-04-01',
@@ -201,7 +200,6 @@ test('a new event is announced once', function () {
 });
 
 test('an event without a date is announced with only its name', function () {
-    Notification::fake();
     $member = memberWithNotifications();
     Event::factory()->create(['name' => 'Städdag']);
 
@@ -211,7 +209,6 @@ test('an event without a date is announced with only its name', function () {
 });
 
 test('several new events are announced together, and apart from the competitions', function () {
-    Notification::fake();
     $member = memberWithNotifications();
     Event::factory()->create(['name' => 'Serie 1', 'date' => '2027-04-17']);
     Event::factory()->create(['name' => 'Städdag', 'date' => '2027-05-17']);
@@ -225,7 +222,6 @@ test('several new events are announced together, and apart from the competitions
 });
 
 test('members who have already answered are not told', function () {
-    Notification::fake();
     [$anna, $bertil] = [memberWithNotifications(), memberWithNotifications()];
     Competition::factory()->create()->registrations()
         ->create(['user_id' => $bertil->id, 'status' => false, 'events' => '{}', 'gender' => 'M', 'weight_class' => '-83']);
@@ -237,7 +233,6 @@ test('members who have already answered are not told', function () {
 });
 
 test('what happened before somebody turned on the notifications is not sent afterwards', function () {
-    Notification::fake();
     config(['gkk.push-notifications-for' => null]);
     Competition::factory()->create();
     Event::factory()->create();
@@ -248,11 +243,11 @@ test('what happened before somebody turned on the notifications is not sent afte
     $this->travel(1)->day();
     $this->artisan('gkk:notify-members')->assertSuccessful();
 
-    Notification::assertNothingSent();
+    expect(DatabaseNotification::count())->toBe(0);
+    Http::assertNothingSent();
 });
 
 test('the app can ask which notifications were sent to the member', function () {
-    Http::fake(['web.push.apple.com/*' => Http::response(status: 201)]);
     $anna = memberWithNotifications();
     $bertil = memberWithNotifications();
     $competition = Competition::factory()->create(['date' => '2027-04-01', 'last_registration_at' => '2027-03-20']);
@@ -267,22 +262,82 @@ test('the app can ask which notifications were sent to the member', function () 
         ->and($messages[0]['tag'])->toBeUuid();
     $this->actingAs($bertil)->getJson('/push-subscriptions/messages')->assertJsonCount(3);
 
+    // One that is only in the list on the site can't have been tapped on the phone
+    $anna->pushSubscriptions()->delete();
+    PushNotifications::send($anna->fresh(), new PushMessage('Ny', 'Text', '/insidan'));
+    $this->actingAs($anna)->getJson('/push-subscriptions/messages')->assertJsonCount(1);
+
     $this->travel(1)->day();
     $this->actingAs($anna)->getJson('/push-subscriptions/messages')->assertExactJson([]);
 });
 
-test('a notification has the tag that the app is told about', function () {
-    $message = new PushMessage('Ny tävling', 'Anmäl dig', '/competitions/1');
+test('members without notifications on a device can read them on the site', function () {
+    $member = User::factory()->create();
+    $competition = Competition::factory()->create(['name' => 'Serie 1']);
+    $this->artisan('gkk:notify-members')->assertSuccessful();
+    Http::assertNothingSent();
 
-    expect($message->toWebPush()->toArray())->toMatchArray(['tag' => $message->tag, 'data' => ['url' => '/competitions/1']]);
+    $this->actingAs($member);
+    $this->get('/insidan')->assertSee(":unread-notifications='1'", false);
+    $first = $this->get('/notifications')->assertOk()->assertSee(":unread-notifications='0'", false);
+    $second = $this->get('/notifications');
+
+    expect($first->viewData('notifications')[0])
+        ->toMatchArray(['title' => 'Ny tävling: Serie 1', 'url' => "/competitions/{$competition->id}", 'unread' => true])
+        ->and($second->viewData('notifications')[0]['unread'])->toBeFalse();
 });
 
-test('old notifications are forgotten', function () {
-    PushNotifications::remember($member = User::factory()->create(), new PushMessage('Gammal', '', '/'));
-    $this->travel(8)->days();
-    PushNotifications::remember($member, new PushMessage('Ny', '', '/competitions'));
+test('a notification is read when the member opens the page it is about', function () {
+    $member = User::factory()->create();
+    [$first, $second] = Competition::factory()->count(2)->create();
+
+    foreach ([$first, $second] as $competition) {
+        PushNotifications::send($member, PushNotifications::newCompetitions(collect([$competition])));
+    }
+    $unread = fn () => $member->unreadNotifications()->get()->pluck('data.url')->all();
+
+    // An admin who looks at the site as the member
+    $this->actingAs($member)->withSession(['original_impersonating_user' => 1])->get("/competitions/{$first->id}")->assertOk();
+    $this->get('/notifications')->assertOk();
+    expect($unread())->toHaveCount(2);
+
+    $this->withSession(['original_impersonating_user' => null])->get("/competitions/{$first->id}")->assertOk();
+    expect($unread())->toBe(["/competitions/{$second->id}"]);
+});
+
+test('members only see their own notifications', function () {
+    PushNotifications::send(User::factory()->create(), new PushMessage('Hemlig', 'Text', '/insidan'));
+
+    expect($this->actingAs(User::factory()->create())->get('/notifications')->viewData('notifications'))->toBeEmpty();
+    $this->getJson('/push-subscriptions/messages')->assertExactJson([]);
+});
+
+test('the notification on the phone has the tag that the app is told about', function () {
+    $member = User::factory()->create();
+    PushNotifications::send($member, $message = new PushMessage('Ny tävling', 'Anmäl dig', '/competitions/1'));
+
+    expect($message->toWebPush()->toArray())
+        ->toMatchArray(['tag' => $member->notifications()->sole()->id, 'data' => ['url' => '/competitions/1']]);
+});
+
+test('a device that fails does not stop the notifications to the others', function () {
+    $anna = User::factory()->create();
+    $anna->updatePushSubscription('https://web.push.apple.com/broken', 'not a key', 'not a token');
+    $bertil = memberWithNotifications();
+    Competition::factory()->create();
 
     $this->artisan('gkk:notify-members')->assertSuccessful();
 
-    expect(SentPushMessage::pluck('url')->all())->toBe(['/competitions']);
+    expect($anna->notifications()->sole()->devices)->toBe(0)
+        ->and($bertil->notifications()->sole()->devices)->toBe(1);
+});
+
+test('old notifications are removed', function () {
+    PushNotifications::send($member = User::factory()->create(), new PushMessage('Gammal', 'Text', '/insidan'));
+    $this->travel(7)->months();
+    PushNotifications::send($member, new PushMessage('Ny', 'Text', '/insidan'));
+
+    $this->artisan('gkk:notify-members')->assertSuccessful();
+
+    expect(messagesTo($member))->toBe([['Ny', 'Text', '/insidan']]);
 });

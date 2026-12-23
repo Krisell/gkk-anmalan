@@ -1,0 +1,143 @@
+<template>
+  <div class="mx-auto max-w-4xl px-4 sm:px-6">
+    <Breadcrumbs class="mb-6" title="Notiser" />
+
+    <section class="rounded-2xl bg-white p-5 shadow-xs ring-1 ring-gray-900/5 sm:p-6">
+      <h2 class="text-base font-semibold text-gray-900">Skicka till en medlem</h2>
+      <p class="mt-1 text-sm text-gray-500">
+        Medlemmen ser den under klockan på Insidan, och på mobilen om medlemmen har slagit på notiser.
+      </p>
+      <form class="mt-4 grid gap-4 sm:grid-cols-2" @submit.prevent="send">
+        <label class="block text-sm font-medium text-gray-700">
+          Medlem
+          <select v-model="form.user_id" required :class="field">
+            <option :value="null" disabled>Välj medlem</option>
+            <option v-for="member in members" :key="member.id" :value="member.id">
+              {{ member.first_name }} {{ member.last_name }}{{ member.has_notifications ? ' (notiser på)' : '' }}
+            </option>
+          </select>
+        </label>
+        <label class="block text-sm font-medium text-gray-700">
+          Öppnar sidan
+          <select v-model="form.url" :class="field">
+            <option v-for="(name, url) in pages" :key="url" :value="url">{{ name }}</option>
+          </select>
+        </label>
+        <label class="block text-sm font-medium text-gray-700 sm:col-span-2">
+          Rubrik
+          <input v-model.trim="form.title" required maxlength="100" :class="field" />
+        </label>
+        <label class="block text-sm font-medium text-gray-700 sm:col-span-2">
+          Text
+          <textarea v-model.trim="form.body" required maxlength="300" rows="2" :class="field"></textarea>
+        </label>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 sm:col-span-2">
+          <Button type="primary" :disabled="busy">Skicka</Button>
+          <p v-if="result" role="status" class="text-sm text-gray-700">{{ result }}</p>
+        </div>
+      </form>
+    </section>
+
+    <h2 class="mb-3 mt-8 text-base font-semibold text-gray-900">Skickade</h2>
+    <ul
+      v-if="sent.length > 0"
+      data-testid="sent"
+      class="divide-y divide-gray-100 overflow-hidden rounded-2xl bg-white shadow-xs ring-1 ring-gray-900/5"
+    >
+      <li v-for="(notification, index) in sent" :key="index" class="gap-6 px-5 py-4 sm:flex sm:justify-between sm:px-6">
+        <div class="min-w-0">
+          <a :href="notification.url" class="font-semibold text-gray-900 hover:text-gkk hover:underline">{{
+            notification.title
+          }}</a>
+          <span
+            v-if="notification.is_test"
+            class="ml-2 inline-flex rounded-full bg-gray-100 px-2 text-xs font-semibold leading-5 text-gray-600"
+            >Test</span
+          >
+          <p class="mt-0.5 text-sm text-gray-600">{{ notification.body }}</p>
+          <p class="mt-1 text-xs text-gray-400">
+            {{ formatDateTime(notification.sent_at) }}
+            <template v-if="notification.sent_by"> · Av {{ notification.sent_by }}</template>
+          </p>
+        </div>
+        <dl class="mt-2 shrink-0 text-sm text-gray-600 sm:mt-0 sm:text-right">
+          <dt class="sr-only">Till</dt>
+          <dd class="font-medium text-gray-900">
+            {{
+              notification.member ?? `${notification.members} ${notification.members === 1 ? 'medlem' : 'medlemmar'}`
+            }}
+          </dd>
+          <dd>{{ onDevices(notification) }}</dd>
+          <dd>{{ readBy(notification) }}</dd>
+        </dl>
+      </li>
+    </ul>
+    <p v-else class="text-sm text-gray-500">Inga notiser har skickats än.</p>
+    <p class="mt-3 text-xs text-gray-400">
+      Läst betyder att medlemmen har öppnat sidan som notisen handlar om, eller listan med notiser. Notiser sparas i ett
+      halvår.
+    </p>
+  </div>
+</template>
+
+<script setup>
+import { reactive, ref } from 'vue'
+import axios from 'axios'
+import Breadcrumbs from './ui/Breadcrumbs.vue'
+import Button from './ui/Button.vue'
+import { formatDateTime } from '../utils/date.js'
+
+const props = defineProps({
+  initialSent: { type: Array, required: true },
+  members: { type: Array, required: true },
+  pages: { type: Object, required: true },
+})
+
+const field =
+  'mt-1 block w-full rounded-md border-0 px-3 py-2 text-base font-normal text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-gkk sm:text-sm'
+
+const sent = ref(props.initialSent)
+const busy = ref(false)
+const result = ref('')
+
+// The link in the settings of a member in Konton
+const chosen = Number(new URLSearchParams(window.location.search).get('member'))
+const form = reactive({
+  user_id: props.members.some(({ id }) => id === chosen) ? chosen : null,
+  title: 'Test från GKK',
+  body: 'Det här är en testnotis.',
+  url: Object.keys(props.pages)[0],
+})
+
+async function send() {
+  const { first_name: name } = props.members.find(({ id }) => id === form.user_id)
+  busy.value = true
+  result.value = ''
+  try {
+    const { data } = await axios.post('/admin/notifications', form)
+    sent.value = data.sent
+    result.value =
+      data.devices > 0
+        ? `Skickad till ${name}, på ${data.devices} ${data.devices === 1 ? 'enhet' : 'enheter'}.`
+        : `${name} får den inte på mobilen, men ser den under klockan på Insidan.`
+  } finally {
+    busy.value = false
+  }
+}
+
+function onDevices({ members, on_devices: count }) {
+  if (members === 1) {
+    return count ? 'På mobilen' : 'Inte på mobilen'
+  }
+
+  return `${count} på mobilen`
+}
+
+function readBy({ members, read_by: count }) {
+  if (members === 1) {
+    return count ? 'Läst' : 'Inte läst'
+  }
+
+  return `${count} har läst`
+}
+</script>
