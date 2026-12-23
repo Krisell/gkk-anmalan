@@ -7,6 +7,7 @@ use App\Http\Middleware\LogVisitsMiddleware;
 use App\Http\Middleware\LowercaseEmails;
 use App\Http\Middleware\RedirectToMainDomainMiddleware;
 use App\Http\Middleware\SuperadminMiddleware;
+use App\Http\Middleware\ViewAsMemberMiddleware;
 use App\Providers\AppServiceProvider;
 use Illuminate\Auth\Middleware\Authorize;
 use Illuminate\Console\Scheduling\Schedule;
@@ -61,6 +62,7 @@ return Application::configure(basePath: \dirname(__DIR__))
             LowercaseEmails::class,
             LogVisitsMiddleware::class,
             EnsureUserIsNotInactivatedMiddleware::class,
+            ViewAsMemberMiddleware::class,
         ]);
 
         // Everything that decides who may make a request runs before the route model binding, so that a guest or a
@@ -71,6 +73,7 @@ return Application::configure(basePath: \dirname(__DIR__))
             AuthenticatesRequests::class,
             ThrottleRequests::class,
             AuthenticateSession::class,
+            ViewAsMemberMiddleware::class,
             AdminMiddleware::class,
             SuperadminMiddleware::class,
             ValidateSignature::class,

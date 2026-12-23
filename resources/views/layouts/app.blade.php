@@ -49,6 +49,7 @@
     :site='@json($site ?? '')' 
     :view='@json($view ?? '')'
     :impersonating='@json(session()->has('original_impersonating_user'))'
+    :viewing-as-member='@json(session()->has(App\Http\Middleware\ViewAsMemberMiddleware::SESSION_KEY))'
 ></gkk-header>
 
 <main class="{{ !empty($site) ? 'flex-1' : 'mt-16' }} @yield('main-class', 'page-transition-subtle')">

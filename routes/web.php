@@ -49,6 +49,7 @@ use App\Http\Controllers\SignatureController;
 use App\Http\Controllers\SignatureRequestAdminController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\SlideshowController;
+use App\Http\Controllers\ViewAsMemberController;
 use App\Http\Middleware\AdminMiddleware;
 use App\Http\Middleware\EnsureAgreementsAreSignedMiddleware;
 use App\Http\Middleware\GrantedUserMiddleware;
@@ -115,6 +116,7 @@ Route::prefix('auth/google')->controller(AuthController::class)->group(function 
 
 Route::middleware('auth')->group(function () {
     Route::delete('/impersonate', [ImpersonationController::class, 'delete']);
+    Route::delete('/view-as-member', [ViewAsMemberController::class, 'delete']);
 
     Route::prefix('admin')->middleware(SuperadminMiddleware::class)->group(function () {
         Route::post('/accounts/promote/{user}', [AccountController::class, 'promote']);
@@ -175,6 +177,7 @@ Route::middleware('auth')->group(function () {
 
 Route::prefix('admin')->middleware(['auth', AdminMiddleware::class])->group(function () {
     Route::post('/impersonate/{userOrId}', [ImpersonationController::class, 'store']);
+    Route::post('/view-as-member', [ViewAsMemberController::class, 'store']);
     Route::get('/firebase-token', [FirebaseTokenController::class, 'show']);
 
     Route::patch('/competition-tasks/{task}', [CompetitionAdminTaskController::class, 'update']);
