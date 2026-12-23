@@ -36,14 +36,16 @@
     <div v-if="item && item.id" class="mt-6 border border-gray-200 rounded-md bg-white overflow-hidden">
       <button
         type="button"
-        class="w-full flex items-center justify-between text-left px-4 py-3 hover:bg-gray-50 transition-colors"
+        class="w-full flex items-center justify-between gap-3 text-left px-4 py-3 hover:bg-gray-50 transition-colors"
         :class="{ 'border-b border-gray-200': sendoutOpen }"
         @click="toggleSendoutPanel"
       >
         <span class="flex items-center gap-3">
           <i class="fa fa-paper-plane text-gkk"></i>
-          <span class="font-medium">Skicka som mail</span>
-          <span class="text-xs text-gray-500">Förhandsgranska, gör provutskick eller skicka till medlemmar</span>
+          <span class="flex flex-col gap-x-3 sm:flex-row sm:items-center">
+            <span class="font-medium">Skicka som mail</span>
+            <span class="text-xs text-gray-500">Förhandsgranska, gör provutskick eller skicka till medlemmar</span>
+          </span>
         </span>
         <i class="fa text-gray-400" :class="sendoutOpen ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
       </button>

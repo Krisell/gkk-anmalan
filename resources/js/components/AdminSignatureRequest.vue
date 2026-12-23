@@ -52,14 +52,14 @@
         <div class="flex gap-2 mt-3">
           <select
             v-model="selectedUserId"
-            class="form-select block w-64 sm:text-sm sm:leading-5 border-gray-300 rounded-md p-2 border"
+            class="form-select block min-w-0 flex-1 sm:max-w-64 sm:text-sm sm:leading-5 border-gray-300 rounded-md p-2 border"
           >
             <option :value="null" disabled>Välj medlem...</option>
             <option v-for="user in availableUsers" :key="user.id" :value="user.id">
               {{ user.first_name }} {{ user.last_name }}
             </option>
           </select>
-          <Button type="secondary" @click="addSigner"><i class="fa fa-plus mr-2"></i>Lägg till</Button>
+          <Button class="shrink-0" type="secondary" @click="addSigner"><i class="fa fa-plus mr-2"></i>Lägg till</Button>
         </div>
       </div>
     </div>

@@ -34,7 +34,9 @@
                   </div>
                 </td>
                 <td class="px-6 py-2 whitespace-no-wrap border-b border-gray-200">
-                  <div class="text-sm leading-5 text-gray-500 text-center">{{ dateString(account.created_at) }}</div>
+                  <div class="text-sm leading-5 text-gray-500 text-center whitespace-nowrap">
+                    {{ dateString(account.created_at) }}
+                  </div>
                 </td>
 
                 <td
@@ -281,10 +283,12 @@
                     </div>
                   </td>
                   <td class="px-6 py-2 whitespace-no-wrap border-b border-gray-200">
-                    <div class="text-sm leading-5 text-gray-500 text-center">{{ dateString(account.created_at) }}</div>
+                    <div class="text-sm leading-5 text-gray-500 text-center whitespace-nowrap">
+                      {{ dateString(account.created_at) }}
+                    </div>
                   </td>
                   <td class="px-6 py-2 whitespace-no-wrap border-b border-gray-200">
-                    <div class="text-sm leading-5 text-gray-500 text-center">
+                    <div class="text-sm leading-5 text-gray-500 text-center whitespace-nowrap">
                       {{ dateString(account.last_visited_at) }}
                     </div>
                   </td>
@@ -467,7 +471,9 @@
                   </div>
                 </td>
                 <td class="px-6 py-2 whitespace-no-wrap border-b border-gray-200">
-                  <div class="text-sm leading-5 text-gray-500 text-center">{{ dateString(account.created_at) }}</div>
+                  <div class="text-sm leading-5 text-gray-500 text-center whitespace-nowrap">
+                    {{ dateString(account.created_at) }}
+                  </div>
                 </td>
 
                 <td

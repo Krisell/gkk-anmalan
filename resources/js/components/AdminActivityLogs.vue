@@ -4,8 +4,8 @@
 
     <!-- Filters -->
     <div class="flex flex-col items-center mb-6">
-      <div class="flex flex-wrap justify-center gap-4 mb-4">
-        <div class="flex flex-col gap-2">
+      <div class="mb-4 flex w-full flex-wrap justify-center gap-4 sm:w-auto">
+        <div class="flex w-full flex-col gap-2 sm:w-auto">
           <label class="text-sm font-medium text-gray-700">Händelse</label>
           <select
             v-model="filters.action"
@@ -18,7 +18,7 @@
       </div>
 
       <!-- Search -->
-      <div class="relative rounded-md shadow-xs w-64">
+      <div class="relative w-full rounded-md shadow-xs sm:w-64">
         <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
           <i class="fa fa-search text-gray-400"></i>
         </div>
