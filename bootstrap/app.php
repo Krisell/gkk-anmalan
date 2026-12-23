@@ -89,6 +89,9 @@ return Application::configure(basePath: \dirname(__DIR__))
         // hour off and the task would not run. In Swedish time these run an hour later in summer.
         $schedule->command('gkk:notify-competition-deadlines')->dailyAt('06:20')->timezone('UTC');
 
+        // Does nothing until CLEANING_REMINDERS_ENABLED is on (see docs/cleaning.md).
+        $schedule->command('gkk:remind-cleaners')->dailyAt('06:20')->timezone('UTC');
+
         // New club records from data.styrkelyft.se, before the publish below (adding one also publishes the slideshow).
         $schedule->command('gkk:import-club-records')->dailyAt('06:20')->timezone('UTC');
 
