@@ -77,7 +77,7 @@
 
     <article class="group relative grid overflow-hidden rounded-3xl bg-gkk shadow-xl shadow-gkk/20 md:grid-cols-5">
       <div class="relative h-56 overflow-hidden md:col-span-2 md:h-auto">
-        <img src="{{ $img }}tavling-min.jpg" alt="" class="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105">
+        <img src="/img/photos/bankpress-klovare.webp" alt="" class="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" style="object-position: 40% 50%">
         <div class="absolute inset-0 bg-gradient-to-t from-gkk/80 to-transparent md:bg-gradient-to-r md:from-transparent md:to-gkk"></div>
       </div>
       <div class="relative p-6 sm:p-10 md:col-span-3">
@@ -185,8 +185,8 @@
     <div class="relative mx-auto w-full max-w-lg lg:max-w-none">
       <div class="absolute -inset-4 -z-10 rotate-2 rounded-[2rem] bg-gradient-to-br from-gkk/10 to-gkk-lightest/30"></div>
       <div class="grid grid-cols-5 gap-4">
-        <img src="{{ $img }}bjorn_och_klas-min.jpeg" alt="Lyftare går in på flaket" loading="lazy" class="col-span-3 h-80 w-full rounded-2xl object-cover shadow-lg sm:h-96">
-        <img src="{{ $img }}clara-min.jpg" alt="" loading="lazy" class="col-span-2 mt-12 h-80 w-full rounded-2xl object-cover shadow-lg sm:h-96">
+        <img src="/img/photos/kram.webp" alt="Två lyftare kramas" loading="lazy" class="col-span-3 h-80 w-full rounded-2xl object-cover shadow-lg sm:h-96" style="object-position: 50% 20%">
+        <img src="/img/photos/klubbtroja-pokaler.webp" alt="" loading="lazy" class="col-span-2 mt-12 h-80 w-full rounded-2xl object-cover shadow-lg sm:h-96" style="object-position: 50% 30%">
       </div>
       <div class="absolute -bottom-6 left-6 flex items-center gap-4 rounded-2xl bg-white px-5 py-4 shadow-xl ring-1 ring-gray-900/5">
         <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-gkk text-white">
