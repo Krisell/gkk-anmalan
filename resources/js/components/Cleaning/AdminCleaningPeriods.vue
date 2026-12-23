@@ -14,9 +14,10 @@
         <span
           v-for="cleaner in period.cleaners"
           :key="cleaner.id"
-          v-tooltip="lastVisit(cleaner.id)"
+          v-tooltip="tooltip(cleaner)"
           class="inline-flex items-center gap-1.5 rounded-full bg-gkk/10 py-1 pl-3 pr-2 text-sm text-gkk"
         >
+          <i v-if="cleaner.picked" class="fa fa-hand-pointer-o text-xs" aria-label="Valde själv"></i>
           {{ cleaner.name }}
           <button
             type="button"
@@ -27,7 +28,9 @@
             <i class="fa fa-times" aria-hidden="true"></i>
           </button>
         </span>
-        <span v-if="period.cleaners.length < 3" class="text-xs font-medium text-amber-700">Få i gruppen</span>
+        <span v-if="!picking && period.cleaners.length < 3" class="text-xs font-medium text-amber-700"
+          >Få i gruppen</span
+        >
         <select
           class="rounded-lg border border-gray-300 py-1 pl-2 pr-9 text-sm text-gray-600 focus:border-gkk focus:outline-hidden focus:ring-1 focus:ring-gkk"
           :aria-label="`Lägg till i vecka ${period.weeks}`"
@@ -36,21 +39,26 @@
           <option value="">Lägg till …</option>
           <option v-for="member in available(period)" :key="member.id" :value="member.id">{{ member.name }}</option>
         </select>
+        <CleaningTaskStatus class="basis-full" :period="period" />
       </div>
     </li>
   </ul>
 </template>
 
 <script setup>
+import CleaningTaskStatus from './CleaningTaskStatus.vue'
+
 const props = defineProps({
+  picking: Boolean,
   periods: { type: Array, required: true },
   members: { type: Array, required: true },
 })
 const emit = defineEmits(['add', 'remove'])
 
-function lastVisit(id) {
+function tooltip({ id, picked }) {
   const date = props.members.find((member) => member.id === id)?.last_visited_on
-  return date ? `Senast på Insidan ${date}` : 'Har aldrig varit på Insidan'
+  const lastVisit = date ? `Senast på Insidan ${date}` : 'Har aldrig varit på Insidan'
+  return picked ? `Valde perioden själv. ${lastVisit}` : lastVisit
 }
 
 function available(period) {

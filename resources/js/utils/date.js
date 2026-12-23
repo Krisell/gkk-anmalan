@@ -48,21 +48,27 @@ export function getSwedishMonthName(monthIndex) {
 }
 
 /**
+ * @param {Date} date
+ * @return {string} - The date where the user is, e.g. '2027-01-11'
+ */
+export function toDateString(date) {
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${date.getFullYear()}-${month}-${day}`
+}
+
+/**
  * This week's Monday and the ones after it, to choose from
  *
  * @param {Date} from - A day in the first week
  * @param {number} count - The number of Mondays
- * @return {{date: string, label: string}[]} - E.g. { date: '2027-01-11', label: 'Vecka 2 (11 januari)' }
+ * @return {{date: string, label: string}[]} - E.g. { date: '2027-01-11', label: 'Vecka 2 (11 januari 2027)' }
  */
 export function upcomingMondays(from, count) {
   return Array.from({ length: count }, (_, index) => {
     const monday = new Date(from.getFullYear(), from.getMonth(), from.getDate() - ((from.getDay() + 6) % 7) + index * 7)
-    const month = String(monday.getMonth() + 1).padStart(2, '0')
-    const day = String(monday.getDate()).padStart(2, '0')
+    const day = `${monday.getDate()} ${getSwedishMonthName(monday.getMonth())} ${monday.getFullYear()}`
 
-    return {
-      date: `${monday.getFullYear()}-${month}-${day}`,
-      label: `Vecka ${getISOWeek(monday)} (${monday.getDate()} ${getSwedishMonthName(monday.getMonth())})`,
-    }
+    return { date: toDateString(monday), label: `Vecka ${getISOWeek(monday)} (${day})` }
   })
 }

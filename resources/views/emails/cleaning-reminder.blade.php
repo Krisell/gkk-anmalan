@@ -13,6 +13,16 @@ Din grupp städar klubblokalen {{ $period->dates() }} (vecka {{ $period->weeks()
 
 Kan du inte städa då? Du ansvarar själv för att byta tillfälle med någon annan.
 
+**Att göra:**
+
+@foreach ($period::TASKS as $task)
+- {{ $task }}
+@endforeach
+
+{{ $period::SUPPLIES }}
+
+Kryssa i det ni har gjort på Insidan när ni har städat.
+
 @component('mail::button', ['url' => url('/cleaning')])
 Visa städschemat
 @endcomponent

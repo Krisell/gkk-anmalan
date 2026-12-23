@@ -5,11 +5,7 @@
     <div class="mb-8 rounded-lg border border-gray-200 bg-white p-5 text-sm text-gray-700 shadow-xs">
       <p>
         <strong>Schemat:</strong>
-        {{
-          active.length
-            ? `Aktivt. Medlemmarna ser det på Insidan. Sista perioden är vecka ${active[active.length - 1].weeks}.`
-            : 'Vilande. Medlemmarna ser inget om städning.'
-        }}
+        {{ status }}
       </p>
       <p class="mt-1">
         <strong>Påminnelser via mail:</strong>
@@ -24,36 +20,65 @@
       </Button>
     </div>
 
-    <section class="mb-10">
+    <section v-if="!isPicking && !hasPicks" class="mb-10">
       <h2 class="mb-3 text-lg font-semibold text-gray-900">Nytt schema</h2>
-      <form
-        class="flex flex-wrap items-end gap-4 rounded-lg border border-gray-200 bg-white p-5 shadow-xs"
-        @submit.prevent="randomize"
-      >
-        <label class="block">
-          <span class="mb-1.5 block text-sm font-medium text-gray-700">Börjar</span>
-          <select v-model="form.starts_on" :class="[inputClass, 'pr-10']">
-            <option v-for="monday in mondays" :key="monday.date" :value="monday.date">{{ monday.label }}</option>
-          </select>
-        </label>
-        <Button :disabled="busy || rotation.length === 0">
-          {{ draft.length ? 'Slumpa om utkastet' : 'Slumpa ett utkast' }}
-        </Button>
-        <p class="basis-full text-sm text-gray-500">
+      <div class="rounded-lg border border-gray-200 bg-white p-5 shadow-xs">
+        <p class="mb-4 text-sm text-gray-600">
           {{ rotation.length }} medlemmar ger {{ groupCount }} {{ groupCount === 1 ? 'grupp' : 'grupper' }} med två
           veckor var, alltså {{ groupCount * 2 }} veckor. Det är 4 personer i varje grupp, eller 5 i några av dem om det
           inte går jämnt ut. Varje grupp får både medlemmar som ofta är inne på Insidan och sådana som sällan är det.
-          Utkastet syns bara för administratörer.
         </p>
-      </form>
+        <div class="flex flex-wrap items-end gap-4">
+          <label class="block">
+            <span class="mb-1.5 block text-sm font-medium text-gray-700">Börjar</span>
+            <select v-model="form.starts_on" :class="[inputClass, 'pr-10']">
+              <option v-for="monday in mondays" :key="monday.date" :value="monday.date">{{ monday.label }}</option>
+            </select>
+          </label>
+          <label class="block">
+            <span class="mb-1.5 block text-sm font-medium text-gray-700">Sista dag att välja</span>
+            <input v-model="form.pick_until" type="date" :min="today" :class="inputClass" />
+          </label>
+          <Button :disabled="busy || rotation.length === 0 || !form.pick_until" @click="openPicksModal.show()">
+            Låt medlemmarna välja
+          </Button>
+          <Button type="secondary" :disabled="busy || rotation.length === 0" @click="randomize">
+            {{ draft.length ? 'Slumpa om utkastet' : 'Slumpa alla direkt' }}
+          </Button>
+        </div>
+        <p class="mt-3 text-sm text-gray-500">
+          När medlemmarna väljer kan {{ schedule.seats }} i varje grupp välja sin period. Sedan slumpar du resten till
+          ett utkast, som bara syns för administratörer tills du aktiverar det.
+        </p>
+      </div>
     </section>
 
-    <section v-if="draft.length" class="mb-10" data-testid="draft">
+    <section v-if="isPicking" class="mb-10" data-testid="picking">
+      <div class="mb-3 flex flex-wrap items-center gap-3">
+        <h2 class="mr-auto text-lg font-semibold text-gray-900">Medlemmarna väljer</h2>
+        <Button type="secondary" :disabled="busy" @click="discardModal.show()">Avbryt valet</Button>
+        <Button :disabled="busy" @click="schedule.picksAreOpen ? randomizeRestModal.show() : randomizeRest()">
+          Slumpa resten
+        </Button>
+      </div>
+      <p class="mb-3 text-sm" :class="schedule.picksAreOpen ? 'text-gray-600' : 'text-amber-700'">
+        {{
+          schedule.picksAreOpen
+            ? `Öppet till och med ${schedule.pickUntil}.`
+            : `Valet stängde efter ${schedule.pickUntil}. Slumpa resten, och aktivera sedan schemat.`
+        }}
+        {{ pickCount }} av {{ rotation.length }} har valt.
+      </p>
+      <AdminCleaningPeriods picking :periods="draft" :members="members" @add="add" @remove="remove" />
+    </section>
+
+    <section v-else-if="draft.length" class="mb-10" data-testid="draft">
       <div class="mb-3 flex flex-wrap items-center gap-3">
         <h2 class="mr-auto text-lg font-semibold text-gray-900">Utkast</h2>
-        <Button type="secondary" :disabled="busy" @click="change('delete', '/admin/cleaning/draft')">
+        <Button type="secondary" :disabled="busy" @click="hasPicks ? discardModal.show() : discard()">
           Kasta utkastet
         </Button>
+        <Button v-if="hasPicks" type="secondary" :disabled="busy" @click="randomizeRest()">Slumpa om resten</Button>
         <Button :disabled="busy" @click="activateModal.show()">Aktivera schemat</Button>
       </div>
       <AdminCleaningPeriods :periods="draft" :members="members" @add="add" @remove="remove" />
@@ -72,6 +97,26 @@
         Nya medlemmar kommer inte med av sig själva. Lägg till dem i en grupp, eller vänta till nästa gång schemat
         slumpas.
       </p>
+    </section>
+
+    <section v-if="schedule.ended.length" class="mb-10" data-testid="ended">
+      <h2 class="mb-3 text-lg font-semibold text-gray-900">Tidigare perioder</h2>
+      <ul class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+        <li
+          v-for="period in schedule.ended"
+          :key="period.id"
+          class="flex flex-wrap gap-x-6 gap-y-1 border-b border-gray-200 px-4 py-3 last:border-b-0"
+        >
+          <div class="w-44 shrink-0">
+            <div class="text-sm font-medium text-gray-900">Vecka {{ period.weeks }}</div>
+            <div class="text-xs text-gray-500">{{ period.dates }}</div>
+          </div>
+          <div class="min-w-0 flex-1 basis-72 text-sm text-gray-700">
+            {{ period.cleaners.map((cleaner) => cleaner.name).join(', ') }}
+            <CleaningTaskStatus class="mt-1" :period="period" />
+          </div>
+        </li>
+      </ul>
     </section>
 
     <section>
@@ -104,6 +149,43 @@
         </li>
       </ul>
     </section>
+
+    <Modal ref="openPicksModal" title="Låt medlemmarna välja?">
+      <p class="text-sm text-gray-600">
+        Alla medlemmar ser på Insidan att de kan välja när de vill städa. Inga mail skickas.
+      </p>
+      <template #footer="{ close }">
+        <div class="mt-4 flex items-center justify-center gap-2">
+          <Button type="secondary" @click="close">Avbryt</Button>
+          <Button :disabled="busy" @click="openPicks(close)">Ja, öppna valet</Button>
+        </div>
+      </template>
+    </Modal>
+
+    <Modal ref="randomizeRestModal" title="Slumpa resten nu?">
+      <p class="text-sm text-gray-600">
+        Medlemmarna kan välja till och med {{ schedule.pickUntil }}. Om du slumpar resten nu stängs valet.
+      </p>
+      <template #footer="{ close }">
+        <div class="mt-4 flex items-center justify-center gap-2">
+          <Button type="secondary" @click="close">Avbryt</Button>
+          <Button :disabled="busy" @click="randomizeRest(close)">Ja, slumpa resten</Button>
+        </div>
+      </template>
+    </Modal>
+
+    <Modal ref="discardModal" title="Ta bort det medlemmarna har valt?">
+      <p class="text-sm text-gray-600">
+        {{ pickCount }} {{ pickCount === 1 ? 'medlem' : 'medlemmar' }} har valt period, och valen försvinner. Det går
+        inte att ångra.
+      </p>
+      <template #footer="{ close }">
+        <div class="mt-4 flex items-center justify-center gap-2">
+          <Button type="secondary" @click="close">Avbryt</Button>
+          <Button type="danger" :disabled="busy" @click="discard(close)">Ja, ta bort</Button>
+        </div>
+      </template>
+    </Modal>
 
     <Modal ref="activateModal" title="Aktivera schemat?">
       <p class="text-sm text-gray-600">
@@ -139,13 +221,14 @@
 </template>
 
 <script setup>
-import { computed, getCurrentInstance, reactive, ref } from 'vue'
+import { computed, getCurrentInstance, reactive, ref, watch } from 'vue'
 import axios from 'axios'
 import AdminCleaningPeriods from './AdminCleaningPeriods.vue'
+import CleaningTaskStatus from './CleaningTaskStatus.vue'
 import Breadcrumbs from '../ui/Breadcrumbs.vue'
 import Button from '../ui/Button.vue'
 import Modal from '../ui/Modal.vue'
-import { upcomingMondays } from '../../utils/date.js'
+import { toDateString, upcomingMondays } from '../../utils/date.js'
 
 const props = defineProps({ initialSchedule: { type: Object, required: true } })
 
@@ -154,18 +237,41 @@ const toast = getCurrentInstance().appContext.config.globalProperties.$toast
 const inputClass =
   'rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-gkk focus:outline-hidden focus:ring-1 focus:ring-gkk'
 
-const mondays = upcomingMondays(new Date(), 16)
+const WEEK = 7 * 24 * 60 * 60 * 1000
+const today = toDateString(new Date())
 
 const schedule = ref(props.initialSchedule)
-const form = reactive({ starts_on: mondays[1].date })
+const form = reactive({
+  starts_on: props.initialSchedule.nextStart,
+  pick_until: toDateString(new Date(Date.now() + 2 * WEEK)),
+})
 const search = ref('')
 const busy = ref(false)
+const openPicksModal = ref(null)
+const randomizeRestModal = ref(null)
+const discardModal = ref(null)
 const activateModal = ref(null)
 const deactivateModal = ref(null)
 
 const active = computed(() => schedule.value.active)
 const draft = computed(() => schedule.value.draft)
 const members = computed(() => schedule.value.members)
+// The periods are either what the members pick from or, once the rest are randomized, a draft.
+const isPicking = computed(() => schedule.value.pickUntil !== null)
+const pickCount = computed(() => draft.value.flatMap((period) => period.cleaners).filter(({ picked }) => picked).length)
+const hasPicks = computed(() => pickCount.value > 0)
+const status = computed(() => {
+  if (active.value.length) {
+    return `Aktivt. Medlemmarna ser det på Insidan. Sista perioden är vecka ${active.value.at(-1).weeks}.`
+  }
+  return isPicking.value
+    ? 'Inte aktivt än. Medlemmarna ser bara perioderna att välja bland.'
+    : 'Vilande. Medlemmarna ser inget om städning.'
+})
+// From this week to a few months after the active schedule ends
+const mondays = computed(() =>
+  upcomingMondays(new Date(), Math.ceil((new Date(schedule.value.nextStart) - Date.now()) / WEEK) + 12),
+)
 const rotation = computed(() => members.value.filter((member) => !member.exempt))
 // As in App\Services\CleaningSchedule
 const groupCount = computed(() => Math.max(1, Math.floor(rotation.value.length / 4)))
@@ -180,6 +286,11 @@ function missingFrom(periods) {
     .map((member) => member.name)
     .join(', ')
 }
+
+watch(
+  () => schedule.value.nextStart,
+  (nextStart) => (form.starts_on = nextStart),
+)
 
 /** Makes a change and shows the schedule as it is after it. Returns whether it worked. */
 async function change(method, url, data) {
@@ -197,6 +308,22 @@ async function change(method, url, data) {
 }
 
 const randomize = () => change('post', '/admin/cleaning/draft', form)
+
+async function openPicks(close) {
+  if (await change('post', '/admin/cleaning/picks', form)) toast.success('Medlemmarna kan nu välja period')
+  close()
+}
+
+async function randomizeRest(close) {
+  await change('post', '/admin/cleaning/draft/rest')
+  close?.()
+}
+
+async function discard(close) {
+  await change('delete', '/admin/cleaning/draft')
+  close?.()
+}
+
 const cleanerUrl = (period, userId) => `/admin/cleaning/periods/${period.id}/cleaners/${userId}`
 const add = (period, userId) => change('post', cleanerUrl(period, userId))
 const remove = (period, cleaner) => change('delete', cleanerUrl(period, cleaner.id))

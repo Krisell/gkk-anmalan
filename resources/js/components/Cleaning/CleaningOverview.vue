@@ -1,6 +1,31 @@
 <template>
-  <div class="mx-auto mt-6 max-w-6xl px-4">
+  <div class="mx-auto mt-6 max-w-6xl space-y-4 px-4">
     <section
+      v-if="invitation"
+      class="flex flex-wrap items-start gap-4 rounded-xl border bg-white p-4 shadow-xs"
+      :class="invitation.own ? 'border-gray-100' : 'border-gkk/30 ring-1 ring-gkk/20'"
+    >
+      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gkk/10 text-gkk">
+        <i class="fa fa-calendar" aria-hidden="true"></i>
+      </div>
+      <div class="min-w-0 flex-1 basis-60">
+        <h2 class="font-semibold text-gray-900">
+          {{ invitation.own ? `Du har valt att städa vecka ${invitation.own.weeks}` : 'Välj när du vill städa' }}
+        </h2>
+        <p class="text-sm text-gray-500">
+          <template v-if="invitation.own">Du kan byta till och med {{ invitation.lastDay }}.</template>
+          <template v-else>
+            Välj en period till och med {{ invitation.lastDay }}. Väljer du ingen får du en slumpad.
+          </template>
+        </p>
+      </div>
+      <a href="/cleaning" class="text-sm font-medium text-gkk hover:underline">
+        {{ invitation.own ? 'Byt period' : 'Välj period' }}
+      </a>
+    </section>
+
+    <section
+      v-if="period"
       class="flex flex-wrap items-start gap-4 rounded-xl border bg-white p-4 shadow-xs"
       :class="isOwnTurn ? 'border-gkk/30 ring-1 ring-gkk/20' : 'border-gray-100'"
     >
@@ -18,7 +43,9 @@
           Din nästa tur: vecka {{ own.weeks }} ({{ own.dates }})
         </p>
       </div>
-      <a href="/cleaning" class="text-sm font-medium text-gkk hover:underline">Visa städschemat</a>
+      <a href="/cleaning" class="text-sm font-medium text-gkk hover:underline">
+        {{ isOwnTurn && period.started ? 'Kryssa i vad ni har gjort' : 'Visa städschemat' }}
+      </a>
     </section>
   </div>
 </template>
@@ -33,5 +60,6 @@ const props = defineProps({
 
 const period = computed(() => props.cleaning.period)
 const own = computed(() => props.cleaning.own)
-const isOwnTurn = computed(() => own.value?.id === period.value.id)
+const invitation = computed(() => props.cleaning.invitation)
+const isOwnTurn = computed(() => own.value !== null && own.value.id === period.value?.id)
 </script>
