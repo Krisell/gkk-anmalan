@@ -49,6 +49,13 @@ class AppServiceProvider extends ServiceProvider
         // the same network (the venue's), which must not use up the attempts.
         RateLimiter::for('live-control-pin', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 
+        // New accounts, which also send emails. Several members may register from the same network, e.g. at the gym.
+        RateLimiter::for('register', fn (Request $request) => Limit::perHour(20)->by($request->ip())->response(
+            fn () => redirect()->route('register')
+                ->withInput($request->except('password', 'password_confirmation'))
+                ->withErrors(['email' => 'För många försök. Vänta en timme och försök igen, eller kontakta styrelsen.']),
+        ));
+
         // The live pages' public data (feed, results, competitions, lifters' bests). Everything at the venue shares one
         // public IP, so the limits are generous: they are only a ceiling against a runaway client or someone looping
         // through ids, since each uncached request makes the server call Powerlifting Live or data.styrkelyft.se, and
