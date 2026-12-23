@@ -4,15 +4,17 @@ namespace App\Services;
 
 use App\Models\Competition;
 use App\Models\Event;
-use App\Models\SentPushMessage;
 use App\Models\User;
 use App\Notifications\PushMessage;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Notifications\Channels\DatabaseChannel;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use Minishlink\WebPush\MessageSentReport;
+use NotificationChannels\WebPush\WebPushChannel;
 
-/** Who can get push notifications, and what they say. See docs/notifications.md */
+/** Who gets notifications, and what they say. See docs/notifications.md */
 class PushNotifications
 {
     /**
@@ -48,10 +50,28 @@ class PushNotifications
             && self::members()->whereKey($user->id)->exists();
     }
 
-    /** Has to be called when a message is sent. The app asks for them when it is opened again (tappedNotification.js). */
-    public static function remember(User $member, PushMessage $message): void
+    /**
+     * Shows the message in the member's list at /notifications, and sends it to the devices where the member has turned
+     * notifications on. Returns how many devices it was sent to.
+     */
+    public static function send(User $member, PushMessage $message): int
     {
-        SentPushMessage::create(['user_id' => $member->id, 'tag' => $message->tag, 'url' => $message->url]);
+        // In the order they are sent, since several can be sent the same second.
+        $message->id = (string) Str::uuid7();
+        app(DatabaseChannel::class)->send($member, $message);
+
+        if ($member->pushSubscriptions->isEmpty()) {
+            return 0;
+        }
+
+        // One device that fails must not stop the notifications to the other members.
+        $devices = rescue(fn () => collect(app(WebPushChannel::class)->send($member, $message))
+            ->filter(fn (MessageSentReport $report) => $report->isSuccess())
+            ->count(), 0);
+
+        $member->notifications()->whereKey($message->id)->update(['devices' => $devices]);
+
+        return $devices;
     }
 
     /** @param  Collection<int, Competition>  $competitions */
@@ -96,14 +116,14 @@ class PushNotifications
         ];
 
         return [
-            self::message('Ny tävling: Testtävlingen', self::details(new Competition($example)), '/competitions'),
-            self::message('Ny funktionärsanmälan öppen', 'Testtävlingen. '.self::details(new Event($example)), '/events'),
+            self::message('Ny tävling: Testtävlingen', self::details(new Competition($example)), '/competitions', isTest: true),
+            self::message('Ny funktionärsanmälan öppen', 'Testtävlingen. '.self::details(new Event($example)), '/events', isTest: true),
         ];
     }
 
-    private static function message(string $title, string $body, string $url): PushMessage
+    private static function message(string $title, string $body, string $url, bool $isTest = false): PushMessage
     {
-        return new PushMessage($title, Str::limit($body, 300), $url);
+        return new PushMessage($title, Str::limit($body, 300), $url, isTest: $isTest);
     }
 
     private static function names(Collection $items): string

@@ -47,9 +47,28 @@
               href="/insidan"
             >
               <i class="fa" :class="user ? 'fa-user-circle' : 'fa-lock'"></i>
-              Insidan
+              <span :class="{ 'sr-only sm:not-sr-only': getsNotifications }">Insidan</span>
             </a>
           </div>
+          <a
+            v-if="getsNotifications"
+            href="/notifications"
+            class="relative flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-gray-100 hover:text-gkk"
+            :class="view === 'notifications' ? 'bg-gkk/10 text-gkk' : 'text-gray-600'"
+            :aria-label="
+              unreadNotifications > 0
+                ? `Notiser, ${unreadNotifications} ${unreadNotifications === 1 ? 'ny' : 'nya'}`
+                : 'Notiser'
+            "
+          >
+            <i class="fa fa-bell-o text-lg"></i>
+            <span
+              v-if="unreadNotifications > 0"
+              class="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold leading-none text-white ring-2 ring-white"
+              aria-hidden="true"
+              >{{ unreadNotifications > 9 ? '9+' : unreadNotifications }}</span
+            >
+          </a>
           <button
             v-if="isInstalledApp"
             @click="reload"
@@ -262,7 +281,7 @@ import { staySignedIn } from '../modules/installedApp.js'
 export default {
   // The modal is only for admins, so other visitors don't download it.
   components: { Button, Modal: defineAsyncComponent(() => import('./ui/Modal.vue')) },
-  props: ['user', 'site', 'view', 'impersonating', 'viewingAsMember'],
+  props: ['user', 'site', 'view', 'impersonating', 'viewingAsMember', 'unreadNotifications'],
   data() {
     return {
       memberTabs: [
@@ -335,6 +354,12 @@ export default {
           current: this.view === 'payment-tools',
         },
         {
+          name: 'Notiser',
+          href: '/admin/notifications',
+          icon: 'bell',
+          current: this.view === 'admin-notifications',
+        },
+        {
           name: 'Aktivitetslogg',
           href: '/admin/activity-logs',
           icon: 'history',
@@ -365,6 +390,10 @@ export default {
     },
     showInsideNav() {
       return this.user && this.site === ''
+    },
+    getsNotifications() {
+      // Not until an admin has accepted the account.
+      return this.user && this.user.granted_by != 0
     },
     isAdmin() {
       return this.user && ['admin', 'superadmin'].includes(this.user.role)

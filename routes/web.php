@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AdminCleaningController;
 use App\Http\Controllers\AdminCreateAccountsController;
+use App\Http\Controllers\AdminNotificationController;
 use App\Http\Controllers\AdminPaymentsController;
 use App\Http\Controllers\AdminPaymentToolsController;
 use App\Http\Controllers\AdminSlideshowController;
@@ -36,6 +37,7 @@ use App\Http\Controllers\MeetingMinutesController;
 use App\Http\Controllers\MeetingMinutesReviewController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\NewsEmailController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProvaPaController;
@@ -143,6 +145,7 @@ Route::middleware('auth')->group(function () {
             Route::delete('/periods/{period}/tasks/{task}', 'untick')->whereIn('task', \array_keys(CleaningPeriod::TASKS));
         });
 
+        Route::get('/notifications', [NotificationController::class, 'index'])->middleware(EnsureAgreementsAreSignedMiddleware::class);
         Route::prefix('push-subscriptions')->controller(PushSubscriptionController::class)->group(function () {
             Route::post('/', 'store');
             Route::delete('/', 'destroy');
@@ -256,6 +259,8 @@ Route::prefix('admin')->middleware(['auth', AdminMiddleware::class])->group(func
     });
 
     Route::get('/activity-logs', [ActivityLogController::class, 'index']);
+    Route::get('/notifications', [AdminNotificationController::class, 'index']);
+    Route::post('/notifications', [AdminNotificationController::class, 'store']);
 
     Route::prefix('slideshow')->controller(AdminSlideshowController::class)->group(function () {
         Route::get('/', 'index');

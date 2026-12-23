@@ -46,6 +46,7 @@
 <div id="app" class="mt-16 @if (!empty($site)) flex min-h-[calc(100dvh-4rem)] flex-col @endif">
 <gkk-header 
     :user='@json(auth()->user())' 
+    :unread-notifications='@json(auth()->user()?->unreadNotifications()->count() ?? 0)'
     :site='@json($site ?? '')' 
     :view='@json($view ?? '')'
     :impersonating='@json(session()->has('original_impersonating_user'))'

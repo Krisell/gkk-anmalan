@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\SentPushMessage;
 use App\Services\PushNotifications;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Str;
-use NotificationChannels\WebPush\WebPushChannel;
 
 /** The devices on which a member has turned on push notifications. */
 class PushSubscriptionController extends Controller
@@ -47,29 +46,28 @@ class PushSubscriptionController extends Controller
         return response()->noContent();
     }
 
-    /** The latest messages to the member, with how many seconds ago they were sent, since the phone's clock may be wrong. */
+    /** The latest messages to the member's devices, with how many seconds ago they were sent, since the phone's clock may be wrong. */
     public function messages(Request $request)
     {
-        return SentPushMessage::where('user_id', $request->user()->id)
+        return $request->user()->notifications()
+            ->where('devices', '>', 0)
             ->where('created_at', '>', now()->subDay())
-            ->orderBy('id')
+            ->reorder('id')
             ->get()
-            ->map(fn (SentPushMessage $message) => [
-                'tag' => $message->tag,
-                'url' => $message->url,
-                'age' => (int) $message->created_at->diffInSeconds(now()),
+            ->map(fn (DatabaseNotification $notification) => [
+                'tag' => $notification->id,
+                'url' => $notification->data['url'],
+                'age' => (int) $notification->created_at->diffInSeconds(now()),
             ]);
     }
 
     /** One of each kind, to the member's own devices only. */
-    public function test(Request $request, WebPushChannel $channel)
+    public function test(Request $request)
     {
         abort_unless(PushNotifications::availableTo($request->user()), 403);
 
         foreach (PushNotifications::examples() as $message) {
-            PushNotifications::remember($request->user(), $message);
-            $sent = collect($channel->send($request->user(), $message))->contains->isSuccess();
-            abort_unless($sent, 422, 'The notification could not be sent.');
+            abort_unless(PushNotifications::send($request->user(), $message) > 0, 422, 'The notification could not be sent.');
         }
 
         return response()->noContent();

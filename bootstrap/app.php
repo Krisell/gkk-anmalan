@@ -5,6 +5,7 @@ use App\Http\Middleware\DatabaseMaintenanceMiddleware;
 use App\Http\Middleware\EnsureUserIsNotInactivatedMiddleware;
 use App\Http\Middleware\LogVisitsMiddleware;
 use App\Http\Middleware\LowercaseEmails;
+use App\Http\Middleware\MarkNotificationsAsRead;
 use App\Http\Middleware\RedirectToMainDomainMiddleware;
 use App\Http\Middleware\SuperadminMiddleware;
 use App\Http\Middleware\ViewAsMemberMiddleware;
@@ -63,6 +64,7 @@ return Application::configure(basePath: \dirname(__DIR__))
             LogVisitsMiddleware::class,
             EnsureUserIsNotInactivatedMiddleware::class,
             ViewAsMemberMiddleware::class,
+            MarkNotificationsAsRead::class,
         ]);
 
         // Everything that decides who may make a request runs before the route model binding, so that a guest or a
