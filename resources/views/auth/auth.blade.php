@@ -18,7 +18,7 @@
   </template>
 
   <template v-slot:register-after>
-    <p>Inte medlem i GKK än? <a href="/medlem" class="font-semibold text-gkk hover:underline">Läs om medlemskap</a></p>
+    <p v-if="!isInstalledApp">Inte medlem i GKK än? <a href="/medlem" class="font-semibold text-gkk hover:underline">Läs om medlemskap</a></p>
   </template>
 </x-auth-card>
 @endsection

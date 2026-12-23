@@ -9,6 +9,7 @@
     @include('print.styles')
 </head>
 <body>
+<x-app-back />
 @yield('toolbar')
 
 <main class="page">

@@ -44,6 +44,7 @@
     </style>
 </head>
 <body>
+<x-app-back />
 <div class="toolbar">
     @if ($isAdmin)
         <a href="/admin/annual-meeting">← Årsmöte</a>

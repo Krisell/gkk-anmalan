@@ -53,7 +53,7 @@
 </main>
 
 @if (!empty($site))
-<x-site-footer />
+<div v-if="!isInstalledApp"><x-site-footer /></div>
 @endif
 
 </div>

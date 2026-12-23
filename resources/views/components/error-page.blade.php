@@ -7,7 +7,7 @@
     <h1 class="mt-3 text-4xl font-extrabold tracking-tight text-gray-900 sm:text-5xl">{{ $title }}</h1>
     <p class="mt-4 text-lg leading-relaxed text-gray-600">{{ $slot }}</p>
     <div class="mt-8 flex flex-wrap justify-center gap-4">
-      <a href="/" class="inline-flex items-center gap-2 rounded-full bg-gkk px-6 py-3 font-semibold text-white shadow-lg shadow-gkk/20 transition hover:-translate-y-0.5 hover:bg-gkk-light">Till startsidan</a>
+      <a v-if="!isInstalledApp" href="/" class="inline-flex items-center gap-2 rounded-full bg-gkk px-6 py-3 font-semibold text-white shadow-lg shadow-gkk/20 transition hover:-translate-y-0.5 hover:bg-gkk-light">Till startsidan</a>
       <a href="/insidan" class="inline-flex items-center gap-2 rounded-full px-6 py-3 font-semibold text-gkk ring-1 ring-gkk/25 transition hover:bg-gkk/5">Till Insidan</a>
     </div>
   </div>
