@@ -3,7 +3,7 @@
   <p class="mt-1 text-sm text-gray-500">Logga in för att komma till Insidan.</p>
 
   {{-- v-pre: the page is compiled by Vue, so user-provided values must not be treated as template code --}}
-  <form v-pre action="/login" method="POST" class="mt-6 space-y-5">
+  <form id="login-form" v-pre action="/login" method="POST" class="mt-6 space-y-5">
     @csrf
 
     @if ($mode === 'login')
@@ -29,6 +29,8 @@
 
     <button type="submit" class="{{ $button }}">Logga in</button>
   </form>
+  {{-- The app keeps the member signed in. Outside the form, since Vue leaves the form as it is. --}}
+  <input v-if="isInstalledApp" type="hidden" name="remember" value="1" form="login-form">
 
   <div class="my-6 flex items-center gap-4 text-xs font-medium uppercase tracking-wider text-gray-400">
     <span class="h-px flex-1 bg-gray-200"></span>

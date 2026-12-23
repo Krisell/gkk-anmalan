@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Firebase\JWT\JWT;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -35,6 +36,19 @@ test('a member can sign in with Google', function () {
 
     $this->assertAuthenticatedAs($user);
 });
+
+test('a member who signs in with Google stays signed in only when asked for, as the app does', function (string $remember, bool $remembered) {
+    $user = User::factory()->create();
+
+    $response = $this->post('/auth/google', ['idToken' => googleIdToken($user->email), 'remember' => $remember]);
+
+    $remembered
+        ? $response->assertCookie(Auth::getRecallerName())
+        : $response->assertCookieMissing(Auth::getRecallerName());
+})->with([
+    'in the app' => ['1', true],
+    'in a browser' => ['0', false],
+]);
 
 test('an address without an account is filled in on the register page', function (string $email) {
     $this->followingRedirects()->post('/auth/google', ['idToken' => googleIdToken($email)])

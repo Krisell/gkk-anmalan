@@ -61,7 +61,10 @@ export default {
         provider.addScope('email')
         const { credential } = await auth().signInWithPopup(provider)
 
-        PostRedirect.send({ url: '/auth/google', data: { idToken: credential.idToken, to: this.to } })
+        PostRedirect.send({
+          url: '/auth/google',
+          data: { idToken: credential.idToken, to: this.to, remember: this.isInstalledApp ? 1 : 0 },
+        })
       } catch (error) {
         // The visitor closed Google's window, or opened another one.
         if (['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(error.code)) {
