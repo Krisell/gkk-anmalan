@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\AdminCleaningController;
 use App\Http\Controllers\AdminCreateAccountsController;
 use App\Http\Controllers\AdminPaymentsController;
 use App\Http\Controllers\AdminPaymentToolsController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\AnnualMeetingDocumentController;
 use App\Http\Controllers\AnnualMeetingNoticeController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BoardMemberController;
+use App\Http\Controllers\CleaningController;
 use App\Http\Controllers\CompetitionAdminTaskController;
 use App\Http\Controllers\CompetitionController;
 use App\Http\Controllers\CompetitionRegistrationController;
@@ -121,6 +123,7 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware(GrantedUserMiddleware::class)->group(function () {
         Route::get('/points', [RankingController::class, 'index']);
+        Route::get('/cleaning', [CleaningController::class, 'index'])->middleware(EnsureAgreementsAreSignedMiddleware::class);
 
         Route::prefix('member-documents')->group(function () {
             Route::get('/', [DocumentController::class, 'index'])->middleware(EnsureAgreementsAreSignedMiddleware::class);
@@ -197,6 +200,18 @@ Route::prefix('admin')->middleware(['auth', AdminMiddleware::class])->group(func
             Route::get('/recipients', 'recipients');
             Route::post('/send', 'send');
         });
+
+    Route::prefix('cleaning')->controller(AdminCleaningController::class)->group(function () {
+        Route::get('/', 'index');
+        Route::post('/draft', 'randomize');
+        Route::delete('/draft', 'destroyDraft');
+        Route::post('/activate', 'activate');
+        Route::delete('/active', 'deactivate');
+        Route::post('/periods/{period}/cleaners/{user}', 'addCleaner');
+        Route::delete('/periods/{period}/cleaners/{user}', 'removeCleaner');
+        Route::patch('/members/{user}', 'updateMember');
+        Route::post('/test-reminder', 'testReminder');
+    });
 
     Route::prefix('accounts')->group(function () {
         Route::get('', [AccountController::class, 'index']);
