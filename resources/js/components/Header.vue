@@ -63,22 +63,25 @@
             :aria-expanded="navIsOpen"
             aria-label="Meny"
           >
-            <i class="fa text-xl" :class="navIsOpen ? 'fa-times' : 'fa-bars'"></i>
+            <span class="menu-icon" :class="{ 'menu-icon-open': navIsOpen }"
+              ><span></span><span></span><span></span
+            ></span>
           </button>
         </div>
       </div>
 
-      <transition name="dropdown">
+      <transition name="dropdown" :duration="{ enter: 700, leave: 220 }">
         <div
           v-if="navIsOpen"
-          class="max-h-[calc(100dvh-64px)] overflow-y-auto border-t border-gray-900/5 bg-white px-4 pb-6 pt-3 shadow-xl lg:hidden"
+          class="absolute inset-x-0 top-full max-h-[calc(100dvh-64px)] overflow-y-auto rounded-b-2xl bg-white px-4 pb-6 pt-3 shadow-xl lg:hidden"
         >
           <template v-if="showInsideNav || (isInstalledApp && user)">
             <div class="md:hidden">
               <div class="mb-1 px-4 pt-1 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Insidan</div>
               <a
-                v-for="tab in memberTabs"
+                v-for="(tab, index) in memberTabs"
                 :key="tab.href"
+                :style="{ '--row': index }"
                 :href="tab.href"
                 class="flex items-center gap-3 rounded-xl px-4 py-3 text-base font-medium transition-colors"
                 :class="tab.current ? 'bg-gkk/10 text-gkk' : 'text-gray-700 hover:bg-gray-50'"
@@ -93,8 +96,9 @@
               <template v-if="isAdmin">
                 <div class="mb-1 mt-4 px-4 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Admin</div>
                 <a
-                  v-for="tab in adminTabs"
+                  v-for="(tab, index) in adminTabs"
                   :key="tab.href"
+                  :style="{ '--row': memberTabs.length + index }"
                   :href="tab.href"
                   class="flex items-center gap-3 rounded-xl px-4 py-3 text-base font-medium transition-colors"
                   :class="tab.current ? 'bg-gkk/10 text-gkk' : 'text-gray-700 hover:bg-gray-50'"
@@ -117,8 +121,9 @@
           </template>
 
           <a
-            v-for="link in publicLinks"
+            v-for="(link, index) in publicLinks"
             :key="link.href"
+            :style="{ '--row': index }"
             :href="link.href"
             class="flex items-center justify-between rounded-xl px-4 py-3 text-base font-medium transition-colors"
             :class="site === link.site ? 'bg-gkk/10 text-gkk' : 'text-gray-700 hover:bg-gray-50'"
@@ -138,7 +143,11 @@
     </nav>
 
     <transition name="fade">
-      <div v-if="navIsOpen" class="fixed inset-0 z-40 bg-gray-900/20 lg:hidden" @click="navIsOpen = false"></div>
+      <div
+        v-if="navIsOpen"
+        class="fixed inset-0 z-40 bg-gray-900/30 backdrop-blur-[2px] lg:hidden"
+        @click="navIsOpen = false"
+      ></div>
     </transition>
 
     <div v-if="showInsideNav" class="fixed top-[64px] z-10 hidden md:block">
@@ -395,21 +404,79 @@ export default {
 <style scoped>
 .fade-enter-active,
 .fade-leave-active {
-  transition: opacity 0.2s ease;
+  transition: opacity 0.25s ease;
 }
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
 }
-.dropdown-enter-active,
+
+/* The menu rolls down from the navbar, and its rows follow one after the other. */
+.dropdown-enter-active {
+  transition: clip-path 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
 .dropdown-leave-active {
-  transition:
-    opacity 0.2s ease,
-    transform 0.2s ease;
+  transition: clip-path 0.22s ease-in;
 }
 .dropdown-enter-from,
 .dropdown-leave-to {
+  clip-path: inset(0 0 100% 0);
+}
+.dropdown-enter-to,
+.dropdown-leave-from {
+  /* Leaves room for the shadow */
+  clip-path: inset(0 0 -3rem 0);
+}
+.dropdown-enter-active a {
+  animation: menu-row 0.35s cubic-bezier(0.22, 1, 0.36, 1) calc(60ms + var(--row) * 22ms) both;
+}
+@keyframes menu-row {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+/* Three lines that turn into a cross */
+.menu-icon {
+  position: relative;
+  width: 20px;
+  height: 14px;
+}
+.menu-icon span {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.15s ease;
+}
+.menu-icon span:nth-child(2) {
+  transform: translateY(6px);
+}
+.menu-icon span:nth-child(3) {
+  transform: translateY(12px);
+}
+.menu-icon-open span:nth-child(1) {
+  transform: translateY(6px) rotate(45deg);
+}
+.menu-icon-open span:nth-child(2) {
   opacity: 0;
-  transform: translateY(-8px);
+}
+.menu-icon-open span:nth-child(3) {
+  transform: translateY(6px) rotate(-45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dropdown-enter-active,
+  .dropdown-leave-active,
+  .menu-icon span {
+    transition: none;
+  }
+  .dropdown-enter-active a {
+    animation: none;
+  }
 }
 </style>
