@@ -1,7 +1,6 @@
 <template>
   <div
-    class="group bg-white rounded-xl border border-gray-100 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer p-4 flex items-stretch gap-4"
-    @click="$emit('click')"
+    class="group relative bg-white rounded-xl border border-gray-100 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all p-4 flex items-stretch gap-4 pointer-coarse:has-[h3>a:active]:opacity-60"
   >
     <DateBlock :date="event.date" :end-date="event.end_date" />
 
@@ -9,7 +8,12 @@
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0 flex-1">
           <div class="flex items-baseline flex-wrap gap-x-2">
-            <h3 class="text-base font-semibold text-gkk">{{ event.name }}</h3>
+            <h3 class="text-base font-semibold text-gkk">
+              <!-- Covers the whole card -->
+              <a :href="`/events/${event.id}`" class="after:absolute after:inset-0 active:opacity-100">{{
+                event.name
+              }}</a>
+            </h3>
             <span class="text-sm text-gray-500">({{ dateString }})</span>
             <span
               v-if="registration && registration.status == 1"

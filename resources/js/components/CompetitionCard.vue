@@ -1,7 +1,6 @@
 <template>
   <div
-    class="group bg-white rounded-xl border border-gray-100 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer p-4 flex items-stretch gap-4"
-    @click="$emit('click')"
+    class="group relative bg-white rounded-xl border border-gray-100 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all p-4 flex items-stretch gap-4 pointer-coarse:has-[h3>a:active]:opacity-60"
   >
     <DateBlock :date="competition.date" :end-date="competition.end_date" />
 
@@ -9,7 +8,12 @@
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0 flex-1">
           <div class="flex items-baseline flex-wrap gap-x-2">
-            <h3 class="text-base font-semibold text-gkk">{{ competition.name }}</h3>
+            <h3 class="text-base font-semibold text-gkk">
+              <!-- Covers the whole card -->
+              <a :href="`/competitions/${competition.id}`" class="after:absolute after:inset-0 active:opacity-100">{{
+                competition.name
+              }}</a>
+            </h3>
             <span class="text-sm text-gray-500">({{ dateString }})</span>
             <span
               v-if="registration && registration.status == 1"
@@ -47,8 +51,7 @@
               v-if="competition.pdf_url"
               :href="competition.pdf_url"
               target="_blank"
-              @click.stop
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-200 text-xs font-medium text-red-600 hover:bg-red-50 hover:border-red-200 transition-colors"
+              class="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-200 text-xs font-medium text-red-600 hover:bg-red-50 hover:border-red-200 transition-colors"
             >
               <i class="fa fa-file-pdf-o"></i>
               <span>PDF-inbjudan</span>
@@ -57,8 +60,7 @@
               v-if="competition.link_url"
               :href="competition.link_url"
               target="_blank"
-              @click.stop
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-200 text-xs font-medium text-gkk hover:bg-gkk/5 hover:border-gkk/20 transition-colors"
+              class="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-200 text-xs font-medium text-gkk hover:bg-gkk/5 hover:border-gkk/20 transition-colors"
             >
               <i class="fa fa-external-link"></i>
               <span>Mer information</span>

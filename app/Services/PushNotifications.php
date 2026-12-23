@@ -79,6 +79,18 @@ class PushNotifications
         return $members->map(fn (User $member, int $key) => self::push($member, $messages[$key]));
     }
 
+    /**
+     * The notifications that led to the page. Not those that an admin has written, since the page says nothing about what
+     * the admin wrote.
+     */
+    public static function markPageAsRead(User $member, string $path): void
+    {
+        $member->unreadNotifications()
+            ->whereNull('data->sent_by')
+            ->where('data->url', $path)
+            ->update(['read_at' => now()]);
+    }
+
     private static function save(User $member, PushMessage $message): void
     {
         // In the order they are sent, since several can be sent the same second.

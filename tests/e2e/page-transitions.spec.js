@@ -2,13 +2,16 @@ import { expect } from '@playwright/test'
 import { test, login, create } from './helpers.ts'
 
 // Notes how the page was animated, and whether Vue had filled it in before it was shown.
-const watch = (page) =>
-  page.addInitScript(() => {
+async function watch(page) {
+  // Chromium sometimes skips the animation when the requests are intercepted and the page was fetched early.
+  await page.unroute('**/*')
+  await page.addInitScript(() => {
     window.addEventListener('pagereveal', ({ viewTransition }) => {
       window.navbarWasReady = !!document.querySelector('nav')
       void viewTransition?.ready.then(() => (window.pageChange = document.documentElement.dataset.pageChange ?? 'fade'))
     })
   })
+}
 
 test('Pages slide in and out in the installed app', async ({ page }) => {
   await watch(page)
@@ -24,6 +27,9 @@ test('Pages slide in and out in the installed app', async ({ page }) => {
   await page.locator('a[href="/competitions"]:visible').first().click()
   await page.waitForURL('/competitions')
   expect(await change()).toBe('forward')
+  expect(await page.evaluate(() => performance.getEntriesByType('navigation')[0].deliveryType)).toBe(
+    'navigational-prefetch',
+  )
   expect(await page.evaluate(() => window.navbarWasReady)).toBe(true)
 
   await page.goto(`/competitions/${competition.id}`)

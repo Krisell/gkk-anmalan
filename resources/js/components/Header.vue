@@ -273,12 +273,12 @@ import TypeTrigger from '@krisell/type-trigger'
 import Button from './ui/Button.vue'
 import axios from 'axios'
 import { staySignedIn } from '../modules/installedApp.js'
-import { watchUnreadNotifications } from '../modules/unreadNotifications.js'
+import { pageShown, watchUnreadNotifications } from '../modules/unreadNotifications.js'
 
 export default {
   // The modal is only for admins, so other visitors don't download it.
   components: { Button, Modal: defineAsyncComponent(() => import('./ui/Modal.vue')) },
-  props: ['user', 'site', 'view', 'impersonating', 'viewingAsMember', 'unreadNotifications'],
+  props: ['user', 'site', 'view', 'impersonating', 'viewingAsMember', 'unreadNotifications', 'loadedEarly'],
   data() {
     return {
       memberTabs: [
@@ -463,6 +463,10 @@ export default {
 
     if (this.getsNotifications) {
       watchUnreadNotifications((count) => (this.unread = count))
+
+      if (this.loadedEarly && this.unread > 0) {
+        void pageShown((count) => (this.unread = count))
+      }
     }
 
     // The browser may keep the page and show it again as it was, when the member goes back.

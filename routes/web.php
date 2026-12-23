@@ -149,6 +149,7 @@ Route::middleware('auth')->group(function () {
         Route::prefix('notifications')->controller(NotificationController::class)->group(function () {
             Route::get('/', 'index')->middleware(EnsureAgreementsAreSignedMiddleware::class);
             Route::get('/unread', 'unread');
+            Route::post('/page-shown', 'pageShown');
             Route::get('/{id}', 'open')->whereUuid('id');
         });
 

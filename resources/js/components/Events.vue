@@ -21,7 +21,6 @@
         :key="event.id"
         :event="event"
         :registration="registrationFor(event)"
-        @click="location(`/events/${event.id}`)"
       ></EventCard>
     </div>
 

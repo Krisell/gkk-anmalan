@@ -40,6 +40,18 @@ class NotificationController extends Controller
         return ['count' => $request->user()->unreadNotifications()->count()];
     }
 
+    /** From a page that was fetched early, and now is shown. */
+    public function pageShown(Request $request)
+    {
+        $data = $request->validate(['path' => 'required|string|max:255']);
+
+        if (! $request->session()->has('original_impersonating_user')) {
+            PushNotifications::markPageAsRead($request->user(), $data['path']);
+        }
+
+        return $this->unread($request);
+    }
+
     /** Where a push notification leads. */
     public function open(Request $request, string $id)
     {

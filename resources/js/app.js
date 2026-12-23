@@ -8,6 +8,7 @@ import axios from 'axios'
 import { showFailedRequests } from './modules/failedRequests.js'
 import { isInstalledApp, refreshWhenOpenedAgain, stayInSameWindow } from './modules/installedApp.js'
 import { animatePageChanges, showLoadingPage } from './modules/pageTransitions.js'
+import { loadPagesOnTouch } from './modules/loadOnTouch.js'
 import { loadGoogleScripts } from './modules/googleScripts.js'
 
 import News from './components/News.vue'
@@ -40,6 +41,7 @@ const app = createApp({
 })
 
 animatePageChanges()
+loadPagesOnTouch()
 
 app.config.globalProperties.isInstalledApp = isInstalledApp()
 if (isInstalledApp()) {
@@ -126,7 +128,7 @@ for (const [name, load] of Object.entries(pages)) {
   app.component(name, defineAsyncComponent(load))
 }
 
-// Errors during development and in the e2e tests are not reported.
+// Errors and visits during development and in the e2e tests are not reported.
 const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname) || location.hostname.endsWith('.test')
 
 if (!isLocal) {
@@ -149,4 +151,4 @@ if (performance.getEntriesByName('first-contentful-paint').length > 0) {
 
 app.mount('#app')
 
-void loadGoogleScripts()
+void loadGoogleScripts({ statistics: !isLocal })
