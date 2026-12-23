@@ -4,32 +4,31 @@ namespace App\Console\Commands;
 
 use App\Models\Competition;
 use App\Models\Event;
-use App\Models\SentPushMessage;
-use App\Models\User;
-use App\Notifications\PushMessage;
 use App\Services\PushNotifications;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Collection;
 
 class NotifyMembers extends Command
 {
+    private const MONTHS_KEPT = 6;
+
     protected $signature = 'gkk:notify-members';
 
-    protected $description = 'Send push notifications about new competitions and events that members can register for';
+    protected $description = 'Send notifications about new competitions and events that members can register for';
 
     public function handle(): int
     {
-        // The app only asks for those from the last day.
-        SentPushMessage::where('created_at', '<', now()->subWeek())->delete();
+        DatabaseNotification::where('created_at', '<', now()->subMonths(self::MONTHS_KEPT))->delete();
 
         $competitions = $this->announce(Competition::visible());
         $events = $this->announce(Event::visible());
 
         $members = $competitions->isEmpty() && $events->isEmpty()
             ? collect()
-            : PushNotifications::receivers()->with('pushSubscriptions', 'competitionRegistrations', 'eventRegistrations')->get();
+            : PushNotifications::members()->with('pushSubscriptions', 'competitionRegistrations', 'eventRegistrations')->get();
 
         foreach ($members as $member) {
             // Those who have answered already know, also if they will not take part.
@@ -37,15 +36,15 @@ class NotifyMembers extends Command
             $newEvents = $events->whereNotIn('id', $member->eventRegistrations->pluck('event_id'));
 
             if ($newCompetitions->isNotEmpty()) {
-                $this->send($member, PushNotifications::newCompetitions($newCompetitions));
+                PushNotifications::send($member, PushNotifications::newCompetitions($newCompetitions));
             }
 
             if ($newEvents->isNotEmpty()) {
-                $this->send($member, PushNotifications::newEvents($newEvents));
+                PushNotifications::send($member, PushNotifications::newEvents($newEvents));
             }
         }
 
-        $this->info("Competitions: {$competitions->count()}, events: {$events->count()}, members with notifications: {$members->count()}");
+        $this->info("Competitions: {$competitions->count()}, events: {$events->count()}, members: {$members->count()}");
 
         return self::SUCCESS;
     }
@@ -76,11 +75,5 @@ class NotifyMembers extends Command
         $new->each(fn (Model $item) => $item->update(['announced_at' => now()]));
 
         return $new;
-    }
-
-    private function send(User $member, PushMessage $message): void
-    {
-        PushNotifications::remember($member, $message);
-        $member->notify($message);
     }
 }

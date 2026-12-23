@@ -72,3 +72,11 @@ export function upcomingMondays(from, count) {
     return { date: toDateString(monday), label: `Vecka ${getISOWeek(monday)} (${day})` }
   })
 }
+
+/**
+ * @param {string} date - A date and time from the server
+ * @return {string} - In the user's time zone, e.g. '23 dec. 2026 14:14'
+ */
+export function formatDateTime(date) {
+  return new Date(date).toLocaleString('sv-SE', { dateStyle: 'medium', timeStyle: 'short' })
+}
