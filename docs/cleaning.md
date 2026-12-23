@@ -1,7 +1,8 @@
 # The cleaning schedule
 
-Members take turns cleaning the gym, in groups that have two weeks each and choose the day themselves. An admin handles
-the schedule at `/admin/cleaning`. It is dormant until two things are done, in any order:
+Members take turns cleaning the gym, in groups of 4 (some have 5 when the members can't be divided evenly). Each group
+has two weeks and chooses the day itself. An admin handles the schedule at `/admin/cleaning`. It is dormant until two
+things are done, in any order:
 
 1. **The schedule is activated.** A randomized schedule is a draft that only admins see, until it is activated on the
    page. Members then see it at `/cleaning`, and who cleans now on `/insidan`.
