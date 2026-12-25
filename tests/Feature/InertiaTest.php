@@ -3,6 +3,7 @@
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Vite;
 use Inertia\Testing\AssertableInertia;
 
 /** What the browser sends on a client-side visit. */
@@ -110,7 +111,13 @@ test('every page only gets what it needs about the signed-in user', function () 
 });
 
 test('the browser waits with showing a page until its code has started, but not the first page', function (array $headers, bool $waits) {
+    // As if the dev server is running, so that the test doesn't need a build.
+    \file_put_contents($hotFile = \tempnam(\sys_get_temp_dir(), 'hot'), 'http://localhost:5173');
+    $this->withVite();
+    Vite::useHotFile($hotFile);
+
     $html = $this->get('/klubbrekord', $headers)->assertOk()->getContent();
+    \unlink($hotFile);
 
     expect(\str_contains($html, 'blocking="render"'))->toBe($waits);
 })->with([

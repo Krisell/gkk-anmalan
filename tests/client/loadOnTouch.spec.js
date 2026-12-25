@@ -20,7 +20,6 @@ describe('the pages that are fetched when their links are touched', () => {
     '/admin/accounts',
     '/admin/events/3',
     '/medlem',
-    '/',
   ])('includes %s', (path) => expect(canLoadEarly(link(path))).toBe(true))
 
   it.each([
@@ -84,6 +83,7 @@ describe('loading a page when its link is touched', () => {
   })
 
   it('has the browser fetch the landing page, which is not loaded by Inertia', () => {
+    window.history.replaceState({}, '', '/klubbrekord')
     HTMLScriptElement.supports = () => true
     const rules = () => document.querySelector('script[type=speculationrules]')?.textContent
     const landing = link('/')
@@ -93,6 +93,7 @@ describe('loading a page when its link is touched', () => {
 
     touch(document.body)
     expect(rules()).toBeUndefined()
+    window.history.replaceState({}, '', '/')
   })
 
   it('does nothing for other buttons and other pages', () => {

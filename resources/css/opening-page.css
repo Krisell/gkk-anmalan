@@ -77,11 +77,8 @@ a.pressable:active,
 .pressable .card-link:active {
   opacity: 1;
 }
-tr.pressable:active:not(:has(:is(a, button):active)),
 .pressable[data-opening] {
   opacity: 1;
-  background-color: color-mix(in oklab, var(--color-gkk) 12%, white);
-  border-color: color-mix(in oklab, var(--color-gkk) 40%, white);
   transition: none;
 
   &:not(tr) {
@@ -91,6 +88,12 @@ tr.pressable:active:not(:has(:is(a, button):active)),
     color: var(--color-gkk);
     transition: none;
   }
+}
+/* A table row can't shrink, so it gets a color instead. */
+tr.pressable:active:not(:has(:is(a, button):active)),
+tr.pressable[data-opening] {
+  background-color: color-mix(in oklab, var(--color-gkk) 12%, white);
+  transition: none;
 }
 
 @keyframes opening-show {
