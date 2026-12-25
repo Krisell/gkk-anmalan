@@ -14,7 +14,7 @@ test('The site works when the scripts from Google are blocked', async ({ page })
   await expect(page.getByText('Anmäl dig som funktionär till tävlingar och event.')).toBeVisible()
 })
 
-test('The landing page loads no scripts from other sites', async ({ page, baseURL }) => {
+test('The pages load no scripts from other sites', async ({ page, baseURL }) => {
   const others = []
   page.on('request', (request) => {
     if (request.resourceType() === 'script' && !request.url().startsWith(baseURL)) {
@@ -23,5 +23,9 @@ test('The landing page loads no scripts from other sites', async ({ page, baseUR
   })
 
   await page.goto('/', { waitUntil: 'networkidle' })
+  await page.goto('/klubbrekord', { waitUntil: 'networkidle' })
+  // Firebase is not loaded until a file is uploaded.
+  await login(page, { role: 'admin' })
+  await page.goto('/admin/competitions', { waitUntil: 'networkidle' })
   expect(others).toEqual([])
 })

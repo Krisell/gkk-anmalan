@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test'
+import { fakeFirebase } from './fakeFirebase.js'
 import { test, login, create } from './helpers.ts'
 
 test('An admin can plan the annual meeting', async ({ page }) => {
@@ -105,15 +106,7 @@ test('Documents are gathered for the annual meeting, and its minutes start from 
   await page.getByRole('button', { name: 'Spara datum' }).click()
   await expect(page.getByText('Datumet är sparat')).toBeVisible()
 
-  // Stands in for Firebase, which the tests can't reach.
-  await page.evaluate(() => {
-    const ref = { getDownloadURL: async () => 'https://example.com/fil.pdf' }
-    window.firebase.auth = () => ({ signInWithCustomToken: async () => {} })
-    window.firebase.storage = () => ({
-      setMaxUploadRetryTime: () => {},
-      ref: () => ({ child: () => ({ put: async () => ({ ref }) }) }),
-    })
-  })
+  await fakeFirebase(page)
   await page.getByRole('button', { name: 'Ladda upp till Lägg ut verksamhetsberättelsen' }).click()
   await expect(page.getByLabel('Namn', { exact: true })).toHaveValue('Verksamhetsberättelse 2032')
   await page.getByLabel('Fil', { exact: true }).setInputFiles({

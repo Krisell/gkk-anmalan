@@ -1,6 +1,9 @@
 import axios from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import FirebaseFileUpload, { UploadError } from '../../resources/js/modules/FirebaseFileUpload.js'
+import { loadFirebase } from '../../resources/js/modules/firebaseScripts.js'
+
+vi.mock('../../resources/js/modules/firebaseScripts.js', () => ({ loadFirebase: vi.fn(async () => {}) }))
 
 const URL = 'https://example.com/fil.pdf'
 
@@ -78,7 +81,7 @@ describe('uploads to Firebase', () => {
   })
 
   it("fails when Firebase's scripts are blocked", async () => {
-    vi.stubGlobal('firebase', undefined)
+    loadFirebase.mockRejectedValueOnce(new Error('firebase-app could not be loaded'))
 
     expect(await failedUpload()).toBeInstanceOf(UploadError)
   })
