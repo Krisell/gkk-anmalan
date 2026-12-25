@@ -6,8 +6,10 @@ use App\Http\Middleware\EnsureUserIsNotInactivatedMiddleware;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\LogVisitsMiddleware;
 use App\Http\Middleware\LowercaseEmails;
+use App\Http\Middleware\MarkNotificationsAsRead;
 use App\Http\Middleware\RedirectToMainDomainMiddleware;
 use App\Http\Middleware\SuperadminMiddleware;
+use App\Http\Middleware\ViewAsMemberMiddleware;
 use App\Providers\AppServiceProvider;
 use Illuminate\Auth\Middleware\Authorize;
 use Illuminate\Console\Scheduling\Schedule;
@@ -45,7 +47,6 @@ return Application::configure(basePath: \dirname(__DIR__))
         $middleware->redirectUsersTo(AppServiceProvider::HOME);
 
         $middleware->validateCsrfTokens(except: [
-            '/auth/*',
             '/admin/news/email/preview',
             // Open to everyone without logging in, and a page left open for a while should still be possible to send.
             '/prova-pa',
@@ -63,6 +64,8 @@ return Application::configure(basePath: \dirname(__DIR__))
             LowercaseEmails::class,
             LogVisitsMiddleware::class,
             EnsureUserIsNotInactivatedMiddleware::class,
+            ViewAsMemberMiddleware::class,
+            MarkNotificationsAsRead::class,
             HandleInertiaRequests::class,
         ]);
 
@@ -76,6 +79,7 @@ return Application::configure(basePath: \dirname(__DIR__))
             AuthenticatesRequests::class,
             ThrottleRequests::class,
             AuthenticateSession::class,
+            ViewAsMemberMiddleware::class,
             AdminMiddleware::class,
             SuperadminMiddleware::class,
             ValidateSignature::class,
@@ -92,6 +96,12 @@ return Application::configure(basePath: \dirname(__DIR__))
         // Europe/Stockholm time with that day's offset. After the next daylight saving switch it would wake the app an
         // hour off and the task would not run. In Swedish time these run an hour later in summer.
         $schedule->command('gkk:notify-competition-deadlines')->dailyAt('06:20')->timezone('UTC');
+
+        // Does nothing until CLEANING_REMINDERS_ENABLED is on (see docs/cleaning.md).
+        $schedule->command('gkk:remind-cleaners')->dailyAt('06:20')->timezone('UTC');
+
+        // Push notifications to the members in PUSH_NOTIFICATIONS_FOR (see docs/notifications.md).
+        $schedule->command('gkk:notify-members')->dailyAt('06:20')->timezone('UTC');
 
         // New club records from data.styrkelyft.se, before the publish below (adding one also publishes the slideshow).
         $schedule->command('gkk:import-club-records')->dailyAt('06:20')->timezone('UTC');

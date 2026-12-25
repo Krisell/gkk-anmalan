@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,10 +10,11 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use NotificationChannels\WebPush\HasPushSubscriptions;
 
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable;
+    use HasFactory, HasPushSubscriptions, Notifiable;
 
     /**
      * Invoices are due 30 days after creation. Allow a few extra days for
@@ -33,6 +35,7 @@ class User extends Authenticatable
         'is_honorary_member' => 'boolean',
         'is_student_over_23' => 'boolean',
         'explicit_registration_approval' => 'boolean',
+        'exempt_from_cleaning' => 'boolean',
         'ren_vinnare_education_completed_at' => 'datetime',
         'background_check_valid_from' => 'datetime:Y-m-d',
     ];
@@ -43,6 +46,29 @@ class User extends Authenticatable
         return Attribute::make(
             set: fn (?string $value) => $value === null ? null : Str::lower(\trim($value)),
         );
+    }
+
+    public function fullName(): string
+    {
+        return \trim("{$this->first_name} {$this->last_name}");
+    }
+
+    /** Members whose account is approved and who have not left the club. */
+    public function scopeActive(Builder $query): void
+    {
+        $query->whereNull('inactivated_at')->where('granted_by', '!=', 0);
+    }
+
+    /** The members who take turns cleaning the gym. */
+    public function scopeInCleaningRotation(Builder $query): void
+    {
+        $this->scopeActive($query);
+        $query->where('exempt_from_cleaning', false);
+    }
+
+    public function logins(): HasMany
+    {
+        return $this->hasMany(Login::class);
     }
 
     public function eventRegistrations(): HasMany

@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { test, login, create } from './helpers.ts'
+import { test, login, create, php } from './helpers.ts'
 
 test('The list of users can be seen', async ({ page }) => {
   const user = await login(page, { role: 'admin' })
@@ -51,6 +51,25 @@ test('The admin can mark and unmark payments', async ({ page }) => {
   await page.reload()
   await page.getByRole('row', { name: name }).getByTestId('membership-current-year').locator('label div').click()
   await expect(page.getByText(`Medlemsavgiften för ${name} har markerats som obetald`)).toBeVisible()
+})
+
+test('The admin can see when and how a member signed in', async ({ page }) => {
+  await login(page, { role: 'admin' })
+  const user = await create(page, 'User')
+  const other = await create(page, 'User')
+  await create(page, 'Login', { user_id: user.id, created_at: '2026-12-01 12:00:00' })
+  await create(page, 'Login', { user_id: user.id, method: 'GOOGLE', created_at: '2026-12-02 12:00:00' })
+
+  await page.goto('/admin/accounts')
+  await page.getByTestId(`settings-${user.id}`).click()
+  await expect(page.getByTestId('logins').getByRole('listitem')).toHaveText([
+    /2 dec.* 2026.*Google/,
+    /1 dec.* 2026.*Lösenord/,
+  ])
+
+  await page.getByRole('button', { name: 'Stäng' }).click()
+  await page.getByTestId(`settings-${other.id}`).click()
+  await expect(page.getByTestId('logins')).toContainText('Inga sparade')
 })
 
 test('The admin can inactivate a member', async ({ page }) => {
@@ -164,4 +183,25 @@ test('The admin can set and clear background check date', async ({ page }) => {
 
   // Verify the shield icon is no longer visible
   await expect(page.getByRole('row', { name: name }).locator('i.fa-shield')).not.toBeVisible()
+})
+
+test('The admin can see who has turned on notifications', async ({ page }) => {
+  await login(page, { role: 'admin' })
+  const [anna, bertil] = [
+    await create(page, 'User', { first_name: 'Anna', last_name: 'Notis' }),
+    await create(page, 'User', { first_name: 'Bertil', last_name: 'Utan' }),
+  ]
+  await php(
+    page,
+    `App\\Models\\User::find(${anna.id})->updatePushSubscription('https://web.push.apple.com/${anna.id}', 'key', 'token')`,
+  )
+
+  await page.goto('/admin/accounts')
+  await expect(page.getByTestId(`account-${anna.id}`).getByLabel('Har slagit på notiser')).toBeVisible()
+  await expect(page.getByTestId(`account-${bertil.id}`).getByLabel('Har slagit på notiser')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Filter' }).click()
+  await page.getByText('Endast med notiser').click()
+  await expect(page.getByTestId(`account-${anna.id}`)).toBeVisible()
+  await expect(page.getByTestId(`account-${bertil.id}`)).toHaveCount(0)
 })

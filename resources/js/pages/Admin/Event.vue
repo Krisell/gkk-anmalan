@@ -14,6 +14,14 @@
       >
         <i class="fa fa-clipboard" aria-hidden="true"></i>
       </button>
+      <Link
+        :href="`/admin/events/${event.id}/email`"
+        class="text-lg text-gray-400 hover:text-gkk transition-colors"
+        aria-label="Skicka mail till medlemmar"
+        v-tooltip="'Skicka mail till medlemmar'"
+      >
+        <i class="fa fa-envelope-o" aria-hidden="true"></i>
+      </Link>
     </Breadcrumbs>
     <div class="rounded-lg border border-gray-200 bg-white shadow-sm mb-6">
       <div class="px-4 py-5 sm:p-6">
@@ -85,7 +93,9 @@
                       <div class="text-sm leading-5 font-medium text-gray-900">
                         {{ registration.user.first_name }} {{ registration.user.last_name }}
                       </div>
-                      <div class="text-sm leading-5 text-gray-500">{{ dateString(registration.created_at) }}</div>
+                      <div class="text-sm leading-5 text-gray-500 whitespace-nowrap">
+                        {{ dateString(registration.created_at) }}
+                      </div>
                     </div>
                   </div>
                 </td>
@@ -173,7 +183,9 @@
           <div class="text-sm leading-5 font-medium text-gray-900">
             {{ registrationToEdit.user.first_name }} {{ registrationToEdit.user.last_name }}
           </div>
-          <div class="text-sm leading-5 text-gray-500">{{ dateString(registrationToEdit.created_at) }}</div>
+          <div class="text-sm leading-5 text-gray-500 whitespace-nowrap">
+            {{ dateString(registrationToEdit.created_at) }}
+          </div>
         </div>
       </div>
       <div>
@@ -207,7 +219,7 @@
 </template>
 
 <script>
-import { router } from '@inertiajs/vue3'
+import { Link, router } from '@inertiajs/vue3'
 import { REFRESH_AFTER_SAVE, refresh } from '@/modules/refresh.js'
 import Breadcrumbs from '@/components/ui/Breadcrumbs.vue'
 import ToggleButton from '@/components/ui/ToggleButton.vue'
@@ -216,7 +228,7 @@ import Modal from '@/components/ui/Modal.vue'
 import LinkButton from '@/components/ui/LinkButton.vue'
 
 export default {
-  components: { Breadcrumbs, ToggleButton, Button, Modal, LinkButton },
+  components: { Link, Breadcrumbs, ToggleButton, Button, Modal, LinkButton },
   props: ['event', 'competingUsers', 'remainingUsers'],
   data() {
     return {

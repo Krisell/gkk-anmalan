@@ -20,6 +20,7 @@ class Competition extends Model
         'last_registration_at' => 'datetime:Y-m-d',
         'date' => 'datetime:Y-m-d',
         'end_date' => 'datetime:Y-m-d',
+        'announced_at' => 'datetime',
     ];
 
     public function registrations(): HasMany

@@ -11,6 +11,7 @@
     @vite(['resources/js/live/speaker/live-speaker.js'])
 </head>
 <body>
+<x-app-back />
 <div id="live-speaker"></div>
 </body>
 </html>

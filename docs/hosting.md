@@ -50,6 +50,14 @@ Cloud and redeploy. While it is on:
 The code is in `app/Http/Middleware/DatabaseMaintenanceMiddleware.php`, the page in
 `resources/js/pages/Maintenance.vue`.
 
+## Signing in with Google
+
+Google sends the visitor back to `/auth/google/callback`, and only accepts addresses on its list. The list is in
+[Google Cloud](https://console.cloud.google.com/apis/credentials) under the project `goteborg-kraftsportklubb`: the
+OAuth client whose id is in `AuthController`, _Authorized redirect URIs_. It has to contain
+`https://goteborgkk.se/auth/google/callback`. Add the matching address to sign in with Google on another domain or
+locally.
+
 ## Domains and DNS
 
 All domains have their DNS at One.com (`ns01.one.com`, `ns02.one.com`). Each is added in Cloud under the environment's

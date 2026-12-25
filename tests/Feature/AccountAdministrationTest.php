@@ -32,15 +32,16 @@ test('payments are sent to the view', function () {
 
 test('a non admin may not se accounts', function () {
     $adminUser = User::factory()->create(['role' => 'admin']);
+    $otherUser = User::factory()->create();
 
     $this->get('/admin/accounts')->assertRedirect();
 
-    $user = login();
+    login();
 
     $response = $this->get('/admin/accounts');
 
     $response->assertUnauthorized();
-    $response->assertDontSee($user->email);
+    $response->assertDontSee($otherUser->email);
     $response->assertDontSee($adminUser->email);
 });
 

@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\Competition;
-use Inertia\Testing\AssertableInertia;
 
 test('an admin can create a competition with a pdf_url', function () {
     loginAdmin();
@@ -91,12 +90,6 @@ test('a non-admin cannot create a competition with a pdf_url', function () {
     $this->assertDatabaseMissing('competitions', [
         'name' => 'Unauthorized Competition',
     ]);
-});
-
-test('the admin competitions page includes a firebase jwt', function () {
-    loginAdmin();
-
-    $this->get('/admin/competitions')->assertInertia(fn (AssertableInertia $page) => $page->has('jwt'));
 });
 
 test('pdf_url is available when viewing a competition', function () {

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Firebase;
 use App\Models\DocumentFolder;
 use App\Models\SignatureRequest;
 use App\Models\SignatureRequestSigner;
@@ -24,7 +23,6 @@ class SignatureRequestAdminController extends Controller
                 ->orderBy('first_name')
                 ->orderBy('last_name')
                 ->get(['id', 'first_name', 'last_name', 'email']),
-            'jwt' => Firebase::makeAdminJwt(),
         ]);
     }
 
@@ -46,7 +44,6 @@ class SignatureRequestAdminController extends Controller
                 ->orderBy('last_name')
                 ->get(['id', 'first_name', 'last_name', 'email']),
             'folders' => DocumentFolder::orderBy('order')->get(['id', 'name']),
-            'jwt' => Firebase::makeAdminJwt(),
         ]);
     }
 

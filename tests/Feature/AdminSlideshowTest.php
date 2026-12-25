@@ -1,29 +1,11 @@
 <?php
 
-use Firebase\JWT\JWT;
-use Firebase\JWT\Key;
+use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
-    $key = \openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
-    \openssl_pkey_export($key, $privateKey);
-    $this->publicKey = \openssl_pkey_get_details($key)['key'];
+test('an administrator can open the slideshow page', function () {
+    loginAdmin();
 
-    config([
-        'firebase.private_key' => $privateKey,
-        'firebase.service_account_email' => 'test@example.iam.gserviceaccount.com',
-    ]);
-});
-
-test('an administrator can open the slideshow page with an admin sign-in', function () {
-    $admin = loginAdmin();
-
-    $response = $this->get('/admin/slideshow')->assertOk();
-
-    $claims = JWT::decode($response->inertiaProps('jwt'), new Key($this->publicKey, 'RS256'));
-
-    // database.rules.json lets this claim write slideshow/control and slideshow/commands.
-    expect($claims->claims->type)->toBe('admin')
-        ->and($claims->uid)->toBe($admin->id);
+    $this->get('/admin/slideshow')->assertInertia(fn (AssertableInertia $page) => $page->component('Admin/Slideshow'));
 });
 
 test('the old live control address leads to the slideshow page', function () {

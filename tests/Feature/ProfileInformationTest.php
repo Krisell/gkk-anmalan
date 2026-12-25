@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 
 test('a user can update their name', function () {
     $user = User::factory()->create([
@@ -134,3 +135,18 @@ test('a user can update their password', function () {
 
     $this->assertEquals($user->id, auth()->id());
 });
+
+test('a new password signs the member out everywhere else, but keeps the app that changed it signed in', function (bool $inApp) {
+    $user = login(User::factory()->create(['remember_token' => 'old-token']));
+    $cookie = Auth::getRecallerName();
+
+    $response = $this->withCookies($inApp ? [$cookie => "{$user->id}|old-token|hash"] : [])
+        ->post('/profile/password', ['password' => 'new_password', 'password_confirmation' => 'new_password'])
+        ->assertRedirect();
+
+    $token = $user->fresh()->remember_token;
+    expect($token)->not->toBe('old-token');
+    $inApp
+        ? expect($response->getCookie($cookie)->getValue())->toContain("|{$token}|")
+        : $response->assertCookieMissing($cookie);
+})->with(['in the app' => true, 'in a browser' => false]);

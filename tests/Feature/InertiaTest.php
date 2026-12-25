@@ -106,5 +106,5 @@ test('signing in and out loads the page from scratch, so that nothing is left fr
 test('every page only gets what it needs about the signed-in user', function () {
     login();
 
-    expect(\array_keys($this->get('/medlem')->inertiaProps('auth.user')))->toBe(['id', 'email', 'role']);
+    expect(\array_keys($this->get('/medlem')->inertiaProps('auth.user')))->toBe(['id', 'email', 'role', 'granted_by']);
 });

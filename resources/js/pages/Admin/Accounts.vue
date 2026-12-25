@@ -34,7 +34,9 @@
                   </div>
                 </td>
                 <td class="px-6 py-2 whitespace-no-wrap border-b border-gray-200">
-                  <div class="text-sm leading-5 text-gray-500 text-center">{{ dateString(account.created_at) }}</div>
+                  <div class="text-sm leading-5 text-gray-500 text-center whitespace-nowrap">
+                    {{ dateString(account.created_at) }}
+                  </div>
                 </td>
 
                 <td
@@ -104,6 +106,9 @@
                       <ToggleButton v-model="show.rest"><span class="ml-2">Visa övriga</span></ToggleButton>
                       <ToggleButton v-model="show.onlyBackgroundCheck"
                         ><span class="ml-2">Endast med belastningsregisterutdrag</span></ToggleButton
+                      >
+                      <ToggleButton v-model="show.onlyNotifications"
+                        ><span class="ml-2">Endast med notiser</span></ToggleButton
                       >
                     </div>
                   </div>
@@ -209,6 +214,13 @@
                             @click="copyEmail(account.email)"
                             class="fa fa-envelope-o ml-2 cursor-pointer text-black"
                           ></i>
+                          <i
+                            v-if="account.has_notifications"
+                            v-tooltip="'Har slagit på notiser'"
+                            class="fa fa-bell ml-2 text-gkk"
+                            role="img"
+                            aria-label="Har slagit på notiser"
+                          ></i>
                         </div>
                         <span v-if="account.licence_number" class="text-xs text-gray-500">
                           {{ account.licence_number }}
@@ -281,10 +293,12 @@
                     </div>
                   </td>
                   <td class="px-6 py-2 whitespace-no-wrap border-b border-gray-200">
-                    <div class="text-sm leading-5 text-gray-500 text-center">{{ dateString(account.created_at) }}</div>
+                    <div class="text-sm leading-5 text-gray-500 text-center whitespace-nowrap">
+                      {{ dateString(account.created_at) }}
+                    </div>
                   </td>
                   <td class="px-6 py-2 whitespace-no-wrap border-b border-gray-200">
-                    <div class="text-sm leading-5 text-gray-500 text-center">
+                    <div class="text-sm leading-5 text-gray-500 text-center whitespace-nowrap">
                       {{ dateString(account.last_visited_at) }}
                     </div>
                   </td>
@@ -467,7 +481,9 @@
                   </div>
                 </td>
                 <td class="px-6 py-2 whitespace-no-wrap border-b border-gray-200">
-                  <div class="text-sm leading-5 text-gray-500 text-center">{{ dateString(account.created_at) }}</div>
+                  <div class="text-sm leading-5 text-gray-500 text-center whitespace-nowrap">
+                    {{ dateString(account.created_at) }}
+                  </div>
                 </td>
 
                 <td
@@ -585,6 +601,33 @@
             </button>
           </div>
         </div>
+
+        <div v-if="!selectedAccount.inactivated_at" class="flex items-center justify-between gap-4 py-3">
+          <div>
+            <h4 class="text-sm font-medium text-gray-900">Notiser</h4>
+            <p class="text-sm text-gray-500">
+              {{ selectedAccount.has_notifications ? 'Påslagna på minst en enhet' : 'Inte påslagna på någon enhet' }}
+            </p>
+          </div>
+          <Link
+            :href="`/admin/notifications?member=${selectedAccount.id}`"
+            class="shrink-0 text-sm font-semibold text-gkk hover:underline"
+            >Skicka en notis</Link
+          >
+        </div>
+
+        <div class="py-3" data-testid="logins">
+          <h4 class="text-sm font-medium text-gray-900">Senaste inloggningarna</h4>
+          <ul v-if="logins?.length" class="mt-1 text-sm text-gray-500">
+            <li v-for="login in logins" :key="login.id" class="flex justify-between gap-4 py-0.5">
+              <span>{{ loginTime(login) }}</span>
+              <span>{{ login.method === 'GOOGLE' ? 'Google' : 'Lösenord' }}</span>
+            </li>
+          </ul>
+          <p v-else-if="logins" class="text-sm text-gray-500">
+            Inga sparade. De från före 23 december 2026 finns inte med.
+          </p>
+        </div>
       </div>
 
       <template #footer="{ close }">
@@ -617,16 +660,17 @@
 </template>
 
 <script>
-import { router } from '@inertiajs/vue3'
+import { Link, router } from '@inertiajs/vue3'
 import { REFRESH_AFTER_SAVE } from '@/modules/refresh.js'
 import Breadcrumbs from '@/components/ui/Breadcrumbs.vue'
 import ToggleButton from '@/components/ui/ToggleButton.vue'
 import Modal from '@/components/ui/Modal.vue'
 import Button from '@/components/ui/Button.vue'
 import Date from '@/modules/Date.js'
+import { formatDateTime } from '@/utils/date.js'
 
 export default {
-  components: { Breadcrumbs, Button, ToggleButton, Modal },
+  components: { Link, Breadcrumbs, Button, ToggleButton, Modal },
   props: {
     initialAccounts: {
       type: Array,
@@ -644,6 +688,7 @@ export default {
   data() {
     return {
       selectedAccount: null,
+      logins: null,
       selectedYear: null,
       grantStatus: '',
       sortKey: 'visits',
@@ -659,6 +704,7 @@ export default {
         studentsOver23: true,
         rest: true,
         onlyBackgroundCheck: false,
+        onlyNotifications: false,
       },
     }
   },
@@ -702,6 +748,10 @@ export default {
         accounts = accounts.filter((account) => account.background_check_valid_from)
       }
 
+      if (this.show.onlyNotifications) {
+        accounts = accounts.filter((account) => account.has_notifications)
+      }
+
       if (this.search === '') {
         return accounts
       }
@@ -742,6 +792,7 @@ export default {
       if (!this.show.studentsOver23) count++
       if (!this.show.rest) count++
       if (this.show.onlyBackgroundCheck) count++
+      if (this.show.onlyNotifications) count++
       return count
     },
   },
@@ -962,9 +1013,19 @@ export default {
         this.$toast.error('Kunde inte uppdatera tävlingsrättigheter')
       }
     },
-    openSettingsModal(account) {
+    async openSettingsModal(account) {
       this.selectedAccount = account
+      this.logins = null
       this.$refs.settingsModal.show()
+
+      const { data } = await axios.get(`/admin/accounts/${account.id}/logins`)
+      // Another member's settings may have been opened meanwhile.
+      if (this.selectedAccount === account) {
+        this.logins = data
+      }
+    },
+    loginTime(login) {
+      return formatDateTime(login.created_at)
     },
     async updateCompetitionRegistrationPermissionFromModal() {
       if (!this.selectedAccount) return

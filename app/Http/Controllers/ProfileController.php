@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\PushNotifications;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -27,6 +30,7 @@ class ProfileController extends Controller
             'payments' => $payments,
             'lastHelperDate' => $lastHelperDate,
             'agreementStatuses' => $user->agreementStatuses(),
+            'pushKey' => PushNotifications::availableTo($user) ? config('webpush.vapid.public_key') : null,
         ]);
     }
 
@@ -75,7 +79,13 @@ class ProfileController extends Controller
 
         auth()->user()->update([
             'password' => bcrypt(request('password')),
+            // Nobody stays signed in with the old password, such as on a lost phone.
+            'remember_token' => Str::random(60),
         ]);
+
+        if ($request->hasCookie(Auth::getRecallerName())) {
+            Auth::login(auth()->user(), remember: true);
+        }
 
         return back();
     }

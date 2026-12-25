@@ -3,6 +3,7 @@
 use App\Mail\ExitSurveyMail;
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
+use Inertia\Testing\AssertableInertia;
 
 test('an_inactive_user_is_redirected_to_an_information_page', function () {
     login(User::factory()->inactivated()->create());
@@ -11,6 +12,17 @@ test('an_inactive_user_is_redirected_to_an_information_page', function () {
     $this->get('/events')->assertRedirect('/inactivated');
     $this->get('/competitions')->assertRedirect('/inactivated');
     $this->get('/dokument')->assertRedirect('/inactivated');
+});
+
+test('a_reactivated_user_gets_back_in_with_the_link_on_the_information_page', function () {
+    login($user = User::factory()->inactivated()->create());
+
+    $this->get('/inactivated')->assertInertia(fn (AssertableInertia $page) => $page->component('Member/Inactivated'));
+    $this->get('/insidan')->assertRedirect('/inactivated');
+
+    $user->update(['inactivated_at' => null]);
+
+    $this->get('/insidan')->assertOk();
 });
 
 test('an_administrator_can_inactivate_a_user_account', function () {

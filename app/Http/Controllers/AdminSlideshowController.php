@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Firebase;
 use Inertia\Inertia;
 
 class AdminSlideshowController extends Controller
@@ -16,7 +15,6 @@ class AdminSlideshowController extends Controller
     {
         return Inertia::render('Admin/Slideshow', [
             'user' => auth()->user(),
-            'jwt' => Firebase::makeAdminJwt(),
         ]);
     }
 }

@@ -20,7 +20,7 @@ class AccountController extends Controller
                 'eventRegistrations' => fn ($query) => $query->select('id', 'user_id', 'event_id', 'presence_confirmed'),
                 'eventRegistrations.event' => fn ($query) => $query->select('id', 'name', 'date'),
                 'payments',
-            ])->get();
+            ])->withExists('pushSubscriptions as has_notifications')->get();
         }
 
         return Inertia::render('Admin/Accounts', [
@@ -29,9 +29,15 @@ class AccountController extends Controller
                 'eventRegistrations' => fn ($query) => $query->select('id', 'user_id', 'event_id', 'presence_confirmed'),
                 'eventRegistrations.event' => fn ($query) => $query->select('id', 'name', 'date'),
                 'payments',
-            ])->get(),
+            ])->withExists('pushSubscriptions as has_notifications')->get(),
             'user' => auth()->user(),
         ]);
+    }
+
+    /** The latest ones, with how the member signed in. */
+    public function logins(User $user)
+    {
+        return $user->logins()->latest('id')->limit(5)->get(['id', 'method', 'created_at']);
     }
 
     public function promote(User $user)

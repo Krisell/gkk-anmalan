@@ -240,9 +240,7 @@
             class="mx-4 mt-3 flex gap-2.5 rounded-xl bg-gkk/5 px-3 py-2 text-sm text-gray-700 sm:mx-5"
           >
             <Info class="mt-0.5 size-4 shrink-0 text-gkk" stroke-width="2.25" />
-            <span
-              >{{ note.text }} <span class="whitespace-nowrap text-gray-400">{{ note.source }}</span></span
-            >
+            <span>{{ note.text }} <span class="whitespace-nowrap text-gray-400">{{ note.source }}</span></span>
           </p>
 
           <ul class="mt-2 pb-1.5">
@@ -286,7 +284,6 @@
                 :task="task"
                 :documents="documentsFor(task)"
                 :folders="folders"
-                :jwt="jwt"
                 @change="meetings[$event.year] = $event"
               />
             </li>
@@ -342,8 +339,6 @@ const props = defineProps({
   initialMeetings: { type: Array, default: () => [] },
   // The document folders the notice and the documents can be published in.
   folders: { type: Array, default: () => [] },
-  // For uploading files.
-  jwt: { type: String, default: '' },
 })
 
 const inputClass =

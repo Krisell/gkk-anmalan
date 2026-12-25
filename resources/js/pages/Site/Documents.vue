@@ -1,10 +1,6 @@
 <template>
   <div>
-    <PageHero
-      image="https://goteborg-kraftsportklubb.web.app/img/erik-boj.jpeg"
-      eyebrow="Resurser"
-      title="Dokument & Länkar"
-    />
+    <PageHero image="/img/documents-hero.webp" eyebrow="Resurser" title="Dokument & Länkar" />
 
     <!-- Länkar -->
     <section class="mx-auto max-w-7xl px-4 pt-20 sm:px-6 lg:px-8">

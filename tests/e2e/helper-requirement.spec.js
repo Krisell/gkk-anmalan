@@ -192,6 +192,32 @@ test('A deleted event does not count, and the pages still work for the member wh
   await expect(page.getByText('Du kan inte anmäla dig till tävlingar')).toBeVisible()
 })
 
+test('A member who has helped sees no notice about it on the start page', async ({ page }) => {
+  const user = await login(page, {
+    role: 'member',
+    explicit_registration_approval: false,
+    email: `helped-recently-${Date.now()}@example.com`,
+    created_at: '2020-01-01',
+  })
+  const notice = page.getByText('Systemet kan inte se att du har hjälpt till som funktionär')
+  await page.goto('/insidan')
+  await expect(notice).toBeVisible()
+
+  const event = await create(page, '\\App\\Models\\Event', {
+    date: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+  })
+  await create(page, 'EventRegistration', {
+    user_id: user.id,
+    event_id: event.id,
+    status: true,
+    presence_confirmed: true,
+  })
+  await page.reload()
+
+  await expect(page.getByRole('heading', { name: 'Välkommen tillbaka' })).toBeVisible()
+  await expect(notice).toHaveCount(0)
+})
+
 test('Declining competition always works regardless of approval status', async ({ page }) => {
   // Create a user without explicit approval
   await login(page, {

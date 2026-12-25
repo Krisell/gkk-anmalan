@@ -2,6 +2,7 @@ import { AxiosError } from 'axios'
 import { createApp, h } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { showFailedRequests } from '../../resources/js/modules/failedRequests.js'
+import { UploadError } from '../../resources/js/modules/FirebaseFileUpload.js'
 
 const NOT_SAVED = 'Något gick fel, och ändringen kanske inte sparades. Försök igen.'
 
@@ -73,6 +74,22 @@ describe('messages for failed requests', () => {
     expect(messages()).toEqual([NOT_SAVED])
   })
 
+  it('shows that a file could not be uploaded', () => {
+    start()
+    reject(new UploadError('Some error', { cause: { code: 'storage/unauthorized' } }))
+
+    expect(messages()).toEqual(['Filen kunde inte laddas upp. Försök igen.'])
+  })
+
+  it('asks for a reload when the session had expired before an upload', () => {
+    start()
+    reject(new UploadError('Some error', { cause: failed(401, 'get') }))
+
+    expect(messages()).toEqual([
+      'Sidan har varit öppen för länge. Ladda om den och försök igen. Du kan behöva logga in på nytt.',
+    ])
+  })
+
   it('leaves other errors alone', () => {
     start()
     reject(new Error('Something else'))
@@ -107,6 +124,14 @@ describe('messages for failed requests', () => {
     expect(messages()).toEqual([NOT_SAVED])
   })
 
+  it('shows a failed upload right after a download, which looks like leaving the page', () => {
+    start()
+    window.dispatchEvent(new Event('beforeunload'))
+    reject(new UploadError('Some error'))
+
+    expect(messages()).toEqual(['Filen kunde inte laddas upp. Försök igen.'])
+  })
+
   it('shows nothing on a screen that nobody watches', () => {
     document.head.innerHTML = '<meta name="unattended-screen">'
     start()
@@ -132,7 +157,7 @@ describe('messages for failed requests', () => {
       return event
     }
     const visit = (method, options) =>
-      inertia('start', { visit: { method, url: new URL('https://goteborgkk.se/admin/news'), ...options } })
+      inertia('before', { visit: { method, url: new URL('https://goteborgkk.se/admin/news'), ...options } })
     const answer = (status, headers = {}) => inertia('httpException', { response: { status, headers } })
 
     it('shows that a change may not have been saved, instead of the answer in a dialog', () => {
@@ -156,6 +181,15 @@ describe('messages for failed requests', () => {
       visit('get')
 
       expect(answer(404, { 'x-inertia': 'true' }).defaultPrevented).toBe(false)
+      expect(messages()).toEqual([])
+    })
+
+    it('says nothing about a page that was only fetched early', () => {
+      start()
+      visit('get', { prefetch: true })
+
+      expect(inertia('networkError', { error: new Error('Network error') }).defaultPrevented).toBe(true)
+      expect(answer(500).defaultPrevented).toBe(true)
       expect(messages()).toEqual([])
     })
 

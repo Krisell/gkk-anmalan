@@ -31,8 +31,12 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
-            'auth' => fn () => ['user' => $request->user()?->only(['id', 'email', 'role'])],
+            'auth' => fn () => ['user' => $request->user()?->only(['id', 'email', 'role', 'granted_by'])],
             'impersonating' => fn () => $request->hasSession() && $request->session()->has('original_impersonating_user'),
+            'viewingAsMember' => fn () => $request->hasSession() && $request->session()->has(ViewAsMemberMiddleware::SESSION_KEY),
+            'unreadNotifications' => fn () => $request->user()?->unreadNotifications()->count() ?? 0,
+            // The page was fetched when its link was touched, and its notifications are not marked as read yet.
+            'loadedEarly' => fn () => $request->prefetch(),
             'head' => PageHead::make(),
         ];
     }

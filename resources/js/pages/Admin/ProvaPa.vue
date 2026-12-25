@@ -75,6 +75,9 @@
             <a :href="`mailto:${registration.email}`" class="text-gkk hover:underline">{{ registration.email }}</a>
           </div>
           <div class="mt-1 text-xs text-gray-600">{{ weights(registration) }}</div>
+          <div class="mt-2 text-xs text-gray-500">
+            <i class="fa fa-calendar-check-o mr-1 text-gkk-light"></i>Anmäld {{ registeredDate(registration) }}
+          </div>
         </div>
         <Button type="secondary" @click="startEdit(registration)">Redigera</Button>
         <button
@@ -141,6 +144,14 @@ function weights(registration) {
   return lifts(registration)
     .map((lift) => `${lift.label} ${registration[lift.key] === null ? '–' : `${registration[lift.key]} kg`}`)
     .join(' · ')
+}
+
+/** E.g. "23 december 2026" */
+function registeredDate(registration) {
+  return new Date(registration.created_at).toLocaleDateString('sv-SE', {
+    dateStyle: 'long',
+    timeZone: 'Europe/Stockholm',
+  })
 }
 
 function startCreate() {

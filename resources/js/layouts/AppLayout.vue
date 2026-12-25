@@ -1,12 +1,17 @@
 <template>
   <div class="mt-16" :class="{ 'flex min-h-[calc(100dvh-4rem)] flex-col': isSite }">
-    <Header :user="page.props.auth.user" :impersonating="page.props.impersonating" :is-site="isSite" />
+    <Header
+      :user="page.props.auth.user"
+      :impersonating="page.props.impersonating"
+      :is-site="isSite"
+      :viewing-as-member="page.props.viewingAsMember"
+    />
 
     <main :class="[isSite ? 'flex-1' : 'mt-16', { 'page-transition-subtle': fadesIn }]">
       <slot />
     </main>
 
-    <SiteFooter v-if="isSite" />
+    <SiteFooter v-if="isSite && !isInstalledApp" />
   </div>
 </template>
 

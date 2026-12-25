@@ -2,15 +2,19 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\AdminCleaningController;
 use App\Http\Controllers\AdminCreateAccountsController;
+use App\Http\Controllers\AdminNotificationController;
 use App\Http\Controllers\AdminPaymentsController;
 use App\Http\Controllers\AdminPaymentToolsController;
 use App\Http\Controllers\AdminSlideshowController;
 use App\Http\Controllers\AnnualMeetingController;
 use App\Http\Controllers\AnnualMeetingDocumentController;
 use App\Http\Controllers\AnnualMeetingNoticeController;
+use App\Http\Controllers\Auth\StaySignedInController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BoardMemberController;
+use App\Http\Controllers\CleaningController;
 use App\Http\Controllers\CompetitionAdminTaskController;
 use App\Http\Controllers\CompetitionController;
 use App\Http\Controllers\CompetitionRegistrationController;
@@ -20,6 +24,7 @@ use App\Http\Controllers\DocumentFolderController;
 use App\Http\Controllers\DocumentsAdministratorController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventRegistrationController;
+use App\Http\Controllers\FirebaseTokenController;
 use App\Http\Controllers\FortnoxIntegrationController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImpersonationController;
@@ -32,22 +37,27 @@ use App\Http\Controllers\MeetingMinutesController;
 use App\Http\Controllers\MeetingMinutesReviewController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\NewsEmailController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProvaPaController;
 use App\Http\Controllers\ProvaPaRegistrationAdminController;
+use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\RankingController;
 use App\Http\Controllers\RecordsController;
+use App\Http\Controllers\RegistrationEmailController;
 use App\Http\Controllers\ResultsController;
 use App\Http\Controllers\SignAgreementsController;
 use App\Http\Controllers\SignatureController;
 use App\Http\Controllers\SignatureRequestAdminController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\SlideshowController;
+use App\Http\Controllers\ViewAsMemberController;
 use App\Http\Middleware\AdminMiddleware;
 use App\Http\Middleware\EnsureAgreementsAreSignedMiddleware;
 use App\Http\Middleware\GrantedUserMiddleware;
 use App\Http\Middleware\SuperadminMiddleware;
+use App\Models\CleaningPeriod;
 use App\Support\PageHead;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -80,6 +90,12 @@ Route::get('/prova-pa', [ProvaPaController::class, 'show']);
 Route::post('/prova-pa', [ProvaPaController::class, 'register'])->middleware('throttle:10,1');
 // Links and printable signs for the competition secretaries.
 Route::get('/sek', fn () => Inertia::render('Screens/Secretariat', ['head' => PageHead::make(noindex: true)]));
+Route::get('/app', fn (Request $request) => Inertia::render('Site/InstallApp', [
+    'firstName' => $request->user()?->first_name,
+    'head' => PageHead::make('Installera appen', 'Så lägger du GKK på mobilens hemskärm, på iPhone och Android'),
+]));
+// Signs in and comes back to the page.
+Route::redirect('/app/login', '/app')->middleware('auth');
 
 Route::controller(LagSMController::class)->group(function () {
     Route::get('/lag-sm', 'index');
@@ -103,12 +119,16 @@ Route::prefix('klubbrekord')->group(function () {
     Route::get('/', [RecordsController::class, 'index']);
 });
 
-Route::prefix('auth')->group(function () {
-    Route::post('google', [AuthController::class, 'google']);
+Route::prefix('auth/google')->controller(AuthController::class)->group(function () {
+    Route::get('/', 'redirectToGoogle');
+    Route::view('/callback', 'auth.google-callback')->name('google.callback');
+    Route::post('/', 'google');
 });
 
 Route::middleware('auth')->group(function () {
+    Route::post('/app/stay-signed-in', StaySignedInController::class);
     Route::delete('/impersonate', [ImpersonationController::class, 'delete']);
+    Route::delete('/view-as-member', [ViewAsMemberController::class, 'delete']);
 
     Route::prefix('admin')->middleware(SuperadminMiddleware::class)->group(function () {
         Route::post('/accounts/promote/{user}', [AccountController::class, 'promote']);
@@ -122,6 +142,29 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware(GrantedUserMiddleware::class)->group(function () {
         Route::get('/points', [RankingController::class, 'index']);
+        Route::get('/news/older', [NewsController::class, 'older']);
+
+        Route::prefix('cleaning')->controller(CleaningController::class)->group(function () {
+            Route::get('/', 'index')->middleware(EnsureAgreementsAreSignedMiddleware::class);
+            Route::post('/periods/{period}/pick', 'pick');
+            Route::delete('/pick', 'removePick');
+            Route::post('/periods/{period}/tasks/{task}', 'tickOff')->whereIn('task', \array_keys(CleaningPeriod::TASKS));
+            Route::delete('/periods/{period}/tasks/{task}', 'untick')->whereIn('task', \array_keys(CleaningPeriod::TASKS));
+        });
+
+        Route::prefix('notifications')->controller(NotificationController::class)->group(function () {
+            Route::get('/', 'index')->middleware(EnsureAgreementsAreSignedMiddleware::class);
+            Route::get('/unread', 'unread');
+            Route::post('/page-shown', 'pageShown');
+            Route::get('/{id}', 'open')->whereUuid('id');
+        });
+
+        Route::prefix('push-subscriptions')->controller(PushSubscriptionController::class)->group(function () {
+            Route::post('/', 'store');
+            Route::delete('/', 'destroy');
+            Route::get('/messages', 'messages');
+            Route::post('/test', 'test')->middleware('throttle:10,1');
+        });
 
         Route::prefix('member-documents')->group(function () {
             Route::get('/', [DocumentController::class, 'index'])->middleware(EnsureAgreementsAreSignedMiddleware::class);
@@ -155,6 +198,8 @@ Route::middleware('auth')->group(function () {
 
 Route::prefix('admin')->middleware(['auth', AdminMiddleware::class])->group(function () {
     Route::post('/impersonate/{userOrId}', [ImpersonationController::class, 'store']);
+    Route::post('/view-as-member', [ViewAsMemberController::class, 'store']);
+    Route::get('/firebase-token', [FirebaseTokenController::class, 'show']);
 
     Route::patch('/competition-tasks/{task}', [CompetitionAdminTaskController::class, 'update']);
     Route::prefix('accounts')->group(function () {
@@ -187,8 +232,34 @@ Route::prefix('admin')->middleware(['auth', AdminMiddleware::class])->group(func
         Route::post('/{competition}/registrations/', 'add');
     });
 
+    // The email to members about an event or a competition. It is previewed and tested through /admin/news/email.
+    Route::prefix('{type}/{id}/email')
+        ->controller(RegistrationEmailController::class)
+        ->whereIn('type', ['events', 'competitions'])
+        ->whereNumber('id')
+        ->group(function () {
+            Route::get('/', 'show');
+            Route::get('/recipients', 'recipients');
+            Route::post('/send', 'send');
+        });
+
+    Route::prefix('cleaning')->controller(AdminCleaningController::class)->group(function () {
+        Route::get('/', 'index');
+        Route::post('/picks', 'openPicks');
+        Route::post('/draft', 'randomize');
+        Route::post('/draft/rest', 'randomizeRest');
+        Route::delete('/draft', 'destroyDraft');
+        Route::post('/activate', 'activate');
+        Route::delete('/active', 'deactivate');
+        Route::post('/periods/{period}/cleaners/{user}', 'addCleaner');
+        Route::delete('/periods/{period}/cleaners/{user}', 'removeCleaner');
+        Route::patch('/members/{user}', 'updateMember');
+        Route::post('/test-reminder', 'testReminder');
+    });
+
     Route::prefix('accounts')->group(function () {
         Route::get('', [AccountController::class, 'index']);
+        Route::get('/{user}/logins', [AccountController::class, 'logins']);
         Route::post('/{user}/grant', [AccountController::class, 'grant']);
         Route::delete('/{user}/grant', [AccountController::class, 'destroyUngranted']);
         Route::patch('/{user}/competition-permission', [AccountController::class, 'updateCompetitionPermission']);
@@ -201,6 +272,9 @@ Route::prefix('admin')->middleware(['auth', AdminMiddleware::class])->group(func
     });
 
     Route::get('/activity-logs', [ActivityLogController::class, 'index']);
+    Route::get('/notifications', [AdminNotificationController::class, 'index']);
+    Route::post('/notifications', [AdminNotificationController::class, 'store']);
+    Route::get('/notifications/{id}/members', [AdminNotificationController::class, 'members'])->whereUuid('id');
 
     Route::prefix('slideshow')->controller(AdminSlideshowController::class)->group(function () {
         Route::get('/', 'index');

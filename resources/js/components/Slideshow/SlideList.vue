@@ -243,8 +243,6 @@ const props = defineProps({
   showingNow: { type: Set, required: true },
   // Whether the live control is connected, so that a slide can be held.
   canHold: { type: Boolean, default: false },
-  // The admin's Firebase sign-in, for uploading images.
-  jwt: { type: String, required: true },
 })
 const emit = defineEmits(['hold', 'rotation'])
 
@@ -301,7 +299,7 @@ async function upload(file) {
   const target = editing.value
   uploading.value = true
   try {
-    target.data.image = await FirebaseFileUpload.upload(props.jwt, file, file.name.split('.').pop())
+    target.data.image = await FirebaseFileUpload.upload(file, file.name.split('.').pop())
   } catch (error) {
     console.error('Error uploading image:', error)
     toast('error', 'Bilden kunde inte laddas upp')

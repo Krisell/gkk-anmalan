@@ -45,8 +45,7 @@
               <h3 class="font-semibold" :class="helperAlertTitleClass">{{ helperAlertTitle }}</h3>
               <div class="mt-1 space-y-1 text-sm leading-relaxed" :class="helperAlertTextClass">
                 <p v-if="lastHelperDate">
-                  Du hjälpte senast till som funktionär <strong>{{ renderDate(lastHelperDate) }}</strong
-                  >.
+                  Du hjälpte senast till som funktionär <strong>{{ renderDate(lastHelperDate) }}</strong>.
                 </p>
                 <p v-else>Vi har ingen registrerad funktionärsaktivitet för dig.</p>
                 <p>Alla tävlingsaktiva medlemmar behöver ställa upp som funktionär minst en gång per år.</p>
@@ -86,8 +85,7 @@
               <i class="fa fa-exclamation-triangle mt-0.5 text-amber-600"></i>
               <p>
                 Avtalen behöver godkännas varje år. Läs igenom och godkänn dem igen senast
-                <strong>{{ renderDate(earliestAgreementExpiry) }}</strong
-                >.
+                <strong>{{ renderDate(earliestAgreementExpiry) }}</strong>.
               </p>
             </div>
             <ul class="divide-y divide-gray-100">
@@ -157,7 +155,7 @@
                     payment.state === 'PAID'
                       ? downloadReceipt(payment)
                       : payment.fortnox_invoice_document_number
-                        ? loadURL(`/invoices/${payment.id}`, true)
+                        ? openInvoice(payment)
                         : null
                   "
                 >
@@ -241,6 +239,8 @@
             </div>
             <p v-else class="px-5 py-8 text-center text-sm text-gray-500 sm:px-6">Du har inga avgifter registrerade.</p>
           </section>
+
+          <PushNotifications v-if="pushKey" :public-key="pushKey" />
 
           <!-- Kontouppgifter -->
           <section class="overflow-hidden rounded-2xl bg-white shadow-xs ring-1 ring-gray-900/5">
@@ -332,9 +332,11 @@
   <div v-if="loadingReceipt" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
     <div class="flex flex-col items-center rounded-2xl bg-white p-8 shadow-xl">
       <i class="fa fa-spinner fa-spin mb-3 text-3xl text-gkk"></i>
-      <span class="text-gray-700">Laddar kvitto...</span>
+      <span class="text-gray-700">Laddar...</span>
     </div>
   </div>
+
+  <PdfOverlay v-if="openPdf" :file="openPdf" @close="openPdf = null" />
 </template>
 
 <style scoped>
@@ -373,6 +375,7 @@
 </style>
 
 <script>
+import { defineAsyncComponent } from 'vue'
 import { router } from '@inertiajs/vue3'
 import { REFRESH_AFTER_SAVE } from '@/modules/refresh.js'
 import Breadcrumbs from '@/components/ui/Breadcrumbs.vue'
@@ -380,11 +383,18 @@ import Documents from '@/modules/Documents.js'
 import { meetsHelperRequirement } from '@/modules/HelperRequirement.js'
 import Button from '@/components/ui/Button.vue'
 import Modal from '@/components/ui/Modal.vue'
+import PushNotifications from '@/components/PushNotifications.vue'
 import QRCode from 'qrcode'
 
 export default {
-  components: { Breadcrumbs, Button, Modal },
-  props: ['user', 'payments', 'lastHelperDate', 'agreementStatuses'],
+  components: {
+    Breadcrumbs,
+    Button,
+    Modal,
+    PushNotifications,
+    PdfOverlay: defineAsyncComponent(() => import('@/components/ui/PdfOverlay.vue')),
+  },
+  props: ['user', 'payments', 'lastHelperDate', 'agreementStatuses', 'pushKey'],
   data() {
     return {
       editingPassword: false,
@@ -401,6 +411,8 @@ export default {
       qrCodes: {},
       paymentInProcess: null,
       loadingReceipt: false,
+      // The invoice or receipt that is shown on top of the page, in the installed app
+      openPdf: null,
       signingAgreementKind: '',
     }
   },
@@ -512,7 +524,7 @@ export default {
       if (payment.state !== 'PAID') return
 
       // Open the tab before awaiting, so popup blockers see it as a direct result of the click.
-      const tab = window.open('', '_blank')
+      const tab = this.isInstalledApp ? null : window.open('', '_blank')
       this.loadingReceipt = true
       try {
         const [response, { PDFDocument, rgb, degrees }] = await Promise.all([
@@ -538,20 +550,35 @@ export default {
         })
 
         const pdfBytes = await pdfDoc.save()
-        const blob = new Blob([pdfBytes], { type: 'application/pdf' })
-        tab.location = URL.createObjectURL(blob)
+        const receipt = new File([pdfBytes], 'Kvitto.pdf', { type: 'application/pdf' })
+        if (tab) {
+          tab.location = URL.createObjectURL(receipt)
+        } else {
+          this.openPdf = receipt
+        }
       } catch (error) {
-        tab.close()
+        tab?.close()
         throw error
       } finally {
         this.loadingReceipt = false
       }
     },
-    loadURL(url, newTab = false) {
-      if (newTab) {
-        return window.open(url)
+    async openInvoice(payment) {
+      const url = `/invoices/${payment.id}`
+      if (!this.isInstalledApp) {
+        window.open(url)
+        return
       }
 
+      this.loadingReceipt = true
+      try {
+        const { data } = await window.axios.get(url, { responseType: 'arraybuffer' })
+        this.openPdf = new File([data], 'Faktura.pdf', { type: 'application/pdf' })
+      } finally {
+        this.loadingReceipt = false
+      }
+    },
+    loadURL(url) {
       window.location = url
     },
     swishUrl(payment) {

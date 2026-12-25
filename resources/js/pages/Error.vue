@@ -11,6 +11,7 @@
       <p class="mt-4 text-lg leading-relaxed text-gray-600">{{ text }}</p>
       <div class="mt-8 flex flex-wrap justify-center gap-4">
         <a
+          v-if="!isInstalledApp"
           href="/"
           class="inline-flex items-center gap-2 rounded-full bg-gkk px-6 py-3 font-semibold text-white shadow-lg shadow-gkk/20 transition hover:-translate-y-0.5 hover:bg-gkk-light"
           >Till startsidan</a

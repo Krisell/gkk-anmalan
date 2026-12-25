@@ -14,6 +14,14 @@
       >
         <i class="fa fa-clipboard" aria-hidden="true"></i>
       </button>
+      <Link
+        :href="`/admin/competitions/${competition.id}/email`"
+        class="text-lg text-gray-400 hover:text-gkk transition-colors"
+        aria-label="Skicka mail till medlemmar"
+        v-tooltip="'Skicka mail till medlemmar'"
+      >
+        <i class="fa fa-envelope-o" aria-hidden="true"></i>
+      </Link>
     </Breadcrumbs>
     <div class="rounded-lg border border-gray-200 bg-white shadow-sm mb-6">
       <div class="px-4 py-5 sm:p-6">
@@ -113,7 +121,9 @@
                   <div class="flex items-center">
                     <div class="ml-4">
                       <div class="text-sm leading-5 text-gray-500">{{ registration.status == 1 ? 'Ja' : 'Nej' }}</div>
-                      <div class="text-xs leading-5 text-gray-500">{{ dateString(registration.created_at) }}</div>
+                      <div class="text-xs leading-5 text-gray-500 whitespace-nowrap">
+                        {{ dateString(registration.created_at) }}
+                      </div>
                     </div>
                   </div>
                 </td>
@@ -203,7 +213,9 @@
           <div class="text-sm leading-5 font-medium text-gray-900">
             {{ registrationToEdit.user.first_name }} {{ registrationToEdit.user.last_name }}
           </div>
-          <div class="text-sm leading-5 text-gray-500">{{ dateString(registrationToEdit.created_at) }}</div>
+          <div class="text-sm leading-5 text-gray-500 whitespace-nowrap">
+            {{ dateString(registrationToEdit.created_at) }}
+          </div>
         </div>
       </div>
       <div>
@@ -313,7 +325,7 @@
 </template>
 
 <script>
-import { router } from '@inertiajs/vue3'
+import { Link, router } from '@inertiajs/vue3'
 import { REFRESH_AFTER_SAVE } from '@/modules/refresh.js'
 import Breadcrumbs from '@/components/ui/Breadcrumbs.vue'
 import LinkButton from '@/components/ui/LinkButton.vue'
@@ -329,7 +341,7 @@ const MALE_WEIGHT_CLASSES = ['¯\\_(ツ)_/¯', '53', '59', '66', '74', '83', '93
 const FEMALE_WEIGHT_CLASSES = ['¯\\_(ツ)_/¯', '43', '47', '52', '57', '63', '69', '76', '84', '84+']
 
 export default {
-  components: { Breadcrumbs, Button, Modal, LinkButton, ToggleButton },
+  components: { Link, Breadcrumbs, Button, Modal, LinkButton, ToggleButton },
   props: ['competition', 'remainingUsers'],
   data() {
     return {

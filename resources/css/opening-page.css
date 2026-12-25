@@ -1,0 +1,126 @@
+/* What has been pressed, and stays pressed until the next page is shown. resources/js/modules/openingPage.js sets
+   data-opening when the finger is put down.
+
+   Most pages are shown within 400 ms (5% of 8 s), and then there is no spinner that only flashes by. Safari doesn't draw
+   anything new once the next page loads. Only animations of opacity and transform that have already started go on, so
+   they can't have an animation-delay. */
+@layer base {
+  @media (hover: none) {
+    a,
+    button {
+      /* Instead of the grey box that phones show */
+      -webkit-tap-highlight-color: transparent;
+    }
+    a:active,
+    button:not(:disabled):active {
+      opacity: 0.6;
+    }
+  }
+
+  /* Holding a finger on something in the app doesn't open Safari's preview of the page, and doesn't select its text. Files
+     and links to other sites keep it, since the member may want to copy or share them. */
+  @media (display-mode: standalone) {
+    a[href^='/']:not([target]),
+    button {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+  }
+
+  [data-opening] {
+    opacity: 0.6;
+  }
+
+  /* A spinner on top of the button, or instead of the arrow. It takes no room, so nothing moves. Only for buttons with a
+     background, which hides the text. */
+  button:is([type='submit'], .filled-button)[data-opening],
+  [data-opening] :is(.fa-angle-right, .fa-arrow-right) {
+    position: relative;
+  }
+  button:is([type='submit'], .filled-button)[data-opening]::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: inherit;
+    animation: opening-show 8s linear both;
+  }
+  [data-opening] :is(.fa-angle-right, .fa-arrow-right)::before {
+    display: inline-block;
+    animation: opening-hide 8s linear both;
+  }
+  button:is([type='submit'], .filled-button)[data-opening]::after,
+  [data-opening] :is(.fa-angle-right, .fa-arrow-right)::after {
+    content: '';
+    position: absolute;
+    top: calc(50% - 0.5rem);
+    left: calc(50% - 0.5rem);
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation:
+      opening-show 8s linear both,
+      opening-spin 700ms linear infinite;
+  }
+}
+
+/* Cards and rows. card-link is a link inside a card, which covers all of it. */
+.card-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+a.pressable:active,
+.pressable .card-link:active {
+  opacity: 1;
+}
+tr.pressable:active:not(:has(:is(a, button):active)),
+.pressable[data-opening] {
+  opacity: 1;
+  background-color: color-mix(in oklab, var(--color-gkk) 12%, white);
+  border-color: color-mix(in oklab, var(--color-gkk) 40%, white);
+  transition: none;
+
+  &:not(tr) {
+    transform: scale(0.97);
+  }
+  .fa-angle-right {
+    color: var(--color-gkk);
+    transition: none;
+  }
+}
+
+@keyframes opening-show {
+  0%,
+  5% {
+    opacity: 0;
+  }
+  6%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes opening-hide {
+  0%,
+  5% {
+    opacity: 1;
+  }
+  6%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes opening-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pressable {
+    transform: none !important;
+  }
+}

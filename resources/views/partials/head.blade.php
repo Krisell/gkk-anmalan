@@ -14,8 +14,11 @@
     <meta property="og:image:alt" content="Lyftare går in på flaket" />
     <meta property="og:image:type" content="image/jpeg" />
 
-    <link rel="apple-touch-startup-image" href="https://goteborg-kraftsportklubb.web.app/img/favicon.png">
-    <link rel="apple-touch-icon" href="https://goteborg-kraftsportklubb.web.app/img/appIconGKK.png">
+    <x-app-splash />
+    {{-- Lets the site be installed as an app from the phone's browser. --}}
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png?v=2">
+    <meta name="apple-mobile-web-app-title" content="GKK">
     <link rel="icon" type="image/png" href="https://goteborg-kraftsportklubb.web.app/img/favicon.png">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
@@ -23,3 +26,7 @@
     @foreach ($head as $tag)
     {!! $tag !!}
     @endforeach
+
+    {{-- For the navbar, so that it doesn't flicker when a whole page is loaded. --}}
+    <link rel="preload" as="image" href="https://goteborg-kraftsportklubb.web.app/img/logo-min.png">
+    <link rel="preload" as="font" type="font/woff2" href="{{ Vite::asset('node_modules/font-awesome/fonts/fontawesome-webfont.woff2') }}" crossorigin>

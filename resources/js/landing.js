@@ -1,5 +1,15 @@
 // The landing page is in Blade, see resources/views/landing.blade.php. This is all the JavaScript it needs.
-import { firebaseConfig } from './firebaseConfig.js'
+import { loadGoogleScripts } from './modules/googleScripts.js'
+import { isInstalledApp } from './modules/installedApp.js'
+import { isLocal } from './modules/isLocal.js'
+import { animatePageLoads } from './modules/pageTransitions.js'
+
+animatePageLoads()
+
+// The app is only for Insidan.
+if (isInstalledApp()) {
+  window.location.replace('/insidan')
+}
 
 const button = document.getElementById('menu-button')
 const menu = document.getElementById('menu')
@@ -9,15 +19,13 @@ function showMenu(open) {
   menu.hidden = !open
   backdrop.hidden = !open
   button.setAttribute('aria-expanded', open)
-  button.firstElementChild.classList.toggle('fa-bars', !open)
-  button.firstElementChild.classList.toggle('fa-times', open)
+  button.firstElementChild.classList.toggle('menu-icon-open', open)
 }
 
 button.addEventListener('click', () => showMenu(menu.hidden))
 backdrop.addEventListener('click', () => showMenu(false))
 
-// Missing when the visitor blocks scripts from Google.
-if (typeof window.firebase?.analytics === 'function') {
-  window.firebase.initializeApp(firebaseConfig)
-  window.firebase.analytics()
-}
+// The browser may keep the page and show it again as it was, when the visitor goes back.
+window.addEventListener('pagehide', () => showMenu(false))
+
+void loadGoogleScripts({ statistics: !isLocal, uploads: false })

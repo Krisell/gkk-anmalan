@@ -2,27 +2,49 @@
 
 use App\Models\Event;
 use App\Models\EventRegistration;
+use App\Models\NewsItem;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia;
 
-test('inside view includes user with event_registrations', function () {
+test('the start page gets when the member has helped, and nothing else about their answers', function () {
     $user = User::factory()->create();
-    $event = Event::factory()->create();
-    $eventRegistration = EventRegistration::factory()->create([
-        'user_id' => $user->id,
-        'event_id' => $event->id,
-    ]);
+    $event = Event::factory()->create(['date' => '2026-05-01', 'description' => 'En lång text om eventet']);
+    EventRegistration::factory()->create(['user_id' => $user->id, 'event_id' => $event->id, 'presence_confirmed' => true]);
+    // Not confirmed, and somebody else's
+    EventRegistration::factory()->create(['user_id' => $user->id, 'event_id' => Event::factory()->create()->id, 'presence_confirmed' => false]);
+    EventRegistration::factory()->create(['event_id' => $event->id, 'presence_confirmed' => true]);
 
-    $this->actingAs($user);
+    $response = $this->actingAs($user)->get('/insidan')->assertSuccessful()->assertDontSee('En lång text om eventet');
 
-    $response = $this->get('/insidan');
+    expect($response->inertiaProps('helperRegistrations'))->toHaveCount(1)
+        ->and($response->inertiaProps('helperRegistrations.0.presence_confirmed'))->toBeTrue()
+        ->and($response->inertiaProps('helperRegistrations.0.event'))->toBe(['id' => $event->id, 'date' => '2026-05-01'])
+        ->and($response->inertiaProps('user'))->not->toHaveKey('event_registrations');
+});
 
-    $response->assertSuccessful();
-    $response->assertInertia(fn (AssertableInertia $page) => $page->component('Member/Home')->has('user'));
+test('the start page has the news of the last year, and the older ones are fetched apart from them', function () {
+    $this->travelTo('2026-12-23 12:00:00');
 
-    $viewUser = $response->inertiaProps('user');
-    expect($viewUser['event_registrations'])->toHaveCount(1);
-    expect($viewUser['event_registrations'][0]['event'])->not->toBeNull();
+    foreach (['2026-12-18', '2025-12-23', '2025-12-22', '2021-03-28'] as $date) {
+        NewsItem::create(['title' => "Nyhet {$date}", 'body' => 'Text', 'published_at_date' => $date]);
+    }
+    NewsItem::create(['title' => 'Borttagen', 'body' => 'Text', 'published_at_date' => '2021-01-01'])->delete();
+
+    $response = $this->actingAs(User::factory()->create())->get('/insidan')->assertDontSee('Nyhet 2025-12-22');
+
+    expect(\array_column($response->inertiaProps('news'), 'title'))->toBe(['Nyhet 2026-12-18', 'Nyhet 2025-12-23'])
+        ->and($response->inertiaProps('olderNewsCount'))->toBe(2);
+    $this->getJson('/news/older')->assertOk()->assertJsonCount(2)
+        ->assertJsonPath('0.title', 'Nyhet 2025-12-22')
+        ->assertJsonPath('1', NewsItem::firstWhere('title', 'Nyhet 2021-03-28')
+            ->only('id', 'title', 'body', 'published_at_date') + ['created_at' => now()->toJSON()]);
+});
+
+test('only approved members can fetch the older news', function () {
+    NewsItem::create(['title' => 'Gammal', 'body' => 'Text', 'published_at_date' => '2021-03-28']);
+
+    $this->getJson('/news/older')->assertUnauthorized();
+    $this->actingAs(User::factory()->ungranted()->create())->get('/news/older')->assertRedirect('/insidan');
 });
 
 test('the events badge is not reduced by answers to past events', function () {
@@ -99,6 +121,5 @@ test('inside view works when user has no event registrations', function () {
     $response->assertSuccessful();
     $response->assertInertia(fn (AssertableInertia $page) => $page->component('Member/Home')->has('user'));
 
-    $viewUser = $response->inertiaProps('user');
-    expect($viewUser['event_registrations'])->toHaveCount(0);
+    expect($response->inertiaProps('helperRegistrations'))->toBeEmpty();
 });

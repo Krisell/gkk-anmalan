@@ -1,7 +1,6 @@
 <template>
   <div
-    class="group bg-white rounded-xl border border-gray-100 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer p-4 flex items-stretch gap-4"
-    @click="$emit('click')"
+    class="pressable group relative bg-white rounded-xl border border-gray-100 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all p-4 flex items-stretch gap-4"
   >
     <DateBlock :date="event.date" :end-date="event.end_date" />
 
@@ -9,7 +8,10 @@
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0 flex-1">
           <div class="flex items-baseline flex-wrap gap-x-2">
-            <h3 class="text-base font-semibold text-gkk">{{ event.name }}</h3>
+            <h3 class="text-base font-semibold text-gkk">
+              <!-- Covers the whole card -->
+              <Link :href="`/events/${event.id}`" class="card-link">{{ event.name }}</Link>
+            </h3>
             <span class="text-sm text-gray-500">({{ dateString }})</span>
             <span
               v-if="registration && registration.status == 1"
@@ -62,11 +64,12 @@
 </template>
 
 <script>
+import { Link } from '@inertiajs/vue3'
 import Date from '../modules/Date.js'
 import DateBlock from './DateBlock.vue'
 
 export default {
-  components: { DateBlock },
+  components: { Link, DateBlock },
   props: ['event', 'registration'],
   computed: {
     dateString() {

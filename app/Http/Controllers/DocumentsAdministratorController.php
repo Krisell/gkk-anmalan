@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Firebase;
 use App\Models\Document;
 use App\Models\DocumentFolder;
 use Illuminate\Http\Request;
@@ -14,7 +13,6 @@ class DocumentsAdministratorController extends Controller
     {
         return Inertia::render('Admin/Documents', [
             'folders' => DocumentFolder::with('documents')->get(),
-            'jwt' => Firebase::makeAdminJwt(),
         ]);
     }
 

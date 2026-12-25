@@ -43,6 +43,7 @@
               <tr
                 v-for="competition in competitions"
                 :key="competition.id"
+                class="pressable"
                 @click.prevent="$inertia.visit(`/admin/competitions/${competition.id}`)"
                 style="cursor: pointer"
               >
@@ -50,7 +51,7 @@
                   <div class="flex items-center">
                     <div class="ml-4">
                       <div class="text-sm leading-5 font-medium text-gray-900">{{ competition.name }}</div>
-                      <div class="text-sm leading-5 text-gray-500">{{ dateString(competition) }}</div>
+                      <div class="text-sm leading-5 text-gray-500 whitespace-nowrap">{{ dateString(competition) }}</div>
                     </div>
                   </div>
                 </td>
@@ -61,7 +62,7 @@
                   <div class="text-sm leading-5 text-gray-500 text-center">{{ (competition.last_registration_at || '').slice(0, 10) }}</div>
                 </td> -->
                 <td class="px-6 py-2 whitespace-no-wrap border-b border-gray-200">
-                  <div class="text-sm leading-5 text-gray-500 text-center">
+                  <div class="text-sm leading-5 text-gray-500 text-center whitespace-nowrap">
                     {{ (competition.last_registration_at || '').slice(0, 10) }}
                   </div>
                 </td>
@@ -81,6 +82,15 @@
                   class="px-6 py-2 whitespace-no-wrap border-b border-gray-200"
                 >
                   <div class="flex items-center justify-center">
+                    <Link
+                      v-tooltip="'Skicka mail till medlemmar'"
+                      :href="`/admin/competitions/${competition.id}/email`"
+                      class="mr-2 text-xl leading-6 text-gkk-light hover:text-gkk"
+                      aria-label="Skicka mail till medlemmar"
+                      @click.stop
+                    >
+                      <i class="fa fa-envelope-o" aria-hidden="true"></i>
+                    </Link>
                     <svg
                       v-tooltip="'Redigera tävling'"
                       class="w-6 text-gkk-light hover:text-gkk"
@@ -294,9 +304,13 @@
       </div>
 
       <div class="flex">
-        <Button v-if="!editing" @click.prevent="createCompetition">Skapa tävling</Button>
+        <Button v-if="!editing" :disabled="pdfUploadStatus === 'pending'" @click.prevent="createCompetition"
+          >Skapa tävling</Button
+        >
         <Button type="secondary" class="mr-2" v-if="editing" @click.prevent="cancelUpdate">Ångra</Button>
-        <Button v-if="editing" @click.prevent="updateCompetition">Uppdatera tävling</Button>
+        <Button v-if="editing" :disabled="pdfUploadStatus === 'pending'" @click.prevent="updateCompetition"
+          >Uppdatera tävling</Button
+        >
       </div>
 
       <div v-if="newCompetitionError" class="mt-2">
@@ -345,7 +359,7 @@
 </template>
 
 <script>
-import { router } from '@inertiajs/vue3'
+import { Link, router } from '@inertiajs/vue3'
 import { REFRESH_AFTER_SAVE, refresh } from '@/modules/refresh.js'
 import Breadcrumbs from '@/components/ui/Breadcrumbs.vue'
 import ToggleButton from '@/components/ui/ToggleButton.vue'
@@ -354,8 +368,8 @@ import Modal from '@/components/ui/Modal.vue'
 import FirebaseFileUpload from '@/modules/FirebaseFileUpload.js'
 
 export default {
-  components: { Breadcrumbs, ToggleButton, Button, Modal },
-  props: ['competitions', 'showingOld', 'jwt'],
+  components: { Link, Breadcrumbs, ToggleButton, Button, Modal },
+  props: ['competitions', 'showingOld'],
   data() {
     return {
       editing: false,
@@ -440,9 +454,12 @@ export default {
         return
       }
 
-      const extension = file.name.split('.').pop()
-      this.competition.pdf_url = await FirebaseFileUpload.upload(this.jwt, file, extension)
-      this.pdfUploadStatus = ''
+      try {
+        const extension = file.name.split('.').pop()
+        this.competition.pdf_url = await FirebaseFileUpload.upload(file, extension)
+      } finally {
+        this.pdfUploadStatus = ''
+      }
     },
     updateCompetition() {
       router.patch(

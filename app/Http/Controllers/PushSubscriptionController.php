@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Notifications\PushMessage;
+use App\Services\PushNotifications;
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Str;
+
+/** The devices on which a member has turned on push notifications. */
+class PushSubscriptionController extends Controller
+{
+    /** Where the browsers' push services are. The server sends to the address it is given, so it must be one of them. */
+    private const PUSH_SERVICES = [
+        'web.push.apple.com',
+        '*.push.apple.com',
+        'fcm.googleapis.com',
+        '*.push.services.mozilla.com',
+        '*.notify.windows.com',
+    ];
+
+    public function store(Request $request)
+    {
+        abort_unless(PushNotifications::availableTo($request->user()), 403);
+
+        $data = $request->validate([
+            'endpoint' => ['required', 'string', 'max:1024', 'url:https', function (string $attribute, string $value, Closure $fail) {
+                if (! Str::is(self::PUSH_SERVICES, \parse_url($value, PHP_URL_HOST))) {
+                    $fail('Unknown push service.');
+                }
+            }],
+            'keys.p256dh' => 'required|string|max:255',
+            'keys.auth' => 'required|string|max:255',
+        ]);
+
+        $request->user()->updatePushSubscription($data['endpoint'], $data['keys']['p256dh'], $data['keys']['auth'], 'aes128gcm');
+
+        return response()->noContent();
+    }
+
+    public function destroy(Request $request)
+    {
+        $request->user()->deletePushSubscription($request->validate(['endpoint' => 'required|string'])['endpoint']);
+
+        return response()->noContent();
+    }
+
+    /** The latest messages to the member's devices, with how many seconds ago they were sent, since the phone's clock may be wrong. */
+    public function messages(Request $request)
+    {
+        return $request->user()->notifications()
+            ->where('devices', '>', 0)
+            ->where('created_at', '>', now()->subDay())
+            ->reorder('id')
+            ->get()
+            ->map(fn (DatabaseNotification $notification) => [
+                'tag' => $notification->id,
+                'url' => PushMessage::link($notification->id),
+                'age' => (int) $notification->created_at->diffInSeconds(now()),
+            ]);
+    }
+
+    /** One of each kind, to the member's own devices only. */
+    public function test(Request $request)
+    {
+        abort_unless(PushNotifications::availableTo($request->user()), 403);
+
+        foreach (PushNotifications::examples() as $message) {
+            abort_unless(PushNotifications::send($request->user(), $message) > 0, 422, 'The notification could not be sent.');
+        }
+
+        return response()->noContent();
+    }
+}

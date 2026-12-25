@@ -37,7 +37,7 @@
             </thead>
             <tbody class="bg-white">
               <tr
-                class="event-row"
+                class="pressable"
                 v-for="event in events"
                 :key="event.id"
                 @click.prevent="$inertia.visit(`/admin/events/${event.id}`)"
@@ -47,13 +47,13 @@
                   <div class="flex items-center">
                     <div class="ml-4">
                       <div class="text-sm leading-5 font-medium text-gray-900">{{ event.name }}</div>
-                      <div class="text-sm leading-5 text-gray-500">{{ dateString(event) }}</div>
+                      <div class="text-sm leading-5 text-gray-500 whitespace-nowrap">{{ dateString(event) }}</div>
                     </div>
                   </div>
                 </td>
 
                 <td class="px-6 py-2 whitespace-no-wrap border-b border-gray-200">
-                  <div class="text-sm leading-5 text-gray-500 text-center">
+                  <div class="text-sm leading-5 text-gray-500 text-center whitespace-nowrap">
                     {{ (event.last_registration_at || '').slice(0, 10) }}
                   </div>
                 </td>
@@ -78,6 +78,15 @@
                   class="px-6 py-2 whitespace-no-wrap border-b border-gray-200"
                 >
                   <div class="flex">
+                    <Link
+                      v-tooltip="'Skicka mail till medlemmar'"
+                      :href="`/admin/events/${event.id}/email`"
+                      class="mr-2 text-xl leading-6 text-gkk-light hover:text-gkk"
+                      aria-label="Skicka mail till medlemmar"
+                      @click.stop
+                    >
+                      <i class="fa fa-envelope-o" aria-hidden="true"></i>
+                    </Link>
                     <svg
                       v-tooltip="'Redigera event'"
                       class="w-6 text-gkk-light hover:text-gkk"
@@ -267,7 +276,7 @@
 </template>
 
 <script>
-import { router } from '@inertiajs/vue3'
+import { Link, router } from '@inertiajs/vue3'
 import { REFRESH_AFTER_SAVE, refresh } from '@/modules/refresh.js'
 import Breadcrumbs from '@/components/ui/Breadcrumbs.vue'
 import Modal from '@/components/ui/Modal.vue'
@@ -275,7 +284,7 @@ import Button from '@/components/ui/Button.vue'
 import ToggleButton from '@/components/ui/ToggleButton.vue'
 
 export default {
-  components: { Breadcrumbs, Button, ToggleButton, Modal },
+  components: { Link, Breadcrumbs, Button, ToggleButton, Modal },
   props: ['events', 'showingOld'],
   data() {
     return {

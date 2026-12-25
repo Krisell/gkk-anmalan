@@ -33,8 +33,7 @@
         <div class="flex items-start justify-between gap-4 flex-wrap">
           <div>
             <h1 class="text-2xl font-semibold text-gkk">
-              Välkommen tillbaka<template v-if="user.first_name">, {{ user.first_name }}</template
-              >!
+              Välkommen tillbaka<template v-if="user.first_name">, {{ user.first_name }}</template>!
             </h1>
             <p class="text-gray-500 mt-1 text-sm">Här är vad som händer i klubben just nu.</p>
           </div>
@@ -49,7 +48,7 @@
             v-for="card in cards"
             :key="card.href"
             :href="card.href"
-            class="group relative bg-white rounded-xl border border-gray-100 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all p-4 flex flex-col gap-6"
+            class="pressable group relative bg-white rounded-xl border border-gray-100 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all p-4 flex flex-col gap-6"
             :class="{ 'ring-1 ring-gkk/20 bg-gkk/5': card.admin }"
           >
             <div
@@ -172,7 +171,7 @@
 
           <Link
             href="/register"
-            class="group flex flex-col rounded-2xl bg-white p-6 shadow-lg shadow-gkk/5 ring-1 ring-gray-900/10 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:ring-gkk/30"
+            class="pressable group flex flex-col rounded-2xl bg-white p-6 shadow-lg shadow-gkk/5 ring-1 ring-gray-900/10 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:ring-gkk/30"
           >
             <div
               class="flex h-12 w-12 items-center justify-center rounded-xl bg-gkk/10 text-gkk transition-colors group-hover:bg-gkk group-hover:text-white"
@@ -187,7 +186,7 @@
           </Link>
         </div>
 
-        <p class="mt-10 text-sm text-gray-500">
+        <p v-if="!isInstalledApp" class="mt-10 text-sm text-gray-500">
           Inte medlem i GKK än?
           <Link href="/medlem" class="font-semibold text-gkk hover:underline">Läs om medlemskap</Link>
         </p>
@@ -204,7 +203,7 @@ import { meetsHelperRequirement } from '../modules/HelperRequirement.js'
 
 export default {
   components: { Link },
-  props: ['user', 'unanswered', 'hasPendingPayments', 'adminTasks'],
+  props: ['user', 'unanswered', 'hasPendingPayments', 'adminTasks', 'helperRegistrations'],
   data() {
     return {
       pendingTasks: [...(this.adminTasks || [])],
@@ -305,6 +304,13 @@ export default {
           admin: true,
         },
         {
+          href: '/admin/cleaning',
+          title: 'Städning',
+          description: 'Städschema',
+          icon: 'refresh',
+          admin: true,
+        },
+        {
           href: '/admin/activity-logs',
           title: 'Aktivitetslogg',
           description: 'Se vad som hänt',
@@ -314,7 +320,7 @@ export default {
       ]
     },
     meetsHelperRequirement() {
-      return meetsHelperRequirement(this.user?.event_registrations)
+      return meetsHelperRequirement(this.helperRegistrations)
     },
     isUserOlderThanOneMonth() {
       if (!this.user || !this.user.created_at) {

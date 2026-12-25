@@ -21,7 +21,6 @@
         :key="event.id"
         :event="event"
         :registration="registrationFor(event)"
-        @click="$inertia.visit(`/events/${event.id}`)"
       ></EventCard>
     </div>
 

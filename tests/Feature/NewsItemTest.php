@@ -77,6 +77,7 @@ test('a news item can be updated', function () {
 
     $this->assertEquals('After', $news->fresh()->title);
     $this->assertEquals('After the edit', $news->fresh()->body);
+    $this->assertEquals($news->created_at->format('Y-m-d'), $news->fresh()->published_at_date);
 });
 
 test('both title and body are required when updating a news item', function () {

@@ -2,26 +2,27 @@
 
 namespace App\Http\Controllers;
 
-use App\Firebase;
 use App\Models\NewsItem;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class NewsController extends Controller
 {
+    /** For the members, when they want to see more than the latest year. */
+    public function older()
+    {
+        return NewsItem::forMembers()->older()->get();
+    }
+
     public function index()
     {
-        return Inertia::render('Admin/News', [
-            'news' => null,
-            'jwt' => Firebase::makeAdminJwt(),
-        ]);
+        return Inertia::render('Admin/News', ['news' => null]);
     }
 
     public function edit(NewsItem $news)
     {
         return Inertia::render('Admin/News', [
             'news' => $news,
-            'jwt' => Firebase::makeAdminJwt(),
         ]);
     }
 
@@ -53,7 +54,8 @@ class NewsController extends Controller
         $news->update([
             'title' => $data['title'],
             'body' => $data['body'],
-            'published_at_date' => $data['published_at_date'],
+            // Without a date it would be the first in the list, however old it is.
+            'published_at_date' => $data['published_at_date'] ?? $news->created_at->format('Y-m-d'),
         ]);
 
         return redirect('/insidan');

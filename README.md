@@ -10,6 +10,8 @@ Detta projekt hanterar både hemida och den interna "anmälningssidan" för Göt
 - Epost-utskick
 - Dokumenthantering (ex. protokoll eller länkar som publiceras för medlemmarna, eller interna dokument för styrelsen)
 - Klubbrekord
+- Städschema, se [docs/cleaning.md](docs/cleaning.md)
+- Notiser om nya tävlingar och funktionärsanmälningar, på Insidan och i mobilen, se [docs/notifications.md](docs/notifications.md)
 - Medlemshantering med register, avtal, bokföring av funkionärshjälp mm
 - Grafik (overlay) för livesändningar av tävlingar i OBS, se [resources/js/live/README.md](resources/js/live/README.md)
 
@@ -76,6 +78,16 @@ Registreringen är öppen så medlemmar sjävla kan skapa ett konto, men före a
 ## Inloggning via Google
 
 Efter skapat konto kan inloggning ske enkelt via Google-knappen, så att lösenord inte behöver avges. Det krävs dock att ett konto skapas först, och att lösenord då sätts till något. En framtida förbättring är att tillåta även kontoskapande via knappen.
+
+## Appen
+
+Sajten kan installeras som en app på mobilen och öppnas då i helskärm på Insidan. Hur man gör visas på [goteborgkk.se/app](https://goteborgkk.se/app), som också har en knapp för att installera den. Knappen syns bara i webbläsare som tillåter det, som Chrome på Android, men inte på iPhone. Namn och ikoner finns i `public/manifest.json`.
+
+Den som är inloggad i Safari är inloggad i appen också, eftersom en iPhone kopierar Safaris kakor när appen installeras. I appen förblir man inloggad: varje gång den startas förnyas inloggningen, som annars hade gällt i 400 dagar. Man loggas bara ut om man själv loggar ut, byter lösenord på en annan enhet eller får sitt konto inaktiverat. På Android delar appen kakor med webbläsaren, så där förblir man inloggad i den också. I andra webbläsare gäller inloggningen som tidigare.
+
+Medan appen startar visas loggan på blå bakgrund. En iPhone behöver en bild som är exakt lika stor som skärmen, så när det kommer en ny storlek ska den läggas till i `public/img/app/splash/sizes.json` och bilderna göras med `node bin/app-images.mjs`, som även gör ikonerna. En iPhone hämtar bilderna bara när appen installeras.
+
+Appen är bara till för Insidan, så de publika sidorna syns inte i menyn där. Bredvid menyn finns en ikon som laddar om sidan. Den har inga flikar och ingen bakåtknapp, så våra egna sidor öppnas i samma fönster även när en länk har `target="_blank"`. En sida utan meny behöver `<x-app-back />`, och en knapp som öppnar en egen sida ska använda `newTab()` i `resources/js/modules/installedApp.js`.
 
 ## Bidrag
 

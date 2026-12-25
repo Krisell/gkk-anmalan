@@ -2,7 +2,6 @@
 
 use App\Models\ActivityLog;
 use App\Models\User;
-use Inertia\Testing\AssertableInertia;
 
 function data()
 {
@@ -113,12 +112,12 @@ test('a superadmin can demote other users', function () {
     ]);
 });
 
-test('only an admin can load the documents admin page with the firebase jwt', function () {
+test('only an admin can load the documents admin page', function () {
     login();
 
     $this->get('/admin/documents')->assertUnauthorized();
 
     loginAdmin();
 
-    $this->get('/admin/documents')->assertInertia(fn (AssertableInertia $page) => $page->has('jwt'));
+    $this->get('/admin/documents')->assertOk();
 });

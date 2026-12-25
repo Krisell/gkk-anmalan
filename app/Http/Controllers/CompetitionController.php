@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Firebase;
 use App\Models\ActivityLog;
 use App\Models\Competition;
 use App\Models\User;
@@ -66,7 +65,6 @@ class CompetitionController extends Controller
         return Inertia::render('Admin/Competitions', [
             'competitions' => $competitions->latest()->get(),
             'showingOld' => $request->has('all'),
-            'jwt' => Firebase::makeAdminJwt(),
         ]);
     }
 

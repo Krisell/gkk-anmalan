@@ -150,3 +150,32 @@ test('an email is sent to administrators abount account granting', function () {
         return $mail->hasTo('martin.krisell@gmail.com'); // administrator
     });
 });
+
+test('only so many accounts can be created from the same network in an hour', function () {
+    Mail::fake();
+
+    $register = function (int $number) {
+        auth()->logout();
+
+        return $this->post('register', [
+            'first_name' => 'Kurt',
+            'last_name' => 'Svensson',
+            'birth_year' => 1987,
+            'email' => "kurt{$number}@example.com",
+            'password' => '123456',
+            'password_confirmation' => '123456',
+        ]);
+    };
+
+    foreach (\range(1, 20) as $number) {
+        $register($number)->assertRedirect('/insidan');
+    }
+
+    $register(21)->assertRedirect('/register');
+    expect($this->get('/register')->inertiaProps('errors.email'))->toStartWith('För många försök.');
+    $this->assertDatabaseMissing('users', ['email' => 'kurt21@example.com']);
+    Mail::assertSent(WelcomeMail::class, 20);
+
+    $this->travel(61)->minutes();
+    $register(21)->assertRedirect('/insidan');
+});

@@ -227,9 +227,7 @@
                 class="flex scroll-mt-24 gap-2"
               >
                 <span class="w-10 shrink-0 text-slate-500 tabular-nums">§ {{ index + 1 }}</span>
-                <span
-                  ><span class="font-semibold">{{ item.title }}</span> — {{ item.body }}</span
-                >
+                <span><span class="font-semibold">{{ item.title }}</span> — {{ item.body }}</span>
               </li>
             </ol>
 
@@ -266,7 +264,6 @@
                 min-height="44px"
                 :editable="!locked"
                 v-model="item.body"
-                :jwt="jwt"
                 placeholder="Vad som sades och beslutades …"
               />
             </div>
@@ -287,7 +284,6 @@
                 min-height="44px"
                 :editable="!locked"
                 v-model="form.other_business"
-                :jwt="jwt"
                 placeholder="Lämna tomt för ”Inga övriga frågor.”"
               />
             </div>
@@ -332,6 +328,7 @@ import MinutesMenu from '@/components/Minutes/MinutesMenu.vue'
 import MinutesActions from '@/components/Minutes/MinutesActions.vue'
 import MinutesAgenda from '@/components/Minutes/MinutesAgenda.vue'
 import MinutesWorkflow from '@/components/Minutes/MinutesWorkflow.vue'
+import { newTab } from '@/modules/installedApp.js'
 import { remembered } from '@/modules/remembered.js'
 
 let uid = 0
@@ -363,7 +360,7 @@ export default {
     RichTextEditor,
     MinutesMenu,
   },
-  props: ['minutes', 'workflow', 'folders', 'nextNumbers', 'members', 'copiedFrom', 'jwt'],
+  props: ['minutes', 'workflow', 'folders', 'nextNumbers', 'members', 'copiedFrom'],
   setup() {
     // Shown from the start where it fits beside the form (Tailwind's xl).
     return { showAgenda: remembered('minutes-agenda', window.matchMedia('(min-width: 1280px)').matches) }
@@ -726,10 +723,9 @@ export default {
       }
     },
     async saveAndPrint() {
-      // Open the tab before awaiting, so popup blockers see it as a direct result of the click.
-      const tab = window.open('', '_blank')
+      const tab = newTab()
       if (this.locked || (await this.save())) {
-        tab.location = `/admin/minutes/${this.id}/print`
+        tab.open(`/admin/minutes/${this.id}/print`)
       } else {
         tab.close()
       }

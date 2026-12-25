@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Firebase;
 use App\Models\BoardMember;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +13,6 @@ class BoardMemberController extends Controller
     {
         return Inertia::render('Admin/Board', [
             'members' => BoardMember::ordered()->get(),
-            'jwt' => Firebase::makeAdminJwt(),
         ]);
     }
 

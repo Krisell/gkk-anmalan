@@ -52,14 +52,14 @@
         <div class="flex gap-2 mt-3">
           <select
             v-model="selectedUserId"
-            class="form-select block w-64 sm:text-sm sm:leading-5 border-gray-300 rounded-md p-2 border"
+            class="form-select block min-w-0 flex-1 sm:max-w-64 sm:text-sm sm:leading-5 border-gray-300 rounded-md p-2 border"
           >
             <option :value="null" disabled>Välj medlem...</option>
             <option v-for="user in availableUsers" :key="user.id" :value="user.id">
               {{ user.first_name }} {{ user.last_name }}
             </option>
           </select>
-          <Button type="secondary" @click="addSigner"><i class="fa fa-plus mr-2"></i>Lägg till</Button>
+          <Button class="shrink-0" type="secondary" @click="addSigner"><i class="fa fa-plus mr-2"></i>Lägg till</Button>
         </div>
       </div>
     </div>
@@ -213,7 +213,7 @@ const SIGNER_COLORS = ['#1d4ed8', '#b91c1c', '#047857', '#7c3aed', '#b45309', '#
 
 export default {
   components: { Breadcrumbs, Button, Modal, PdfViewer },
-  props: ['initialRequest', 'signUrls', 'users', 'folders', 'jwt'],
+  props: ['initialRequest', 'signUrls', 'users', 'folders'],
   data() {
     return {
       request: JSON.parse(JSON.stringify(this.initialRequest)),
@@ -466,7 +466,7 @@ export default {
         link.click()
 
         if (!this.request.completed_pdf_url) {
-          const url = await FirebaseFileUpload.upload(this.jwt, blob, 'pdf')
+          const url = await FirebaseFileUpload.upload(blob, 'pdf')
           await window.axios.post(`/admin/signature-requests/${this.request.id}/complete`, { completed_pdf_url: url })
           this.request.completed_pdf_url = url
         }

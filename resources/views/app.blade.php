@@ -2,14 +2,26 @@
 <html lang="sv">
 <head>
     @include('partials.head', ['head' => $page['props']['head']])
-    @vite(['resources/css/main.css', 'resources/js/app.js'])
+    @if ($page['component'] === 'Site/InstallApp')
+    <script>
+      // Browsers that let a page install the app say so with this event, often before the page's other scripts have loaded.
+      window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault()
+        window.installPrompt = event
+        window.dispatchEvent(new Event('installable'))
+      })
+    </script>
+    @endif
+    @php $file = "resources/js/pages/{$page['component']}.vue"; @endphp
+    {{-- Hands the page's own code to app.js, which would otherwise ask for it once it has started. The browser would then
+         show an empty page for a moment (see `blocking` in AppServiceProvider). --}}
+    <script type="module">
+      import component from '{{ Vite::asset($file) }}'
+      window.firstPage = { name: @js($page['component']), component }
+    </script>
+    @vite(['resources/css/main.css', $file, 'resources/js/app.js'])
 </head>
 <body class="bg-gray-50 h-full min-h-full">
 @inertia
-
-<script src="https://www.gstatic.com/firebasejs/7.22.0/firebase-app.js"></script>
-<script src="https://www.gstatic.com/firebasejs/7.22.0/firebase-auth.js"></script>
-<script src="https://www.gstatic.com/firebasejs/7.22.0/firebase-analytics.js"></script>
-<script src="https://www.gstatic.com/firebasejs/7.22.0/firebase-storage.js"></script>
 </body>
 </html>

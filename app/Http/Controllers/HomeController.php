@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Exceptions\DatabaseMaintenanceException;
 use App\Models\AnnualMeeting;
 use App\Models\BoardMember;
+use App\Models\CleaningPeriod;
 use App\Models\CompetitionAdminTask;
 use App\Models\Event;
 use App\Models\NewsItem;
@@ -139,7 +140,7 @@ class HomeController extends Controller
 
     public function inside()
     {
-        $news = auth()->id() ? NewsItem::orderBy('published_at_date', 'desc')->orderBy('created_at', 'desc')->get() : [];
+        $news = auth()->id() ? NewsItem::forMembers()->recent()->get() : [];
 
         $unanswered = [
             'events' => auth()->user() ? $this->unansweredEventsCount(auth()->user()) : 0,
@@ -158,11 +159,18 @@ class HomeController extends Controller
         }
 
         return Inertia::render('Member/Home', [
-            'user' => auth()->user()?->load('eventRegistrations.event'),
+            'user' => auth()->user(),
+            // Tells if the member meets the requirement to help. Only what is needed for that.
+            'helperRegistrations' => auth()->user()?->eventRegistrations()
+                ->where('presence_confirmed', true)
+                ->with('event:id,date')
+                ->get(['id', 'event_id', 'presence_confirmed']) ?? [],
             'unanswered' => $unanswered,
             'adminTasks' => $adminTasks,
             'hasPendingPayments' => auth()->user()?->hasPendingPayment() ?? false,
+            'cleaning' => auth()->user() ? CleaningPeriod::overviewFor(auth()->user()) : null,
             'news' => $news,
+            'olderNewsCount' => auth()->id() ? NewsItem::older()->count() : 0,
         ]);
     }
 

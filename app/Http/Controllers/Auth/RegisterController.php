@@ -44,6 +44,7 @@ class RegisterController extends Controller
     public function __construct()
     {
         $this->middleware('guest');
+        $this->middleware('throttle:register')->only('register');
     }
 
     public function showRegistrationForm()

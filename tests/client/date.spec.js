@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { getISOWeek, getSwedishMonthName } from '../../resources/js/utils/date'
+import { getISOWeek, getSwedishMonthName, upcomingMondays } from '../../resources/js/utils/date'
 
 describe('date utils', () => {
   describe('getISOWeek', () => {
@@ -51,6 +51,20 @@ describe('date utils', () => {
       expect(getSwedishMonthName(9)).toBe('oktober')
       expect(getSwedishMonthName(10)).toBe('november')
       expect(getSwedishMonthName(11)).toBe('december')
+    })
+  })
+
+  describe('upcomingMondays', () => {
+    it.each([
+      ['a Monday', new Date(2026, 11, 21)],
+      ['a Wednesday', new Date(2026, 11, 23, 23, 30)],
+      ['a Sunday', new Date(2026, 11, 27)],
+    ])("should start with this week's Monday on %s", (_, from) => {
+      expect(upcomingMondays(from, 3)).toEqual([
+        { date: '2026-12-21', label: 'Vecka 52 (21 december 2026)' },
+        { date: '2026-12-28', label: 'Vecka 53 (28 december 2026)' },
+        { date: '2027-01-04', label: 'Vecka 1 (4 januari 2027)' },
+      ])
     })
   })
 })
