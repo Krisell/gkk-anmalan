@@ -185,3 +185,22 @@ test('the icon of the app shows the number of new notifications', async ({ page 
   await page.goto('/notifications')
   await expect.poll(numberOnIcon).toBe(0)
 })
+
+test('the bell on the landing page shows new notifications while the page is open', async ({ page }) => {
+  const member = await login(page, { email: `landing-bell-${Date.now()}@example.com` })
+  await page.goto('/')
+  const bell = page.locator('#bell')
+  await expect(bell).toHaveAccessibleName('Notiser')
+  await expect(bell.locator('span')).toBeHidden()
+
+  await php(
+    page,
+    `App\\Services\\PushNotifications::send(App\\Models\\User::find(${member.id}), new App\\Notifications\\PushMessage('Ny', 'Text', '/events'))`,
+  )
+  // As when a push notification arrives, see unreadNotifications.js. Again until landing.js listens.
+  await expect(async () => {
+    await page.evaluate(() => window.dispatchEvent(new Event('notifications-changed')))
+    await expect(bell).toHaveAccessibleName('Notiser, 1 ny', { timeout: 500 })
+  }).toPass()
+  await expect(bell.locator('span')).toHaveText('1')
+})

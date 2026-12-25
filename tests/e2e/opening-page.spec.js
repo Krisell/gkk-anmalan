@@ -38,3 +38,17 @@ test('A button that opens a page stays pressed', async ({ page }) => {
   const button = page.getByRole('button', { name: 'Skapa nyhet' })
   expect(await openSlowly(page, '/admin/news', button)).toBe('Skapa nyhet')
 })
+
+test('A link on the landing page stays pressed', async ({ page }) => {
+  // The page can't be read reliably while the next one loads, so this notes what is marked when it is left.
+  await page.addInitScript(() =>
+    window.addEventListener('pagehide', () =>
+      sessionStorage.setItem('marked', document.querySelector('[data-opening]')?.innerText ?? ''),
+    ),
+  )
+  await page.goto('/')
+
+  await page.getByRole('link', { name: 'Klubbrekord' }).first().click()
+  await page.waitForURL('/klubbrekord')
+  expect(await page.evaluate(() => sessionStorage.getItem('marked'))).toBe('Klubbrekord')
+})

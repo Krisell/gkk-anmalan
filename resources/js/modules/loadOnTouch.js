@@ -1,12 +1,9 @@
-import { router } from '@inertiajs/vue3'
-
 // Only pages that are the same whether or not somebody looks at them. Never /fn, where a link can send an invoice.
-// Not the landing page, which is not loaded by Inertia.
 const PAGES = [
   /^\/(insidan|profile|points|cleaning|member-documents)$/,
   /^\/(competitions|events)(\/\d+)?$/,
   /^\/admin\/[a-z-]+(\/\d+)?$/,
-  /^\/(styrkelyft|gkk|medlem|dokument|traning|prova-pa|klubbrekord)$/,
+  /^\/(styrkelyft|gkk|medlem|dokument|traning|prova-pa|klubbrekord)?$/,
 ]
 
 /** Whether the page of the link can be fetched before the visitor has asked for it. */
@@ -22,40 +19,49 @@ export function canLoadEarly(link) {
 }
 
 /**
- * Fetches the next page when a finger or the mouse button is pressed on its link, and not when it is let go about a
- * tenth of a second later. Inertia then uses the answer for the click, also when it has not arrived yet.
+ * Has the browser fetch a whole page, for links to and from the landing page. Returns a function that throws it away.
+ * Browsers without speculation rules (Safari before 27.3 and Firefox) load the page as usual.
  */
-export function loadPagesOnTouch() {
-  let href = null
-  let cancel = null
+export function loadWholePage(href) {
+  if (!HTMLScriptElement.supports?.('speculationrules')) {
+    return () => {}
+  }
+
+  const rules = document.createElement('script')
+  rules.type = 'speculationrules'
+  rules.textContent = JSON.stringify({ prefetch: [{ urls: [href], eagerness: 'immediate' }] })
+  document.head.append(rules)
+
+  return () => rules.remove()
+}
+
+/**
+ * Fetches the next page when a finger or the mouse button is pressed on its link, and not when it is let go about a
+ * tenth of a second later. The answer is then used for the click. `load` returns a function that throws the page away.
+ */
+export function loadPagesOnTouch(load = loadWholePage) {
+  let throwAway = null
   // So that the page is never shown when it has become old.
   const forget = () => {
-    cancel?.()
-    if (href) {
-      router.flush(href)
-    }
-    href = null
-    cancel = null
+    throwAway?.()
+    throwAway = null
   }
 
   document.addEventListener('pointerdown', (event) => {
     forget()
 
     const link = event.target.closest?.('a[href]')
-    if (event.button !== 0 || !link || !canLoadEarly(link)) {
-      return
+    if (event.button === 0 && link && canLoadEarly(link)) {
+      throwAway = load(link.href)
     }
-
-    href = link.href
-    router.prefetch(href, { onCancelToken: (token) => (cancel = token.cancel) }, { cacheFor: '5s' })
   })
   // The finger scrolled the page instead.
   document.addEventListener('pointercancel', forget)
-  // The page is being opened. It may still be waiting for the answer, which then must not be cancelled.
-  router.on('before', ({ detail: { visit } }) => {
+  window.addEventListener('pageshow', forget)
+  // Inertia is opening the page. It may still be waiting for the answer, which then must not be cancelled.
+  document.addEventListener('inertia:before', ({ detail: { visit } }) => {
     if (!visit.prefetch && !visit.async) {
-      href = null
-      cancel = null
+      throwAway = null
     }
   })
 }

@@ -1,4 +1,4 @@
-{{-- The same as resources/js/layouts/Header.vue, for a page without Vue. landing.js opens and closes the menu on phones. --}}
+{{-- The same as resources/js/layouts/Header.vue, for a page without Vue. landing.js opens and closes the menu on phones, and updates the bell. --}}
 @php
   $user = auth()->user();
   $unread = $user?->unreadNotifications()->count() ?? 0;
@@ -39,11 +39,9 @@
           </a>
         </div>
         @if ($getsNotifications)
-          <a href="/notifications" class="relative flex h-10 w-10 items-center justify-center rounded-full text-gray-600 transition-colors hover:bg-gray-100 hover:text-gkk" aria-label="{{ $unread > 0 ? "Notiser, {$unread} ".($unread === 1 ? 'ny' : 'nya') : 'Notiser' }}">
+          <a id="bell" href="/notifications" class="relative flex h-10 w-10 items-center justify-center rounded-full text-gray-600 transition-colors hover:bg-gray-100 hover:text-gkk" aria-label="{{ $unread > 0 ? "Notiser, {$unread} ".($unread === 1 ? 'ny' : 'nya') : 'Notiser' }}">
             <i class="fa fa-bell-o text-lg"></i>
-            @if ($unread > 0)
-              <span class="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold leading-none text-white ring-2 ring-white" aria-hidden="true">{{ $unread > 9 ? '9+' : $unread }}</span>
-            @endif
+            <span @if ($unread === 0) hidden @endif class="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold leading-none text-white ring-2 ring-white" aria-hidden="true">{{ $unread > 9 ? '9+' : $unread }}</span>
           </a>
         @endif
         <button id="menu-button" type="button" class="flex h-10 w-10 items-center justify-center rounded-full text-gray-600 transition-colors hover:bg-gray-100 hover:text-gkk lg:hidden" aria-expanded="false" aria-controls="menu" aria-label="Meny">

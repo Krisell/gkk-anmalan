@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/vue3'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { canLoadEarly, loadPagesOnTouch } from '../../resources/js/modules/loadOnTouch.js'
+import { prefetchPage } from '../../resources/js/modules/prefetchPage.js'
 
 function link(href, attributes = {}) {
   const element = Object.assign(document.createElement('a'), { href, ...attributes })
@@ -19,12 +20,12 @@ describe('the pages that are fetched when their links are touched', () => {
     '/admin/accounts',
     '/admin/events/3',
     '/medlem',
+    '/',
   ])('includes %s', (path) => expect(canLoadEarly(link(path))).toBe(true))
 
   it.each([
     '/fn/invoices/email/12',
     '/fn/disconnect',
-    '/',
     '/notifications',
     '/notifications/01a2a3b7-c034-75ba-920a-f67d7aa1e2ca',
     '/auth/google',
@@ -44,7 +45,7 @@ describe('loading a page when its link is touched', () => {
   const touch = (element, type = 'pointerdown', options = {}) =>
     element.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0, ...options }))
 
-  beforeAll(() => loadPagesOnTouch())
+  beforeAll(() => loadPagesOnTouch(prefetchPage))
 
   beforeEach(() => {
     document.body.innerHTML = ''
@@ -80,6 +81,18 @@ describe('loading a page when its link is touched', () => {
     touch(document.body)
 
     expect(cancel).not.toHaveBeenCalled()
+  })
+
+  it('has the browser fetch the landing page, which is not loaded by Inertia', () => {
+    HTMLScriptElement.supports = () => true
+    const rules = () => document.querySelector('script[type=speculationrules]')?.textContent
+    const landing = link('/')
+    touch(landing)
+    expect(rules()).toContain(landing.href)
+    expect(router.prefetch).not.toHaveBeenCalled()
+
+    touch(document.body)
+    expect(rules()).toBeUndefined()
   })
 
   it('does nothing for other buttons and other pages', () => {

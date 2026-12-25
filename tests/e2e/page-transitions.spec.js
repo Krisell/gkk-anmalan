@@ -3,6 +3,8 @@ import { test, login, create } from './helpers.ts'
 
 // Notes how the page was animated, and whether a page that is loaded had been drawn before it was shown.
 async function watch(page) {
+  // Chromium sometimes skips the animation when the requests are intercepted and the page was fetched early.
+  await page.unroute('**/*')
   await page.addInitScript(() => {
     const note = ({ ready }) =>
       void ready.then(() => (window.pageChange = document.documentElement.dataset.pageChange ?? 'fade'))

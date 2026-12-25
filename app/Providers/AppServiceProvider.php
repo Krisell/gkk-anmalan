@@ -89,9 +89,10 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // When a whole page is loaded, the browser keeps showing the page that the visitor comes from until the new one's
-        // code has started. The first page is shown as soon as possible instead.
+        // code has started. The first page is shown as soon as possible instead. A page that is fetched early is never the
+        // first one, but the browser doesn't tell where the visitor comes from.
         Vite::useScriptTagAttributes(fn () => [
-            'blocking' => auth()->check() || request()->header('Sec-Fetch-Site') === 'same-origin' ? 'render' : false,
+            'blocking' => auth()->check() || request()->prefetch() || request()->header('Sec-Fetch-Site') === 'same-origin' ? 'render' : false,
         ]);
 
         // As when signing in with "remember", but for someone who is already signed in. Signing in again would replace the

@@ -1,5 +1,3 @@
-import { router } from '@inertiajs/vue3'
-
 // Less than this, and the finger may be about to scroll.
 const PRESSED = 50
 // A click comes right after the finger or the mouse button is lifted, if it comes at all.
@@ -54,6 +52,9 @@ const linkOf = (event) => {
   return link && opensHere(link, event) ? link : null
 }
 
+/** Inertia's events. Not with its router, which the landing page would then have to download. */
+const onInertia = (name, action) => document.addEventListener(`inertia:${name}`, action)
+
 /**
  * Marks a link from when it is pressed until the next page is shown (see opening-page.css), and what was clicked when
  * code opens a page or saves something with Inertia.
@@ -103,16 +104,23 @@ export function markOpeningPages() {
     }
   })
 
+  // A form that is not sent with Inertia, such as signing out on the landing page.
+  document.addEventListener('submit', (event) => {
+    if (event.submitter && !event.defaultPrevented && !event.target.target) {
+      keepMarked(event.submitter)
+    }
+  })
+
   const isInForeground = (visit) => !visit.prefetch && !visit.async
   // Not 'start', which doesn't come for a page that has been fetched early.
-  router.on('before', ({ detail: { visit } }) => {
+  onInertia('before', ({ detail: { visit } }) => {
     if (isInForeground(visit) && clicked?.isConnected) {
       keepMarked(clicked)
     }
     clicked = null
   })
-  router.on('navigate', unmark)
-  router.on('finish', ({ detail: { visit } }) => {
+  onInertia('navigate', unmark)
+  onInertia('finish', ({ detail: { visit } }) => {
     if (isInForeground(visit)) {
       unmark()
     }

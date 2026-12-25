@@ -1,4 +1,4 @@
-import { isInstalledApp } from './installedApp.js'
+import { isInstalledApp } from './isInstalledApp.js'
 
 const LEFT_PAGE = 'left-page'
 

@@ -108,3 +108,13 @@ test('every page only gets what it needs about the signed-in user', function () 
 
     expect(\array_keys($this->get('/medlem')->inertiaProps('auth.user')))->toBe(['id', 'email', 'role', 'granted_by']);
 });
+
+test('the browser waits with showing a page until its code has started, but not the first page', function (array $headers, bool $waits) {
+    $html = $this->get('/klubbrekord', $headers)->assertOk()->getContent();
+
+    expect(\str_contains($html, 'blocking="render"'))->toBe($waits);
+})->with([
+    'the first page' => [['Sec-Fetch-Site' => 'none'], false],
+    'from another page' => [['Sec-Fetch-Site' => 'same-origin'], true],
+    'fetched early' => [['Sec-Fetch-Site' => 'none', 'Sec-Purpose' => 'prefetch'], true],
+]);

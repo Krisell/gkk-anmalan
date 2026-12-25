@@ -86,3 +86,25 @@ test('a notification is read when its page is shown, and not when its link is to
   expect(requests.at(-1)).toBe('early')
   expect((await unread()).result).toBe(0)
 })
+
+test('pages are fetched early to and from the landing page too', async ({ page }) => {
+  // Chromium doesn't fetch pages early when the requests are intercepted.
+  await page.unroute('**/*')
+  const loadedEarly = () =>
+    page.evaluate(() => performance.getEntriesByType('navigation')[0].deliveryType === 'navigational-prefetch')
+
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Meny' }).click()
+  // It rolls down first.
+  await page.locator('#menu').evaluate((menu) => Promise.all(menu.getAnimations().map(({ finished }) => finished)))
+  await touch(page, page.locator('#menu a[href="/klubbrekord"]'))
+  await page.waitForURL('/klubbrekord')
+  expect(await loadedEarly()).toBe(true)
+  await expect(page.getByRole('heading', { name: 'Klubbrekord' }).first()).toBeVisible()
+  // A touch does nothing while the page fades in.
+  await page.waitForTimeout(500)
+
+  await touch(page, page.locator('nav a[href="/"]').first())
+  await page.waitForURL('/')
+  expect(await loadedEarly()).toBe(true)
+})
