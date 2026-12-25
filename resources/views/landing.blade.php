@@ -16,16 +16,16 @@
 @php
   // The sizes are how wide the photos are before their sides are cut off.
   $photos = [
-    ['mark', [500, 900, 1500], '(min-width: 768px) 750px, 625px', 'col-span-2 row-span-2'],
-    ['bankpress', [500, 900, 1500], '(min-width: 768px) 620px, 500px', 'col-span-2'],
-    ['bjornlyftare', [500, 900], '(min-width: 768px) 425px, 350px', ''],
-    ['tavling', [500, 853], '(min-width: 768px) 355px, 295px', ''],
+    ['mark', [500, 900, 1500], '(min-width: 768px) 750px, 625px', 'col-span-2 row-span-2', 'En lyftare står upprätt med stången i marklyft, med domare och publik runt om'],
+    ['bankpress', [500, 900, 1500], '(min-width: 768px) 620px, 500px', 'col-span-2', 'Bänkpress på tävling, med klovare runt lyftaren och domare vid sidan'],
+    ['bjornlyftare', [500, 900], '(min-width: 768px) 425px, 350px', '', 'En person i klubbtröja lägger armen om en lyftare med magnesium på ryggen'],
+    ['tavling', [500, 853], '(min-width: 768px) 355px, 295px', '', 'Bänkpress på en av klubbens tävlingar, med klovare och publik runt flaket'],
   ];
 @endphp
 
 {{-- Hero --}}
 <section class="relative isolate overflow-hidden bg-gkk">
-  <x-photo name="bella" :widths="[800, 1200, 1500]" sizes="100vw" fetchpriority="high" class="landing-hero-image absolute inset-0 -z-20 h-full w-full object-cover object-center" />
+  <x-photo name="bella" :widths="[800, 1200, 1500]" sizes="100vw" alt="En lyftare ligger på bänken och greppar stången, med en klovare på varje sida" fetchpriority="high" class="landing-hero-image absolute inset-0 -z-20 h-full w-full object-cover object-center" />
   <div class="absolute inset-0 -z-10 bg-gradient-to-t from-gkk via-gkk/70 to-black/40"></div>
   <div class="absolute inset-0 -z-10 bg-gradient-to-r from-black/50 to-transparent"></div>
 
@@ -92,7 +92,7 @@
 
     <article class="group relative grid overflow-hidden rounded-3xl bg-gkk shadow-xl shadow-gkk/20 md:grid-cols-5">
       <div class="relative h-56 overflow-hidden md:col-span-2 md:h-auto">
-        <x-photo name="bankpress-klovare" :widths="[600, 1000]" sizes="(min-width: 768px) 550px, 100vw" class="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" style="object-position: 40% 50%" />
+        <x-photo name="bankpress-klovare" :widths="[600, 1000]" sizes="(min-width: 768px) 550px, 100vw" alt="En lyftare i bänkpress med en klovare på varje sida och publik bakom" class="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" style="object-position: 40% 50%" />
         <div class="absolute inset-0 bg-gradient-to-t from-gkk/80 to-transparent md:bg-gradient-to-r md:from-transparent md:to-gkk"></div>
       </div>
       <div class="relative p-6 sm:p-10 md:col-span-3">
@@ -175,7 +175,7 @@
       <div class="absolute -inset-4 -z-10 rotate-2 rounded-[2rem] bg-gradient-to-br from-gkk/10 to-gkk-lightest/30"></div>
       <div class="grid grid-cols-5 gap-4">
         <img src="/img/photos/kram.webp" alt="Två lyftare kramas" loading="lazy" class="col-span-3 h-80 w-full rounded-2xl object-cover shadow-lg sm:h-96" style="object-position: 50% 20%">
-        <img src="/img/photos/klubbtroja-pokaler.webp" alt="" loading="lazy" class="col-span-2 mt-12 h-80 w-full rounded-2xl object-cover shadow-lg sm:h-96" style="object-position: 50% 30%">
+        <img src="/img/photos/klubbtroja-pokaler.webp" alt="En person i klubbtröja, sedd bakifrån, med pokaler i förgrunden" loading="lazy" class="col-span-2 mt-12 h-80 w-full rounded-2xl object-cover shadow-lg sm:h-96" style="object-position: 50% 30%">
       </div>
       <div class="absolute -bottom-6 left-6 flex items-center gap-4 rounded-2xl bg-white px-5 py-4 shadow-xl ring-1 ring-gray-900/5">
         <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-gkk text-white">
@@ -236,9 +236,9 @@
     </a>
   </div>
   <div class="grid auto-rows-[200px] grid-cols-2 gap-4 md:auto-rows-[240px] md:grid-cols-4">
-    @foreach ($photos as [$name, $widths, $sizes, $span])
+    @foreach ($photos as [$name, $widths, $sizes, $span, $description])
       <div class="group relative overflow-hidden rounded-2xl bg-gray-200 shadow-md {{ $span }}">
-        <x-photo :name="$name" :widths="$widths" :sizes="$sizes" loading="lazy" class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+        <x-photo :name="$name" :widths="$widths" :sizes="$sizes" :alt="$description" loading="lazy" class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
         <div class="absolute inset-0 bg-gkk/0 transition-colors duration-300 group-hover:bg-gkk/10"></div>
       </div>
     @endforeach

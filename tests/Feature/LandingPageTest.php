@@ -48,3 +48,12 @@ test('every size of the photos on the landing page exists', function () {
         expect(public_path($image))->toBeFile();
     }
 });
+
+test('the photos on the landing page are described, apart from the one that is only a background', function () {
+    \preg_match_all('/<img[^>]*>/', $this->get('/')->getContent(), $images);
+
+    $undescribed = \array_values(\array_filter($images[0], fn ($image) => ! \preg_match('/alt="[^"]+"/', $image)));
+
+    expect($undescribed)->toHaveCount(1)
+        ->and($undescribed[0])->toContain('opacity-30');
+});
