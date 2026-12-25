@@ -1,7 +1,5 @@
 // The landing page is in Blade, see resources/views/landing.blade.php. This is all the JavaScript it needs.
-import { loadGoogleScripts } from './modules/googleScripts.js'
 import { isInstalledApp } from './modules/isInstalledApp.js'
-import { isLocal } from './modules/isLocal.js'
 import { loadPagesOnTouch } from './modules/loadOnTouch.js'
 import { markOpeningPages } from './modules/openingPage.js'
 import { animatePageLoads } from './modules/pageTransitions.js'
@@ -46,5 +44,3 @@ if (bell) {
     }),
   )
 }
-
-void loadGoogleScripts({ statistics: !isLocal, uploads: false })

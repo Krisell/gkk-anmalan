@@ -7,5 +7,4 @@ export const firebaseConfig = {
   storageBucket: 'goteborg-kraftsportklubb.appspot.com',
   messagingSenderId: '52915573324',
   appId: '1:52915573324:web:2d7620cec6430501c35ae9',
-  measurementId: 'G-B8J19RFZ1R',
 }

@@ -91,4 +91,4 @@ const start = () =>
 // long that the browser shows an empty page.
 queueMicrotask(() => void start())
 
-void loadGoogleScripts({ statistics: !isLocal, uploads: true })
+void loadGoogleScripts()
