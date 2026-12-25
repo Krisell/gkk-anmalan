@@ -19,7 +19,7 @@ test('an admin can create a folder', function () {
     $this->post('/admin/document-folders', [
         'name' => 'MY DOCUMENT',
         'order' => 1,
-    ])->assertCreated();
+    ])->assertRedirect();
 
     $this->assertCount(1, DocumentFolder::all());
 });
@@ -31,7 +31,7 @@ test('an admin can create an administrators-only folder', function () {
         'name' => 'Styrelsedokument',
         'order' => 1,
         'only_administrators' => true,
-    ])->assertCreated();
+    ])->assertRedirect();
 
     $this->assertDatabaseHas('document_folders', [
         'name' => 'Styrelsedokument',
@@ -47,7 +47,7 @@ test('an admin can update a folder', function () {
     $this->post("/admin/document-folders/{$folder->id}", [
         'name' => 'NEW NAME',
         'order' => 27,
-    ])->assertOk();
+    ])->assertRedirect();
 
     $this->assertDatabaseHas('document_folders', [
         'name' => 'NEW NAME',
@@ -64,7 +64,7 @@ test('an admin can make a folder administrators-only', function () {
         'name' => $folder->name,
         'order' => $folder->order,
         'only_administrators' => true,
-    ])->assertOk();
+    ])->assertRedirect();
 
     $this->assertDatabaseHas('document_folders', [
         'id' => $folder->id,
@@ -78,7 +78,7 @@ test('an admin can delete a document', function () {
     $folder = DocumentFolder::factory()->create();
 
     $this->withoutExceptionHandling();
-    $this->delete("/admin/document-folders/{$folder->id}")->assertOk();
+    $this->delete("/admin/document-folders/{$folder->id}")->assertRedirect();
 
     $this->assertCount(0, DocumentFolder::all());
 });

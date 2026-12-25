@@ -11,6 +11,7 @@ use App\Services\MemberEmails;
 use App\Services\PushNotifications;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Inertia\Inertia;
 
 /** Emails to members about an event or a competition they can register for. */
 class RegistrationEmailController extends Controller
@@ -21,14 +22,13 @@ class RegistrationEmailController extends Controller
     {
         $registrable = $this->find($type, $id);
 
-        return view('admin.registration-email', [
+        return Inertia::render('Admin/NewsEmail', [
             'item' => [
                 'id' => $registrable->id,
                 'title' => ($type === 'events' ? 'Funktionärsanmälan: ' : 'Tävlingsanmälan: ').$registrable->name,
                 'body' => $this->body($type, $registrable),
             ],
             'registration' => ['type' => $type, 'name' => $registrable->name],
-            'view' => $type === 'events' ? 'event' : 'competition',
         ]);
     }
 

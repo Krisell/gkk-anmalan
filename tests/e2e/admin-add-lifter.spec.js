@@ -9,6 +9,8 @@ test('An admin can add a lifter to a competition', async ({ page }) => {
 
   await page.goto('/competitions')
   await page.getByRole('link', { name: 'Admin' }).click()
+  // The members' page shows the name too.
+  await page.waitForURL('/admin/competitions')
   await page.getByText(competition.name).click()
 
   await page.getByRole('button', { name: 'Lägg till tävlande' }).click()

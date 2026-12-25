@@ -27,7 +27,7 @@ test('payments are sent to the view', function () {
     $response->assertOk();
     $response->assertSee($user->email);
     $response->assertSee($adminUser->email);
-    $this->assertCount(2, $response->original->getData()['accounts'][0]->toArray()['payments']);
+    $this->assertCount(2, $response->inertiaProps('initialAccounts.0.payments'));
 });
 
 test('a non admin may not se accounts', function () {

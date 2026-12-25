@@ -1,5 +1,3 @@
-import { isInstalledApp } from './installedApp.js'
-
 // Less than this, and the finger may be about to scroll.
 const PRESSED = 50
 // A click comes right after the finger or the mouse button is lifted, if it comes at all.
@@ -18,7 +16,6 @@ function unmark() {
   clearTimeout(timer)
   delete marked?.dataset.opening
   marked = null
-  document.documentElement.classList.remove('page-loading')
 }
 
 function mark(element) {
@@ -30,8 +27,6 @@ function mark(element) {
   unmark()
   marked = surface
   marked.dataset.opening = ''
-  // The app has nothing of its own that shows that a page is loading.
-  document.documentElement.classList.toggle('page-loading', isInstalledApp())
 }
 
 const later = (action, ms) => {
@@ -42,26 +37,6 @@ const later = (action, ms) => {
 function keepMarked(element) {
   mark(element)
   later(unmark, GIVE_UP)
-}
-
-/** For buttons and rows, where code opens the page. What was clicked is marked until the page is shown. */
-export function openPage(url, visit = (address) => window.location.assign(address)) {
-  if (!clicked?.isConnected) {
-    visit(url)
-    return
-  }
-
-  keepMarked(clicked)
-  // See below about Safari. The timeout is for a page that isn't visible, and then isn't drawn.
-  let opened = false
-  const open = () => {
-    if (!opened) {
-      opened = true
-      visit(url)
-    }
-  }
-  requestAnimationFrame(() => setTimeout(open))
-  setTimeout(open, 100)
 }
 
 const opensHere = (link, event) =>
@@ -77,11 +52,16 @@ const linkOf = (event) => {
   return link && opensHere(link, event) ? link : null
 }
 
+/** Inertia's events. Not with its router, which the landing page would then have to download. */
+const onInertia = (name, action) => document.addEventListener(`inertia:${name}`, action)
+
 /**
- * Marks a link from when it is pressed until the next page is shown (see opening-page.css).
+ * Marks a link from when it is pressed until the next page is shown (see opening-page.css), and what was clicked when
+ * code opens a page or saves something with Inertia.
  *
- * It can't wait for the click. Safari stops drawing the page as soon as the next one starts to load, and only what has
- * already been drawn goes on, including the animation of a spinner that is not to be seen until later.
+ * For links that load a whole page, it can't wait for the click. Safari stops drawing the page as soon as the next one
+ * starts to load, and only what has already been drawn goes on, including the animation of a spinner that is not to be
+ * seen until later.
  */
 export function markOpeningPages() {
   let pressed = null
@@ -116,15 +96,33 @@ export function markOpeningPages() {
     (event) => (clicked = event.target.closest?.('a[href], button, [role=link], .pressable') ?? null),
     true,
   )
+  // An ordinary link. Inertia's have been handled by now, and are marked below.
   document.addEventListener('click', (event) => {
     const link = linkOf(event)
     if (link && !event.defaultPrevented) {
       keepMarked(link)
     }
   })
+
+  // A form that is not sent with Inertia, such as signing out on the landing page.
   document.addEventListener('submit', (event) => {
     if (event.submitter && !event.defaultPrevented && !event.target.target) {
       keepMarked(event.submitter)
+    }
+  })
+
+  const isInForeground = (visit) => !visit.prefetch && !visit.async
+  // Not 'start', which doesn't come for a page that has been fetched early.
+  onInertia('before', ({ detail: { visit } }) => {
+    if (isInForeground(visit) && clicked?.isConnected) {
+      keepMarked(clicked)
+    }
+    clicked = null
+  })
+  onInertia('navigate', unmark)
+  onInertia('finish', ({ detail: { visit } }) => {
+    if (isInForeground(visit)) {
+      unmark()
     }
   })
 

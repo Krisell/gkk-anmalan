@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 
 class LoginController extends Controller
 {
@@ -41,20 +42,31 @@ class LoginController extends Controller
         $this->middleware('guest')->except('logout');
     }
 
-    /** Called when the password was right. */
-    protected function authenticated(Request $request, User $user): void
+    public function showLoginForm()
     {
-        $user->logins()->create(['method' => Login::PASSWORD]);
+        return Inertia::render('Auth/Login');
     }
 
-    /** Only on this device, so that signing out on a computer doesn't also sign the member out of the app. */
+    /** Called when the password was right. A full page load, so that nothing is left from before the visitor signed in. */
+    protected function authenticated(Request $request, User $user)
+    {
+        $user->logins()->create(['method' => Login::PASSWORD]);
+
+        return Inertia::location(redirect()->intended($this->redirectPath()));
+    }
+
+    /**
+     * Only on this device, so that signing out on a computer doesn't also sign the member out of the app. A full page
+     * load, so that nothing is left in the browser's memory or history from the one who signed out.
+     */
     public function logout(Request $request)
     {
         Auth::logoutCurrentDevice();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+        Inertia::clearHistory();
 
-        return $request->wantsJson() ? response()->noContent() : redirect('/');
+        return Inertia::location('/insidan');
     }
 }

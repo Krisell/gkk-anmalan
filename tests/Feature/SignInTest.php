@@ -5,6 +5,7 @@ use App\Models\User;
 use Illuminate\Auth\Events\Login as SignedIn;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
+use Inertia\Testing\AssertableInertia;
 
 test('sign in can be completed with the correct details', function () {
     $user = User::factory()->create();
@@ -31,8 +32,9 @@ test('sign in cannot be completed with the incorrect details', function () {
         'password' => 'wrong-password',
     ]);
 
-    $response->assertSee($user->email);
-    $response->assertSee('Kunde inte logga in med dessa användaruppgifter.');
+    $response->assertInertia(fn (AssertableInertia $page) => $page
+        ->component('Auth/Login')
+        ->where('errors.email', 'Kunde inte logga in med dessa användaruppgifter.'));
 
     $this->assertNull(auth()->user());
     expect($user->logins()->count())->toBe(0);
@@ -85,7 +87,7 @@ test('starting the app does not sign the member out on other devices', function 
 
 test('an admin does not stay signed in as the member they impersonate', function () {
     $this->actingAs(User::factory()->admin()->create())
-        ->post('/admin/impersonate/'.User::factory()->create()->id)->assertOk();
+        ->post('/admin/impersonate/'.User::factory()->create()->id)->assertRedirect('/insidan');
 
     $this->postJson('/app/stay-signed-in')->assertForbidden()->assertCookieMissing(Auth::getRecallerName());
 });
@@ -96,28 +98,28 @@ test('a visitor can not stay signed in', function () {
 
 test('signing in from the install page leads back to it', function () {
     $user = User::factory()->create(['first_name' => 'Anna']);
-    $this->get('/app')->assertOk()->assertSee('first-name=""', false);
+    expect($this->get('/app')->assertOk()->inertiaProps('firstName'))->toBeNull();
 
     $this->get('/app/login')->assertRedirect('/login');
     $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect('/app/login');
     $this->get('/app/login')->assertRedirect('/app');
 
-    $this->get('/app')->assertSee('first-name="Anna"', false);
+    expect($this->get('/app')->inertiaProps('firstName'))->toBe('Anna');
 });
 
 test('signing out on one device does not sign the member out of the app', function () {
     $user = User::factory()->create(['remember_token' => 'the-token-of-the-app']);
 
-    $this->actingAs($user)->postJson('/logout')->assertNoContent();
+    $this->actingAs($user)->post('/logout')->assertRedirect('/insidan');
 
     $this->assertGuest();
     expect($user->fresh()->remember_token)->toBe('the-token-of-the-app');
 });
 
-test('signing out in a browser leads to the landing page', function () {
+test('signing out leads to Insidan, where the member can sign in again', function () {
     login();
 
-    $this->post('/logout')->assertRedirect('/');
+    $this->post('/logout')->assertRedirect('/insidan');
 
     $this->assertGuest();
 });

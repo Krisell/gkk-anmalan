@@ -37,7 +37,7 @@ test('the email starts with the information about the competition', function () 
     ]);
 
     loginAdmin();
-    $item = $this->get("/admin/competitions/{$competition->id}/email")->assertOk()->viewData('item');
+    $item = $this->get("/admin/competitions/{$competition->id}/email")->assertOk()->inertiaProps('item');
 
     expect($item['title'])->toBe('Tävlingsanmälan: Serie 2 <Göteborg>')
         ->and($item['body'])->toContain('Serie 2 &lt;Göteborg&gt;')
@@ -55,7 +55,7 @@ test('an event without details still gets an email to start from', function () {
     $event = Event::factory()->create(['name' => 'Städdag']);
 
     loginAdmin();
-    $item = $this->get("/admin/events/{$event->id}/email")->assertOk()->viewData('item');
+    $item = $this->get("/admin/events/{$event->id}/email")->assertOk()->inertiaProps('item');
 
     expect($item['title'])->toBe('Funktionärsanmälan: Städdag')
         ->and($item['body'])->toContain(url("/events/{$event->id}"))

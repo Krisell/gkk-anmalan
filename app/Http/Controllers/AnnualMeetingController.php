@@ -5,13 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\AnnualMeeting;
 use App\Models\DocumentFolder;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class AnnualMeetingController extends Controller
 {
     public function index()
     {
-        return view('admin.annual-meeting', [
-            'meetings' => AnnualMeeting::with(['tasks.completedBy', 'noticeDocument', 'documents.document'])
+        return Inertia::render('Admin/AnnualMeeting', [
+            'initialMeetings' => AnnualMeeting::with(['tasks.completedBy', 'noticeDocument', 'documents.document'])
                 ->orderBy('year')
                 ->get()
                 ->map(fn (AnnualMeeting $meeting) => $meeting->present()),

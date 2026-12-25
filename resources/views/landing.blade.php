@@ -1,11 +1,26 @@
-@extends('layouts.app')
-@section('title', 'Styrkelyft i Göteborg')
-@section('description', 'Göteborg Kraftsportklubb är en styrkelyftsklubb för både motionärer och elitaktiva. Vi tränar knäböj, bänkpress och marklyft på Friskis & Svettis Majorna.')
-@section('main-class', '')
+{{--
+  The only page of the site that is not in Vue: the text is then in the HTML, for search engines that don't run
+  JavaScript, and it is shown without waiting for any. Links to it are ordinary <a> links and load it from scratch.
+--}}
+<!doctype html>
+<html lang="sv">
+<head>
+    @include('partials.head')
+    @vite(['resources/css/main.css', 'resources/js/landing.js'])
+</head>
+<body class="bg-gray-50 h-full min-h-full">
+<div class="mt-16 flex min-h-[calc(100dvh-4rem)] flex-col">
+@include('landing.header')
 
-@section('content')
+<main class="flex-1">
 @php
   $img = 'https://goteborg-kraftsportklubb.web.app/img/';
+  $photos = [
+    ['mark-min.jpg', 'col-span-2 row-span-2'],
+    ['bankpress-min.jpg', 'col-span-2'],
+    ['bjornlyftare-min.jpg', ''],
+    ['tavling-min.jpg', ''],
+  ];
 @endphp
 
 {{-- Hero --}}
@@ -43,7 +58,7 @@
 {{-- Aktuellt --}}
 <section class="mx-auto max-w-7xl px-4 pt-20 sm:px-6 lg:px-8">
   <div class="mb-8 flex items-end justify-between gap-4">
-    <x-section-heading title="Aktuellt" />
+    <h2 class="text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">Aktuellt</h2>
     <a href="https://www.instagram.com/goteborgkk/" target="_blank" class="hidden shrink-0 items-center gap-2 font-semibold text-gkk transition-colors hover:text-gkk-light sm:inline-flex">
       <i class="fa fa-instagram text-lg"></i> Följ oss på Instagram
     </a>
@@ -101,24 +116,8 @@
       <a 
         target="_blank"
         class="inline-flex items-center px-4 py-2 border border-gkk bg-white text-gkk leading-5 font-medium rounded-md focus:outline-hidden focus:shadow-outline-indigo transition duration-150 ease-in-out" 
-        href="https://firebasestorage.googleapis.com/v0/b/goteborg-kraftsportklubb.appspot.com/o/uploaded%2Fn3Gc8wTbI8OygNYumrXnwoDd8p7VUp.pdf?alt=media&token=dd7cb0d9-9d0e-463a-b8d1-31f029219478">
-        <i class="fa fa-file-pdf-o mr-2"></i>Verksamhetsberättelse 2024
-      </a>
-    </div> --}}
-    {{-- <div>
-      <a 
-        target="_blank"
-        class="inline-flex items-center px-4 py-2 border border-gkk bg-white text-gkk leading-5 font-medium rounded-md focus:outline-hidden focus:shadow-outline-indigo transition duration-150 ease-in-out" 
         href="https://firebasestorage.googleapis.com/v0/b/goteborg-kraftsportklubb.appspot.com/o/documents%2FVerksamhetsplan%20och%20budget%202024.pdf?alt=media&token=d15bbc76-f0dd-4d2a-a678-11b60fe2c79d">
         <i class="fa fa-file-pdf-o mr-2"></i>Verksamhetsplan och budget 2024
-      </a>
-    </div> --}}
-    {{-- <div>
-      <a 
-        target="_blank"
-        class="inline-flex items-center px-4 py-2 border border-gkk bg-white text-gkk leading-5 font-medium rounded-md focus:outline-hidden focus:shadow-outline-indigo transition duration-150 ease-in-out" 
-        href="https://firebasestorage.googleapis.com/v0/b/goteborg-kraftsportklubb.appspot.com/o/documents%2FEkonomiskt%20resultat%202023.pdf?alt=media&token=990c709a-2ad8-41cb-997f-5898c306db36">
-        <i class="fa fa-file-pdf-o mr-2"></i>Ekonomiskt resultat 2023
       </a>
     </div> --}}
     {{-- <div>
@@ -153,16 +152,6 @@
 
     
 
-    {{-- <a href="/gm2024" class="mt-6 block">
-      <div class="rounded-sm p-2 border-gkk border-2">
-        <p class="text-3xl leading-bold text-gkk">
-          Götalandsmästerskapen 10-12 maj 2024
-        </p>
-        <p class="text-xl leading-bold text-gkk">
-          GKK arrangerar Götalandsmästerskapen i Klassisk Styrkelyft och Klassisk Bänkpress!<br>Klicka här för att läsa med på vår GM-sida.
-        </p>
-      </div>
-    </a> --}}
   </div>
 </section>
 
@@ -238,7 +227,23 @@
   </div>
 </section>
 
-<x-photo-gallery />
+{{-- Bilder. The other public pages have the same gallery in components/site/PhotoGallery.vue. --}}
+<section class="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8">
+  <div class="mb-10 flex flex-wrap items-end justify-between gap-4">
+    <h2 class="text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">Bilder</h2>
+    <a href="https://www.instagram.com/goteborgkk/" target="_blank" class="inline-flex items-center gap-2 font-semibold text-gkk transition-colors hover:text-gkk-light">
+      <i class="fa fa-instagram text-lg"></i> Fler bilder på Instagram
+    </a>
+  </div>
+  <div class="grid auto-rows-[200px] grid-cols-2 gap-4 md:auto-rows-[240px] md:grid-cols-4">
+    @foreach ($photos as [$file, $span])
+      <div class="group relative overflow-hidden rounded-2xl bg-gray-200 shadow-md {{ $span }}">
+        <img src="{{ $img }}{{ $file }}" alt="" loading="lazy" class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105">
+        <div class="absolute inset-0 bg-gkk/0 transition-colors duration-300 group-hover:bg-gkk/10"></div>
+      </div>
+    @endforeach
+  </div>
+</section>
 
 {{-- CTA --}}
 <section class="mx-auto max-w-7xl px-4 pb-24 sm:px-6 lg:px-8">
@@ -259,4 +264,11 @@
     </div>
   </div>
 </section>
-@endsection
+</main>
+
+@include('landing.footer')
+</div>
+
+{{-- For the visitor statistics. --}}
+</body>
+</html>

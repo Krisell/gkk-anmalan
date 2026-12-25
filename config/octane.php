@@ -1,5 +1,6 @@
 <?php
 
+use Inertia\ResponseFactory;
 use Laravel\Octane\Contracts\OperationTerminated;
 use Laravel\Octane\Events\RequestHandled;
 use Laravel\Octane\Events\RequestReceived;
@@ -134,7 +135,8 @@ return [
     ],
 
     'flush' => [
-        //
+        // Holds the shared props, e.g. who is logged in, so every request gets its own.
+        ResponseFactory::class,
     ],
 
     /*

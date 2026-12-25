@@ -160,7 +160,7 @@ test('admins see what was sent, with how many members got and read it', function
     PushNotifications::send($anna, new PushMessage('Ny tävling: Testtävlingen', 'Anmäl dig.', '/competitions', isTest: true));
     loginAdmin();
 
-    $sent = \json_decode($this->get('/admin/notifications')->assertOk()->viewData('sent')->toJson(), true);
+    $sent = $this->get('/admin/notifications')->assertOk()->inertiaProps('initialSent');
 
     expect($sent)->toHaveCount(2)
         ->and($sent[0])->toMatchArray(['title' => 'Ny tävling: Testtävlingen', 'is_test' => true, 'member' => $anna->fullName()])

@@ -8,9 +8,11 @@ use App\Mail\WelcomeMail;
 use App\Models\User;
 use App\Providers\AppServiceProvider;
 use Illuminate\Foundation\Auth\RegistersUsers;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
+use Inertia\Inertia;
 
 class RegisterController extends Controller
 {
@@ -47,16 +49,10 @@ class RegisterController extends Controller
 
     public function showRegistrationForm()
     {
-        if (request('data')) {
-            $json = \base64_decode(request('data'));
-            $data = \json_decode($json);
-
-            return view('auth.register', ['data' => $data]);
-        }
-
         // Google sign-in sends addresses without an account here. Anything in the link that isn't an address is ignored.
-        return view('auth.register', [
-            'emailWithoutAccount' => \filter_var(request('email'), FILTER_VALIDATE_EMAIL),
+        return Inertia::render('Auth/Register', [
+            'prefill' => (object) (\json_decode(\base64_decode((string) request('data'))) ?? []),
+            'emailWithoutAccount' => \filter_var(request('email'), FILTER_VALIDATE_EMAIL) ?: null,
         ]);
     }
 
@@ -103,5 +99,11 @@ class RegisterController extends Controller
         Mail::to('martin.krisell@gmail.com')->send(new GrantAccountMail);
 
         return $user;
+    }
+
+    /** A full page load, so that the page gets the new session's CSRF token. */
+    protected function registered(Request $request, User $user)
+    {
+        return Inertia::location($this->redirectPath());
     }
 }

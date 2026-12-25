@@ -19,7 +19,7 @@ function eventData($overrides = [])
 test('an admin can create an event', function () {
     loginAdmin();
 
-    $this->post('/admin/events', eventData())->assertCreated();
+    $this->post('/admin/events', eventData())->assertRedirect();
 
     $this->assertDatabaseHas('events', eventData());
 });
@@ -49,7 +49,7 @@ test('an admin can update an an event', function () {
     $this->patch("/admin/events/{$event->id}", eventData([
         'name' => 'Nytt namn',
         'publish_count' => true,
-    ]))->assertOk();
+    ]))->assertRedirect();
 
     $this->assertDatabaseHas('events', eventData(['name' => 'Nytt namn', 'publish_count' => true]));
 });

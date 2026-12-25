@@ -1,12 +1,10 @@
 import axios from 'axios'
+import { isInstalledApp } from './isInstalledApp.js'
 import { forgetNotifications, rememberNotifications, tappedNotification } from './tappedNotification.js'
 
-const RELOAD_AFTER = 60 * 60 * 1000
+export { isInstalledApp }
 
-/** Whether the site was opened from the phone's home screen, as an app of its own without the browser around it. */
-export function isInstalledApp() {
-  return window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true
-}
+const RELOAD_AFTER = 60 * 60 * 1000
 
 /**
  * The phone keeps the app's page as it was, also overnight, and the app has no button for reloading it. So when it is
@@ -35,6 +33,8 @@ export function refreshWhenOpenedAgain(
   }
 
   document.addEventListener('input', () => (hasTyped = true))
+  // Another page is shown, without what was typed on the last one.
+  document.addEventListener('inertia:navigate', () => (hasTyped = false))
   // The page is also hidden when the member goes to another one.
   window.addEventListener('pagehide', () => {
     isLeaving = true

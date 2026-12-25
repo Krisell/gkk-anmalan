@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig, lazyPlugins } from 'vite-plus'
 import laravel from 'laravel-vite-plugin'
 import createVuePlugin from '@vitejs/plugin-vue'
@@ -40,6 +41,7 @@ export default defineConfig({
           input: [
             'resources/css/main.css',
             'resources/js/app.js',
+            'resources/js/landing.js',
             'resources/js/live/live-overlay.js',
             'resources/js/live/control/live-control.js',
             'resources/js/live/speaker/live-speaker.js',
@@ -51,6 +53,10 @@ export default defineConfig({
         transformAssetUrls: {
           base: null,
           includeAbsolute: false,
+        },
+        compilerOptions: {
+          // The rich text editor is a custom element, not a Vue component.
+          isCustomElement: (tag) => tag === 'trix-editor',
         },
       },
     }),
@@ -65,7 +71,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      vue: 'vue/dist/vue.esm-bundler.js',
+      '@': fileURLToPath(new URL('./resources/js', import.meta.url)),
     },
   },
 })

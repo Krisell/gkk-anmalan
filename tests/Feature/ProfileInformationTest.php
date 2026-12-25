@@ -14,7 +14,7 @@ test('a user can update their name', function () {
     $this->post('/profile/name', [
         'first_name' => 'After1',
         'last_name' => 'After2',
-    ])->assertOk();
+    ])->assertRedirect();
 
     $this->assertDatabaseHas('users', [
         'first_name' => 'After1',
@@ -41,7 +41,7 @@ test('a name is required and can be at most 255 characters', function (?string $
 test('a user can update their email', function () {
     login(User::factory()->create(['email' => 'a@b.c']));
 
-    $this->post('/profile/email', ['email' => 'b@c.d'])->assertOk();
+    $this->post('/profile/email', ['email' => 'b@c.d'])->assertRedirect();
 
     $this->assertDatabaseHas('users', ['email' => 'b@c.d']);
 });
@@ -73,7 +73,7 @@ test('an email that another member has is rejected regardless of case', function
 test('a user can save their own email unchanged regardless of case', function (string $email) {
     $user = login(User::factory()->create(['email' => 'martin@example.com']));
 
-    $this->postJson('/profile/email', ['email' => $email])->assertOk();
+    $this->postJson('/profile/email', ['email' => $email])->assertRedirect();
 
     expect($user->fresh()->email)->toBe('martin@example.com');
 })->with(['martin@example.com', 'Martin@Example.com']);
@@ -117,7 +117,7 @@ test('a user can update their password', function () {
     $this->post('/profile/password', [
         'password' => 'new_password',
         'password_confirmation' => 'new_password',
-    ])->assertOk();
+    ])->assertRedirect();
 
     $this->post('/logout');
     $this->assertNull(auth()->id());
@@ -142,7 +142,7 @@ test('a new password signs the member out everywhere else, but keeps the app tha
 
     $response = $this->withCookies($inApp ? [$cookie => "{$user->id}|old-token|hash"] : [])
         ->post('/profile/password', ['password' => 'new_password', 'password_confirmation' => 'new_password'])
-        ->assertOk();
+        ->assertRedirect();
 
     $token = $user->fresh()->remember_token;
     expect($token)->not->toBe('old-token');

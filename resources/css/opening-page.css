@@ -77,11 +77,8 @@ a.pressable:active,
 .pressable .card-link:active {
   opacity: 1;
 }
-tr.pressable:active:not(:has(:is(a, button):active)),
 .pressable[data-opening] {
   opacity: 1;
-  background-color: color-mix(in oklab, var(--color-gkk) 12%, white);
-  border-color: color-mix(in oklab, var(--color-gkk) 40%, white);
   transition: none;
 
   &:not(tr) {
@@ -91,6 +88,12 @@ tr.pressable:active:not(:has(:is(a, button):active)),
     color: var(--color-gkk);
     transition: none;
   }
+}
+/* A table row can't shrink, so it gets a color instead. */
+tr.pressable:active:not(:has(:is(a, button):active)),
+tr.pressable[data-opening] {
+  background-color: color-mix(in oklab, var(--color-gkk) 12%, white);
+  transition: none;
 }
 
 @keyframes opening-show {
@@ -116,28 +119,6 @@ tr.pressable:active:not(:has(:is(a, button):active)),
 @keyframes opening-spin {
   to {
     transform: rotate(360deg);
-  }
-}
-
-/* A line in the app's navbar */
-.page-loading .keep-navbar::after {
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  width: 100%;
-  height: 2px;
-  background: var(--color-gkk);
-  transform-origin: left;
-  animation: page-loading 8s cubic-bezier(0.1, 0.8, 0.2, 1) both;
-}
-@keyframes page-loading {
-  0%,
-  5% {
-    transform: scaleX(0);
-  }
-  100% {
-    transform: scaleX(0.95);
   }
 }
 

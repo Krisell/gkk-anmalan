@@ -19,9 +19,9 @@
           </template>
         </p>
       </div>
-      <a href="/cleaning" class="text-sm font-medium text-gkk hover:underline">
+      <Link href="/cleaning" class="text-sm font-medium text-gkk hover:underline">
         {{ invitation.own ? 'Byt period' : 'Välj period' }}
-      </a>
+      </Link>
     </section>
 
     <section
@@ -43,14 +43,15 @@
           Din nästa tur: vecka {{ own.weeks }} ({{ own.dates }})
         </p>
       </div>
-      <a href="/cleaning" class="text-sm font-medium text-gkk hover:underline">
+      <Link href="/cleaning" class="text-sm font-medium text-gkk hover:underline">
         {{ isOwnTurn && period.started ? 'Kryssa i vad ni har gjort' : 'Visa städschemat' }}
-      </a>
+      </Link>
     </section>
   </div>
 </template>
 
 <script setup>
+import { Link } from '@inertiajs/vue3'
 import { computed } from 'vue'
 
 const props = defineProps({

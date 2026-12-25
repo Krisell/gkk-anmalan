@@ -1,5 +1,7 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { router } from '@inertiajs/vue3'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { canLoadEarly, loadPagesOnTouch } from '../../resources/js/modules/loadOnTouch.js'
+import { prefetchPage } from '../../resources/js/modules/prefetchPage.js'
 
 function link(href, attributes = {}) {
   const element = Object.assign(document.createElement('a'), { href, ...attributes })
@@ -38,41 +40,66 @@ describe('the pages that are fetched when their links are touched', () => {
 })
 
 describe('loading a page when its link is touched', () => {
-  const rules = () =>
-    [...document.querySelectorAll('script[type=speculationrules]')].map((s) => JSON.parse(s.textContent))
+  const cancel = vi.fn()
   const touch = (element, type = 'pointerdown', options = {}) =>
     element.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0, ...options }))
 
-  beforeAll(() => {
-    HTMLScriptElement.supports = (type) => type === 'speculationrules'
-    loadPagesOnTouch()
-  })
+  beforeAll(() => loadPagesOnTouch(prefetchPage))
 
-  beforeEach(() => (document.body.innerHTML = ''))
-  afterEach(() => touch(document.body))
+  beforeEach(() => {
+    document.body.innerHTML = ''
+    vi.restoreAllMocks()
+    touch(document.body)
+    cancel.mockClear()
+    vi.spyOn(router, 'prefetch').mockImplementation((_, options) => options.onCancelToken({ cancel }))
+    vi.spyOn(router, 'flush').mockImplementation(() => {})
+  })
 
   it('fetches the page of the link', () => {
     const competitions = link('/competitions')
     touch(competitions.firstChild)
 
-    expect(rules()).toEqual([{ prefetch: [{ urls: [competitions.href], eagerness: 'immediate' }] }])
+    expect(router.prefetch).toHaveBeenCalledExactlyOnceWith(competitions.href, expect.anything(), expect.anything())
   })
 
   it('forgets the page when the finger scrolled instead, or touches something else', () => {
     const competitions = link('/competitions')
     touch(competitions)
     touch(competitions, 'pointercancel')
-    expect(rules()).toEqual([])
+    expect(cancel).toHaveBeenCalledTimes(1)
+    expect(router.flush).toHaveBeenLastCalledWith(competitions.href)
 
     touch(competitions)
     touch(document.body)
-    expect(rules()).toEqual([])
+    expect(cancel).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not cancel a page that is being opened', () => {
+    touch(link('/competitions'))
+    document.dispatchEvent(new CustomEvent('inertia:before', { detail: { visit: { method: 'get' } } }))
+    touch(document.body)
+
+    expect(cancel).not.toHaveBeenCalled()
+  })
+
+  it('has the browser fetch the landing page, which is not loaded by Inertia', () => {
+    window.history.replaceState({}, '', '/klubbrekord')
+    HTMLScriptElement.supports = () => true
+    const rules = () => document.querySelector('script[type=speculationrules]')?.textContent
+    const landing = link('/')
+    touch(landing)
+    expect(rules()).toContain(landing.href)
+    expect(router.prefetch).not.toHaveBeenCalled()
+
+    touch(document.body)
+    expect(rules()).toBeUndefined()
+    window.history.replaceState({}, '', '/')
   })
 
   it('does nothing for other buttons and other pages', () => {
     touch(link('/competitions'), 'pointerdown', { button: 2 })
     touch(link('/fn/disconnect'))
 
-    expect(rules()).toEqual([])
+    expect(router.prefetch).not.toHaveBeenCalled()
   })
 })

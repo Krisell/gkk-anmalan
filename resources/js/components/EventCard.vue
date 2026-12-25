@@ -10,7 +10,7 @@
           <div class="flex items-baseline flex-wrap gap-x-2">
             <h3 class="text-base font-semibold text-gkk">
               <!-- Covers the whole card -->
-              <a :href="`/events/${event.id}`" class="card-link">{{ event.name }}</a>
+              <Link :href="`/events/${event.id}`" class="card-link">{{ event.name }}</Link>
             </h3>
             <span class="text-sm text-gray-500">({{ dateString }})</span>
             <span
@@ -64,11 +64,12 @@
 </template>
 
 <script>
+import { Link } from '@inertiajs/vue3'
 import Date from '../modules/Date.js'
 import DateBlock from './DateBlock.vue'
 
 export default {
-  components: { DateBlock },
+  components: { Link, DateBlock },
   props: ['event', 'registration'],
   computed: {
     dateString() {

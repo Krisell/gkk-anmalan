@@ -19,37 +19,49 @@ export function canLoadEarly(link) {
 }
 
 /**
- * Fetches the next page when a finger or the mouse button is pressed on its link, and not when it is let go about a
- * tenth of a second later. The browser then shows the page that it already has. In browsers without speculation rules
- * (Safari before 27.3 and Firefox) the pages are loaded as usual.
+ * Has the browser fetch a whole page, for links to and from the landing page. Returns a function that throws it away.
+ * Browsers without speculation rules (Safari before 27.3 and Firefox) load the page as usual.
  */
-export function loadPagesOnTouch() {
+export function loadWholePage(href) {
   if (!HTMLScriptElement.supports?.('speculationrules')) {
-    return
+    return () => {}
   }
 
-  let rules = null
-  // The browser throws the page away when its rules are gone, so that it is never shown when it has become old.
+  const rules = document.createElement('script')
+  rules.type = 'speculationrules'
+  rules.textContent = JSON.stringify({ prefetch: [{ urls: [href], eagerness: 'immediate' }] })
+  document.head.append(rules)
+
+  return () => rules.remove()
+}
+
+/**
+ * Fetches the next page when a finger or the mouse button is pressed on its link, and not when it is let go about a
+ * tenth of a second later. The answer is then used for the click. `load` returns a function that throws the page away.
+ */
+export function loadPagesOnTouch(load = loadWholePage) {
+  let throwAway = null
+  // So that the page is never shown when it has become old.
   const forget = () => {
-    rules?.remove()
-    rules = null
+    throwAway?.()
+    throwAway = null
   }
 
   document.addEventListener('pointerdown', (event) => {
     forget()
 
     const link = event.target.closest?.('a[href]')
-    if (event.button !== 0 || !link || !canLoadEarly(link)) {
-      return
+    if (event.button === 0 && link && canLoadEarly(link)) {
+      throwAway = load(link.href)
     }
-
-    rules = document.createElement('script')
-    rules.type = 'speculationrules'
-    rules.textContent = JSON.stringify({ prefetch: [{ urls: [link.href], eagerness: 'immediate' }] })
-    document.head.append(rules)
   })
   // The finger scrolled the page instead.
   document.addEventListener('pointercancel', forget)
-  // Back on this page, which the browser kept as it was.
   window.addEventListener('pageshow', forget)
+  // Inertia is opening the page. It may still be waiting for the answer, which then must not be cancelled.
+  document.addEventListener('inertia:before', ({ detail: { visit } }) => {
+    if (!visit.prefetch && !visit.async) {
+      throwAway = null
+    }
+  })
 }

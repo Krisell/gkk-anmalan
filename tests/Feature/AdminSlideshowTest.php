@@ -1,9 +1,11 @@
 <?php
 
+use Inertia\Testing\AssertableInertia;
+
 test('an administrator can open the slideshow page', function () {
     loginAdmin();
 
-    $this->get('/admin/slideshow')->assertOk()->assertSee('gkk-admin-slideshow', false);
+    $this->get('/admin/slideshow')->assertInertia(fn (AssertableInertia $page) => $page->component('Admin/Slideshow'));
 });
 
 test('the old live control address leads to the slideshow page', function () {

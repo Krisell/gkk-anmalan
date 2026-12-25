@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\SignatureRequestSigner;
+use App\Support\PageHead;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
+use Inertia\Inertia;
 
 class SignatureController extends Controller
 {
@@ -12,11 +14,15 @@ class SignatureController extends Controller
     {
         $signer->load(['signature_request', 'fields', 'user']);
 
-        return view('sign-document', [
+        return Inertia::render('SignDocument', [
             'signer' => [
                 'name' => \trim("{$signer->user->first_name} {$signer->user->last_name}"),
                 'signed_at' => $signer->signed_at,
             ],
+            'head' => PageHead::make(noindex: true, extra: [
+                // For signatures that are typed instead of drawn.
+                '<link data-inertia="signature-font" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&display=swap" rel="stylesheet">',
+            ]),
             'documentName' => $signer->signature_request->name,
             'pdfUrl' => $signer->signature_request->pdf_url,
             'fields' => $signer->fields->map->only(['page_index', 'x', 'y', 'width', 'height'])->values(),

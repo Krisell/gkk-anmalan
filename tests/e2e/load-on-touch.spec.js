@@ -22,8 +22,17 @@ async function touch(page, element, { scroll = false } = {}) {
   await send('touchEnd', [])
 }
 
-const loadedEarly = (page) =>
-  page.evaluate(() => performance.getEntriesByType('navigation')[0].deliveryType === 'navigational-prefetch')
+/** Collects how the page is fetched each time: 'early' or 'late'. */
+function watchRequests(page, path) {
+  const requests = []
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === path) {
+      requests.push(request.headers().purpose === 'prefetch' ? 'early' : 'late')
+    }
+  })
+
+  return requests
+}
 
 test('a page is fetched when its link is touched, and is up to date when it is shown', async ({ page }) => {
   await login(page, { email: `touch-${randomUUID()}@example.com` })
@@ -34,6 +43,7 @@ test('a page is fetched when its link is touched, and is up to date when it is s
   })
   await page.goto('/events')
   const card = page.locator(`a[href="/events/${event.id}"]`)
+  const requests = watchRequests(page, `/events/${event.id}`)
 
   // It is fetched, but the member scrolls. Then it is changed.
   const fetched = page.waitForRequest((request) => request.url().endsWith(`/events/${event.id}`)).catch(() => null)
@@ -41,11 +51,12 @@ test('a page is fetched when its link is touched, and is up to date when it is s
   await Promise.race([fetched, page.waitForTimeout(500)])
   await expect(page).toHaveURL('/events')
   await php(page, `App\\Models\\Event::find(${event.id})->update(['name' => 'Efter'])`)
+  requests.length = 0
 
   await touch(page, card)
   await expect(page).toHaveURL(`/events/${event.id}`)
   await expect(page.getByRole('heading', { name: 'Efter' }).first()).toBeVisible()
-  expect(await loadedEarly(page)).toBe(true)
+  expect(requests).toEqual(['early'])
 })
 
 test('a notification is read when its page is shown, and not when its link is touched', async ({ page }) => {
@@ -63,6 +74,8 @@ test('a notification is read when its page is shown, and not when its link is to
   await page.goto('/events')
   const card = page.locator(`a[href="/events/${event.id}"]`)
 
+  const requests = watchRequests(page, `/events/${event.id}`)
+
   await touch(page, card, { scroll: true })
   await page.waitForTimeout(500)
   expect((await unread()).result).toBe(1)
@@ -70,6 +83,28 @@ test('a notification is read when its page is shown, and not when its link is to
   await touch(page, card)
   await expect(page).toHaveURL(`/events/${event.id}`)
   await expect(page.getByRole('link', { name: 'Notiser', exact: true })).toBeVisible()
-  expect(await loadedEarly(page)).toBe(true)
+  expect(requests.at(-1)).toBe('early')
   expect((await unread()).result).toBe(0)
+})
+
+test('pages are fetched early to and from the landing page too', async ({ page }) => {
+  // Chromium doesn't fetch pages early when the requests are intercepted.
+  await page.unroute('**/*')
+  const loadedEarly = () =>
+    page.evaluate(() => performance.getEntriesByType('navigation')[0].deliveryType === 'navigational-prefetch')
+
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Meny' }).click()
+  // It rolls down first.
+  await page.locator('#menu').evaluate((menu) => Promise.all(menu.getAnimations().map(({ finished }) => finished)))
+  await touch(page, page.locator('#menu a[href="/klubbrekord"]'))
+  await page.waitForURL('/klubbrekord')
+  expect(await loadedEarly()).toBe(true)
+  await expect(page.getByRole('heading', { name: 'Klubbrekord' }).first()).toBeVisible()
+  // A touch does nothing while the page fades in.
+  await page.waitForTimeout(500)
+
+  await touch(page, page.locator('nav a[href="/"]').first())
+  await page.waitForURL('/')
+  expect(await loadedEarly()).toBe(true)
 })

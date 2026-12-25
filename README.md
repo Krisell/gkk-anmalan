@@ -21,6 +21,19 @@ Systemet uppdateras löpande med nya funktioner efter behov.
 
 Applikationen är helt webbaserad och bygger på ramverken Vue.js och Laravel (PHP). Data sparas i en Postgres-databas på Laravel Cloud.
 
+[Inertia](https://inertiajs.com) kopplar ihop dem. En controller svarar med `Inertia::render('Member/Events', [...])`, och
+då visas `resources/js/pages/Member/Events.vue` med det som skickades med som props. Länkar inom sidan (`<Link>`) hämtar
+bara nästa sidas data, utan att ladda om hela sidan. Ett formulär skickas med `router.post()` eller `useForm()`, och
+servern svarar med en redirect.
+
+- `app/Http/Middleware/HandleInertiaRequests.php`: det som alla sidor får, och versionen av frontenden. Efter en deploy
+  med ändrad frontend laddar öppna flikar om vid nästa navigering och får då den nya versionen.
+- `app/Support/PageHead.php`: sidans titel och meta-taggar, som skrivs av servern så att sökmotorer och länkförhandsvisningar ser dem.
+- `resources/js/layouts/`: ramen runt sidorna, som `layoutFor.js` väljer utifrån sidans namn.
+- Startsidan (`resources/views/landing.blade.php`) är en Blade-vy, så att sökmotorer ser texten utan JavaScript. Den har en
+  egen kopia av sidhuvud och sidfot, så ändra även där när de ändras. Menyns länkar är gemensamma.
+- E-post, utskrifter, protokollsidorna och livesändningens sidor är fortfarande vanliga Blade-vyer.
+
 ## Uppdatera live-versionen
 
 Sajten körs på Laravel Cloud, som bygger och deployar automatiskt vid push till `master`. Mer om upplägget (domäner, DNS, scale to

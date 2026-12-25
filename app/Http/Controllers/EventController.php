@@ -7,6 +7,7 @@ use App\Models\Competition;
 use App\Models\Event;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class EventController extends Controller
 {
@@ -20,10 +21,9 @@ class EventController extends Controller
             }
         }
 
-        return view('events', [
+        return Inertia::render('Member/Events', [
             'events' => $events,
             'userRegistrations' => auth()->user()->eventRegistrations,
-            'view' => 'event',
             'user' => auth()->user(),
         ]);
     }
@@ -34,22 +34,25 @@ class EventController extends Controller
             $event->append('publish_list_value');
         }
 
-        return view('event', [
+        return Inertia::render('Member/Event', [
             'event' => $event,
             'user' => auth()->user(),
-            'registration' => auth()->user()->eventRegistrations()->whereEventId($event->id)->first(),
-            'view' => 'event',
+            'initialRegistration' => auth()->user()->eventRegistrations()->whereEventId($event->id)->first(),
         ]);
     }
 
     public function store(Request $request)
     {
-        return Event::create($this->validated($request));
+        Event::create($this->validated($request));
+
+        return back();
     }
 
     public function update(Request $request, Event $event)
     {
         $event->update($this->validated($request));
+
+        return back();
     }
 
     public function adminIndex(Request $request)
@@ -60,10 +63,9 @@ class EventController extends Controller
             $events->where('date', '>', now()->subDays(7));
         }
 
-        return view('admin.events', [
+        return Inertia::render('Admin/Events', [
             'events' => $events->latest()->get(),
             'showingOld' => $request->has('all'),
-            'view' => 'event',
         ]);
     }
 
@@ -85,7 +87,7 @@ class EventController extends Controller
             ->orderBy('first_name', 'asc')
             ->get();
 
-        return view('admin.event', [
+        return Inertia::render('Admin/Event', [
             'event' => $event->load('registrations.user'),
             'competingUsers' => $competingUsers,
             'remainingUsers' => $remainingUsers,
@@ -95,6 +97,8 @@ class EventController extends Controller
     public function destroy(Event $event)
     {
         $event->delete();
+
+        return back();
     }
 
     public function add(Event $event, Request $request)
@@ -117,6 +121,8 @@ class EventController extends Controller
                 'event_id' => $event->id,
             ]),
         ]);
+
+        return back();
     }
 
     private function validated(Request $request)

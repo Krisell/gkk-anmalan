@@ -13,7 +13,7 @@ test('an admin can create a competition with a pdf_url', function () {
         'pdf_url' => 'https://example.com/invite.pdf',
     ];
 
-    $this->post('/admin/competitions', $data)->assertStatus(201);
+    $this->post('/admin/competitions', $data)->assertRedirect();
 
     $this->assertDatabaseHas('competitions', [
         'name' => 'Test Competition',
@@ -31,7 +31,7 @@ test('an admin can create a competition without a pdf_url', function () {
         'show_status' => 'default',
     ];
 
-    $this->post('/admin/competitions', $data)->assertStatus(201);
+    $this->post('/admin/competitions', $data)->assertRedirect();
 
     $this->assertDatabaseHas('competitions', [
         'name' => 'No PDF Competition',
@@ -103,9 +103,7 @@ test('pdf_url is available when viewing a competition', function () {
     $response = $this->get("/competitions/{$competition->id}");
     $response->assertOk();
 
-    $response->assertViewHas('competition', function ($viewCompetition) {
-        return $viewCompetition->pdf_url === 'https://example.com/info.pdf';
-    });
+    expect($response->inertiaProps('competition.pdf_url'))->toBe('https://example.com/info.pdf');
 });
 
 test('pdf_url is included in competition list', function () {
@@ -120,7 +118,5 @@ test('pdf_url is included in competition list', function () {
     $response = $this->get('/competitions');
     $response->assertOk();
 
-    $response->assertViewHas('competitions', function ($competitions) {
-        return $competitions->first()->pdf_url === 'https://example.com/info.pdf';
-    });
+    expect($response->inertiaProps('competitions.0.pdf_url'))->toBe('https://example.com/info.pdf');
 });

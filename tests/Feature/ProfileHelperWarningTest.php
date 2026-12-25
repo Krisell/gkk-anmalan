@@ -3,6 +3,7 @@
 use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\User;
+use Inertia\Testing\AssertableInertia;
 
 test('profile shows last helper date when user has recent helper activity', function () {
     $user = User::factory()->create([
@@ -24,7 +25,7 @@ test('profile shows last helper date when user has recent helper activity', func
     $response = $this->get('/profile');
 
     $response->assertSuccessful();
-    $response->assertViewHas('lastHelperDate', $event->fresh()->date);
+    $response->assertInertia(fn (AssertableInertia $page) => $page->where('lastHelperDate', $event->fresh()->date));
 });
 
 test('profile shows the last helper date when the user has also helped at an event without a date', function () {
@@ -41,7 +42,7 @@ test('profile shows the last helper date when the user has also helped at an eve
     $this->actingAs($user)
         ->get('/profile')
         ->assertSuccessful()
-        ->assertViewHas('lastHelperDate', '2026-06-01');
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('lastHelperDate', '2026-06-01'));
 });
 
 test('profile shows no last helper date when user has no confirmed presence', function () {
@@ -65,7 +66,7 @@ test('profile shows no last helper date when user has no confirmed presence', fu
     $response = $this->get('/profile');
 
     $response->assertSuccessful();
-    $response->assertViewHas('lastHelperDate', null);
+    $response->assertInertia(fn (AssertableInertia $page) => $page->where('lastHelperDate', null));
 });
 
 test('profile shows no last helper date when user has no event registrations', function () {
@@ -78,7 +79,7 @@ test('profile shows no last helper date when user has no event registrations', f
     $response = $this->get('/profile');
 
     $response->assertSuccessful();
-    $response->assertViewHas('lastHelperDate', null);
+    $response->assertInertia(fn (AssertableInertia $page) => $page->where('lastHelperDate', null));
 });
 
 test('profile includes user with event registrations loaded', function () {
@@ -94,8 +95,5 @@ test('profile includes user with event registrations loaded', function () {
     $response = $this->get('/profile');
 
     $response->assertSuccessful();
-    $response->assertViewHas('user');
-
-    $viewUser = $response->viewData('user');
-    expect($viewUser->toArray()['event_registrations'][0]['event']['id'])->toBe($event->id);
+    expect($response->inertiaProps('user.event_registrations.0.event.id'))->toBe($event->id);
 });

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\BoardMember;
+use Inertia\Testing\AssertableInertia;
 
 describe('the import command', function () {
     test('fills in the board in the given order', function () {
@@ -131,17 +132,21 @@ describe('starting from an empty board', function () {
 
         $this->get('/gkk')
             ->assertOk()
-            ->assertSee('Anna Andersson')
-            ->assertSee('AA')
-            ->assertSee('Bo Berg')
-            ->assertSee('Vem kontaktar jag om')
-            ->assertSee('Ungdomsträning')
-            ->assertSee('mailto:ungdom@gkk-styrkelyft.se', false);
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Site/About')
+                ->where('board.0.name', 'Anna Andersson')
+                ->where('board.0.initials', 'AA')
+                ->where('board.1.name', 'Bo Berg')
+                ->where('contacts', [
+                    ['area' => 'Ungdomsträning', 'name' => 'Anna Andersson', 'email' => 'ungdom@gkk-styrkelyft.se'],
+                ]));
     });
 
-    test('the about page hides the contact box when no areas are set', function () {
+    test('the about page has no contacts when no areas are set', function () {
         BoardMember::create(['name' => 'Anna Andersson', 'role' => 'Ledamot']);
 
-        $this->get('/gkk')->assertOk()->assertSee('Anna Andersson')->assertDontSee('Vem kontaktar jag om');
+        $this->get('/gkk')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('board.0.name', 'Anna Andersson')
+            ->where('contacts', []));
     });
 });

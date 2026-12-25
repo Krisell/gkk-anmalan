@@ -16,6 +16,7 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Inertia\Inertia;
 
 class AdminPaymentToolsController extends Controller
 {
@@ -30,10 +31,9 @@ class AdminPaymentToolsController extends Controller
                 'date' => $c->date?->format('Y-m-d'),
             ]);
 
-        return view('admin.payment-tools', [
+        return Inertia::render('Admin/PaymentTools', [
             'competitions' => $competitions,
             'user' => auth()->user(),
-            'view' => 'payment-tools',
         ]);
     }
 

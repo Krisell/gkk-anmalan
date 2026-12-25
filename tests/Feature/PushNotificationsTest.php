@@ -8,6 +8,7 @@ use App\Services\PushNotifications;
 use Illuminate\Http\Client\Request;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Http;
+use Inertia\Testing\AssertableInertia;
 use Minishlink\WebPush\VAPID;
 
 beforeEach(function () {
@@ -56,7 +57,7 @@ test('only the chosen members can turn on notifications', function (?string $for
     foreach (['anna@example.com' => $annaCan, 'bertil@example.com' => $bertilCan] as $email => $can) {
         $this->actingAs(User::factory()->create(['email' => $email]));
 
-        $this->get('/profile')->assertViewHas('pushKey', $can ? config('webpush.vapid.public_key') : null);
+        expect($this->get('/profile')->inertiaProps('pushKey'))->toBe($can ? config('webpush.vapid.public_key') : null);
         $this->postJson('/push-subscriptions', pushSubscription("https://web.push.apple.com/{$email}"))->assertStatus($can ? 204 : 403);
 
         if (! $can) {
@@ -279,13 +280,14 @@ test('members without notifications on a device can read them on the site', func
     Http::assertNothingSent();
 
     $this->actingAs($member);
-    $this->get('/insidan')->assertSee(":unread-notifications='1'", false);
-    $first = $this->get('/notifications')->assertOk()->assertSee(":unread-notifications='0'", false);
+    expect($this->get('/insidan')->inertiaProps('unreadNotifications'))->toBe(1);
+    $first = $this->get('/notifications')->assertOk();
     $second = $this->get('/notifications');
 
-    expect($first->viewData('notifications')[0])
+    expect($first->inertiaProps('unreadNotifications'))->toBe(0)
+        ->and($first->inertiaProps('notifications')[0])
         ->toMatchArray(['title' => 'Ny tävling: Serie 1', 'url' => "/competitions/{$competition->id}", 'unread' => true])
-        ->and($second->viewData('notifications')[0]['unread'])->toBeFalse();
+        ->and($second->inertiaProps('notifications')[0]['unread'])->toBeFalse();
 });
 
 test('a notification is read when the member opens the page it is about', function () {
@@ -314,12 +316,12 @@ test('a page that is fetched early marks its notifications as read when it is sh
     PushNotifications::send($member, new PushMessage('Från en admin', 'Text', $url, sender: User::factory()->create()));
 
     $this->actingAs($member)->get($url, ['Sec-Purpose' => 'prefetch'])->assertOk()
-        ->assertSee(":loaded-early='true'", false)->assertSee(":unread-notifications='2'", false);
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('loadedEarly', true)->where('unreadNotifications', 2));
 
     // An admin who looks at the site as the member
     $this->withSession(['original_impersonating_user' => 1])->postJson('/notifications/page-shown', ['path' => $url])->assertExactJson(['count' => 2]);
     $this->withSession(['original_impersonating_user' => null])->postJson('/notifications/page-shown', ['path' => $url])->assertExactJson(['count' => 1]);
-    $this->get('/insidan')->assertSee(":loaded-early='false'", false);
+    expect($this->get('/insidan')->inertiaProps('loadedEarly'))->toBeFalse();
 });
 
 test('one from an admin is not read just because the member opens the page it leads to', function () {
@@ -351,7 +353,7 @@ test('a notification to somebody else leads to the list', function () {
 test('members only see their own notifications', function () {
     PushNotifications::send(User::factory()->create(), new PushMessage('Hemlig', 'Text', '/insidan'));
 
-    expect($this->actingAs(User::factory()->create())->get('/notifications')->viewData('notifications'))->toBeEmpty();
+    expect($this->actingAs(User::factory()->create())->get('/notifications')->inertiaProps('notifications'))->toBeEmpty();
     $this->getJson('/push-subscriptions/messages')->assertExactJson([]);
 });
 

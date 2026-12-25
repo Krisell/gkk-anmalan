@@ -12,13 +12,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
 
 /** The cleaning schedule. Every change answers with the page's new data. */
 class AdminCleaningController extends Controller
 {
     public function index()
     {
-        return view('admin.cleaning', ['schedule' => $this->schedule()]);
+        return Inertia::render('Admin/Cleaning', ['initialSchedule' => $this->schedule()]);
     }
 
     /** Lets the members pick a period in a new schedule. */

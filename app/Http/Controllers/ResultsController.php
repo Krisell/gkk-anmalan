@@ -6,15 +6,15 @@ use App\Models\ActivityLog;
 use App\Models\Result;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class ResultsController extends Controller
 {
     public function index()
     {
-        return view('admin.results', [
+        return Inertia::render('Admin/Results', [
             'results' => Result::with('user:id,first_name,last_name')->get(),
             'users' => User::get(['id', 'first_name', 'last_name']),
-            'view' => 'records',
         ]);
     }
 
@@ -35,7 +35,9 @@ class ResultsController extends Controller
             'data' => \json_encode($data),
         ]);
 
-        return Result::create($data);
+        Result::create($data);
+
+        return back();
     }
 
     public function destroy(Result $result)
@@ -49,5 +51,7 @@ class ResultsController extends Controller
         ]);
 
         $result->delete();
+
+        return back();
     }
 }

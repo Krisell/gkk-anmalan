@@ -61,7 +61,7 @@ test('the page gets the saved meetings', function () {
     loginAdmin();
     AnnualMeeting::create(['year' => 2027, 'date' => '2027-02-27']);
 
-    $meetings = $this->get('/admin/annual-meeting')->assertOk()->viewData('meetings');
+    $meetings = $this->get('/admin/annual-meeting')->assertOk()->inertiaProps('initialMeetings');
 
     expect($meetings)->toHaveCount(1)
         ->and($meetings[0])->toMatchArray(['year' => 2027, 'date' => '2027-02-27', 'tasks' => []]);

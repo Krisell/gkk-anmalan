@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Payment;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class AdminPaymentsController extends Controller
 {
@@ -23,8 +24,8 @@ class AdminPaymentsController extends Controller
 
         $payments = $query->get();
 
-        // If this is an AJAX request for including paid payments, return JSON
-        if (request()->has('include_paid') && request()->ajax()) {
+        // For the payments page's own request, when paid payments should be shown too.
+        if (request()->has('include_paid') && request()->expectsJson()) {
             $payments = $payments->filter(function ($payment) {
                 return $payment->user !== null;
             })->values();
@@ -32,10 +33,9 @@ class AdminPaymentsController extends Controller
             return response()->json(['payments' => $payments]);
         }
 
-        return view('admin.payments', [
-            'payments' => $payments,
+        return Inertia::render('Admin/Payments', [
+            'initialPayments' => $payments,
             'user' => auth()->user(),
-            'view' => 'payments',
         ]);
     }
 }

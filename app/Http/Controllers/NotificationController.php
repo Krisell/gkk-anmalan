@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\PushNotifications;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
+use Inertia\Inertia;
 
 class NotificationController extends Controller
 {
@@ -26,11 +27,10 @@ class NotificationController extends Controller
             $user->unreadNotifications()->update(['read_at' => now()]);
         }
 
-        return view('notifications', [
+        return Inertia::render('Member/Notifications', [
             'notifications' => $notifications,
             'pushKey' => PushNotifications::availableTo($user) ? config('webpush.vapid.public_key') : null,
             'isAdmin' => \in_array($user->role, ['admin', 'superadmin'], true),
-            'view' => 'notifications',
         ]);
     }
 

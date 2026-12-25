@@ -3,6 +3,7 @@
 use App\Models\ActivityLog;
 use App\Models\Payment;
 use App\Models\User;
+use Inertia\Testing\AssertableInertia;
 
 test('A normal user cant impersonate', function () {
     $user = User::factory()->create();
@@ -18,7 +19,7 @@ test('An admin can impersonate', function () {
     $admin = User::factory()->admin()->create();
     $userToImpersonate = User::factory()->create();
 
-    $this->actingAs($admin)->post('/admin/impersonate/'.$userToImpersonate->id)->assertOk();
+    $this->actingAs($admin)->post('/admin/impersonate/'.$userToImpersonate->id)->assertRedirect('/insidan');
 
     $this->assertEquals($userToImpersonate->id, auth()->id());
     $this->assertEquals($admin->id, session('original_impersonating_user'));
@@ -28,7 +29,7 @@ test('A superadmin can impersonate', function () {
     $superadmin = User::factory()->superadmin()->create();
     $userToImpersonate = User::factory()->create();
 
-    $this->actingAs($superadmin)->post('/admin/impersonate/'.$userToImpersonate->id)->assertOk();
+    $this->actingAs($superadmin)->post('/admin/impersonate/'.$userToImpersonate->id)->assertRedirect('/insidan');
 
     $this->assertEquals($userToImpersonate->id, auth()->id());
     $this->assertEquals($superadmin->id, session('original_impersonating_user'));
@@ -38,7 +39,7 @@ test('A user can be impersonated by email', function () {
     $admin = User::factory()->admin()->create();
     $userToImpersonate = User::factory()->create(['email' => 'member@example.com']);
 
-    $this->actingAs($admin)->post('/admin/impersonate/Member@Example.com')->assertOk();
+    $this->actingAs($admin)->post('/admin/impersonate/Member@Example.com')->assertRedirect('/insidan');
 
     $this->assertEquals($userToImpersonate->id, auth()->id());
 });
@@ -66,7 +67,7 @@ test('Impersonating while already impersonating is not allowed', function () {
     $otherAdmin = User::factory()->admin()->create();
     $member = User::factory()->create();
 
-    $this->actingAs($admin)->post('/admin/impersonate/'.$otherAdmin->id)->assertOk();
+    $this->actingAs($admin)->post('/admin/impersonate/'.$otherAdmin->id)->assertRedirect('/insidan');
     $this->post('/admin/impersonate/'.$member->id)->assertForbidden();
 
     $this->assertEquals($otherAdmin->id, auth()->id());
@@ -77,7 +78,7 @@ test('Impersonation is logged in the activity log', function () {
     $admin = User::factory()->admin()->create();
     $userToImpersonate = User::factory()->create();
 
-    $this->actingAs($admin)->post('/admin/impersonate/'.$userToImpersonate->id)->assertOk();
+    $this->actingAs($admin)->post('/admin/impersonate/'.$userToImpersonate->id)->assertRedirect('/insidan');
 
     $this->assertDatabaseHas(ActivityLog::class, [
         'performed_by' => $admin->id,
@@ -90,8 +91,8 @@ test('Stopping impersonation logs the admin back in', function () {
     $admin = User::factory()->admin()->create();
     $userToImpersonate = User::factory()->create();
 
-    $this->actingAs($admin)->post('/admin/impersonate/'.$userToImpersonate->id)->assertOk();
-    $this->delete('/impersonate')->assertOk();
+    $this->actingAs($admin)->post('/admin/impersonate/'.$userToImpersonate->id)->assertRedirect('/insidan');
+    $this->delete('/impersonate')->assertRedirect('/admin/accounts');
 
     $this->assertEquals($admin->id, auth()->id());
     $this->assertNull(session('original_impersonating_user'));
@@ -111,12 +112,12 @@ test('Session data does not carry over when switching users', function () {
 
     $this->actingAs($admin)->withSession(['some_cached_flag' => 'admin-value']);
 
-    $this->post('/admin/impersonate/'.$userToImpersonate->id)->assertOk();
+    $this->post('/admin/impersonate/'.$userToImpersonate->id)->assertRedirect('/insidan');
     $this->assertNull(session('some_cached_flag'));
 
     session(['some_cached_flag' => 'member-value']);
 
-    $this->delete('/impersonate')->assertOk();
+    $this->delete('/impersonate')->assertRedirect('/admin/accounts');
     $this->assertNull(session('some_cached_flag'));
 });
 
@@ -130,20 +131,20 @@ test('Pending payments are shown for the impersonated user, not the admin', func
         'fortnox_invoice_created_at' => now()->subDays(40),
     ]);
 
-    $this->actingAs($admin)->get('/insidan')->assertViewHas('hasPendingPayment', false);
+    $this->actingAs($admin)->get('/insidan')->assertInertia(fn (AssertableInertia $page) => $page->where('hasPendingPayments', false));
 
-    $this->post('/admin/impersonate/'.$member->id)->assertOk();
-    $this->get('/insidan')->assertViewHas('hasPendingPayment', true);
+    $this->post('/admin/impersonate/'.$member->id)->assertRedirect('/insidan');
+    $this->get('/insidan')->assertInertia(fn (AssertableInertia $page) => $page->where('hasPendingPayments', true));
 
-    $this->delete('/impersonate')->assertOk();
-    $this->get('/insidan')->assertViewHas('hasPendingPayment', false);
+    $this->delete('/impersonate')->assertRedirect('/admin/accounts');
+    $this->get('/insidan')->assertInertia(fn (AssertableInertia $page) => $page->where('hasPendingPayments', false));
 });
 
 test('Impersonation does not affect last_visited_at', function () {
     $superadmin = User::factory()->superadmin()->create();
     $userToImpersonate = User::factory()->create();
 
-    $this->actingAs($superadmin)->post('/admin/impersonate/'.$userToImpersonate->id)->assertOk();
+    $this->actingAs($superadmin)->post('/admin/impersonate/'.$userToImpersonate->id)->assertRedirect('/insidan');
 
     // Simulate fresh requests, where the user is re-read from the session
     auth()->forgetGuards();

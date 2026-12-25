@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use Inertia\Inertia;
+
 class AdminSlideshowController extends Controller
 {
     /**
@@ -11,9 +13,8 @@ class AdminSlideshowController extends Controller
      */
     public function index()
     {
-        return view('admin.slideshow', [
+        return Inertia::render('Admin/Slideshow', [
             'user' => auth()->user(),
-            'view' => 'slideshow',
         ]);
     }
 }

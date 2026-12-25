@@ -8,12 +8,13 @@ use App\Models\User;
 use App\Services\MemberEmails;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Inertia\Inertia;
 
 class NewsEmailController extends Controller
 {
     public function show(NewsItem $item)
     {
-        return view('news-email', [
+        return Inertia::render('Admin/NewsEmail', [
             'item' => $item,
         ]);
     }

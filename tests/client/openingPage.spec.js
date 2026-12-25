@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { markOpeningPages, openPage } from '../../resources/js/modules/openingPage.js'
+import { markOpeningPages } from '../../resources/js/modules/openingPage.js'
 
 describe('what is pressed stays marked until the next page is shown', () => {
   const add = (html) => {
@@ -65,16 +65,33 @@ describe('what is pressed stays marked until the next page is shown', () => {
     expect(isMarked(card.lastChild)).toBe(true)
   })
 
-  it('marks the row when code opens the page, and opens it when the row has been drawn', () => {
-    const visit = vi.fn()
-    const row = add('<table><tr class="pressable"><td>SM</td></tr></table>').querySelector('tr')
-    row.addEventListener('click', () => openPage('/admin/events/1', visit), { once: true })
-    click(row.firstChild)
-    expect(isMarked(row)).toBe(true)
-    expect(visit).not.toHaveBeenCalled()
+  const inertia = (name, visit = {}) =>
+    document.dispatchEvent(new CustomEvent(`inertia:${name}`, { detail: { visit: { method: 'get', ...visit } } }))
 
-    vi.advanceTimersByTime(200)
-    expect(visit).toHaveBeenCalledExactlyOnceWith('/admin/events/1')
+  it('marks the row when code opens the page, until the page is shown', () => {
+    const row = add('<table><tr class="pressable"><td>SM</td></tr></table>').querySelector('tr')
+    row.addEventListener('click', () => inertia('before'))
+    click(row.firstChild)
+    vi.advanceTimersByTime(5000)
+    expect(isMarked(row)).toBe(true)
+
+    inertia('navigate')
+    expect(isMarked(row)).toBe(false)
+  })
+
+  it('marks the button that saves something until it is saved, but not for what happens in the background', () => {
+    const button = add('<button>Spara</button>')
+    button.addEventListener('click', () => inertia('before', { method: 'post' }))
+    click(button)
+    inertia('finish', { prefetch: true })
+    expect(isMarked(button)).toBe(true)
+    inertia('finish', { method: 'post' })
+    expect(isMarked(button)).toBe(false)
+
+    const other = add('<button>Visa</button>')
+    other.addEventListener('click', () => inertia('before', { async: true }))
+    click(other)
+    expect(isMarked(other)).toBe(false)
   })
 
   it('is not marked any more when the member comes back to the page', () => {

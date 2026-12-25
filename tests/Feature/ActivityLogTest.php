@@ -33,12 +33,12 @@ test('activity logs are passed to the view with relationships', function () {
     $response = $this->get('/admin/activity-logs');
 
     $response->assertOk();
-    $logs = $response->original->getData()['logs'];
+    $logs = $response->inertiaProps('initialLogs');
     expect($logs)->toHaveCount(1);
-    expect($logs[0]->performer->first_name)->toBe($admin->first_name);
-    expect($logs[0]->user->first_name)->toBe($user->first_name);
-    expect($logs[0]->action)->toBe('explicit-registration-approval-update');
-    expect($logs[0]->data)->toBe('granted');
+    expect($logs[0]['performer']['first_name'])->toBe($admin->first_name);
+    expect($logs[0]['user']['first_name'])->toBe($user->first_name);
+    expect($logs[0]['action'])->toBe('explicit-registration-approval-update');
+    expect($logs[0]['data'])->toBe('granted');
 });
 
 test('activity logs are ordered by most recent first', function () {
@@ -60,7 +60,7 @@ test('activity logs are ordered by most recent first', function () {
 
     $response = $this->get('/admin/activity-logs');
 
-    $logs = $response->original->getData()['logs'];
-    expect($logs[0]->action)->toBe('payment-update');
-    expect($logs[1]->action)->toBe('account-promotion');
+    $logs = $response->inertiaProps('initialLogs');
+    expect($logs[0]['action'])->toBe('payment-update');
+    expect($logs[1]['action'])->toBe('account-promotion');
 });

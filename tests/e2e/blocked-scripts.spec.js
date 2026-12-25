@@ -13,3 +13,15 @@ test('The site works when the scripts from Google are blocked', async ({ page })
   await page.goto('/events')
   await expect(page.getByText('Anmäl dig som funktionär till tävlingar och event.')).toBeVisible()
 })
+
+test('The landing page loads no scripts from other sites', async ({ page, baseURL }) => {
+  const others = []
+  page.on('request', (request) => {
+    if (request.resourceType() === 'script' && !request.url().startsWith(baseURL)) {
+      others.push(request.url())
+    }
+  })
+
+  await page.goto('/', { waitUntil: 'networkidle' })
+  expect(others).toEqual([])
+})

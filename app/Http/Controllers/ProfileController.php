@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Inertia\Inertia;
 
 class ProfileController extends Controller
 {
@@ -24,12 +25,11 @@ class ProfileController extends Controller
             ->orderBy('events.date', 'desc')
             ->value('events.date');
 
-        return view('profile', [
+        return Inertia::render('Member/Profile', [
             'user' => $user,
-            'view' => 'profile',
             'payments' => $payments,
             'lastHelperDate' => $lastHelperDate,
-            'agreements' => $user->agreementStatuses(),
+            'agreementStatuses' => $user->agreementStatuses(),
             'pushKey' => PushNotifications::availableTo($user) ? config('webpush.vapid.public_key') : null,
         ]);
     }
@@ -48,6 +48,8 @@ class ProfileController extends Controller
             'first_name' => request('first_name'),
             'last_name' => request('last_name'),
         ]);
+
+        return back();
     }
 
     public function updateEmail(Request $request)
@@ -62,6 +64,8 @@ class ProfileController extends Controller
         auth()->user()->update([
             'email' => request('email'),
         ]);
+
+        return back();
     }
 
     public function updatePassword(Request $request)
@@ -82,5 +86,7 @@ class ProfileController extends Controller
         if ($request->hasCookie(Auth::getRecallerName())) {
             Auth::login(auth()->user(), remember: true);
         }
+
+        return back();
     }
 }

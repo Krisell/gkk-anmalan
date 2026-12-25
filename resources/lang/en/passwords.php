@@ -12,9 +12,9 @@ return [
     |
     */
 
-    'reset' => 'Ditt lösenord har återställts!',
-    'sent' => 'Vi har skickat ett mail för att återställa ditt lösenord.',
-    'throttled' => 'Vänligen vänta innan nya försök görs.',
-    'token' => 'Ogiltig begäran.',
-    'user' => 'Vi kan inte hitta något konto med denna epost.',
+    'reset' => 'Ditt lösenord är återställt.',
+    'sent' => 'Vi har skickat ett mejl med en länk för att återställa lösenordet.',
+    'throttled' => 'Vänta en stund innan du försöker igen.',
+    'token' => 'Länken är ogiltig eller har gått ut. Begär en ny länk och försök igen.',
+    'user' => 'Vi hittar inget konto med den epostadressen.',
 ];

@@ -84,7 +84,7 @@ export default {
     } catch (error) {
       this.loading = false
       this.error = true
-      this.log(error)
+      console.log(error)
     }
   },
   methods: {

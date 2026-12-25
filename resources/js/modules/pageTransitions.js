@@ -1,4 +1,4 @@
-import { isInstalledApp } from './installedApp.js'
+import { isInstalledApp } from './isInstalledApp.js'
 
 const LEFT_PAGE = 'left-page'
 
@@ -18,11 +18,35 @@ export function direction(from, to) {
   return isInside(to, from) ? 'forward' : null
 }
 
+/** The animations are in page-transitions.css. Without a way, the page fades. */
+function animate(viewTransition, from) {
+  const way = isInstalledApp() && direction(from, window.location.pathname)
+  if (way) {
+    const root = document.documentElement
+    root.dataset.pageChange = way
+    const done = () => delete root.dataset.pageChange
+    viewTransition.finished.then(done, done)
+  }
+}
+
 /**
- * The browser animates from the old page to the new one (see @view-transition in page-transitions.css). This decides how.
- * Browsers that can't do it show the new page directly, as before.
+ * The option `viewTransition` for Inertia's visits. Browsers that can't do it show the new page directly. Only for
+ * going to another page, and not for saving something or showing the same page again.
  */
-export function animatePageChanges() {
+export function transitionFor(href, { method = 'get', async = false } = {}) {
+  const from = window.location.pathname
+  if (method !== 'get' || async || new URL(href, window.location.href).pathname === from) {
+    return false
+  }
+
+  return (viewTransition) => animate(viewTransition, from)
+}
+
+/**
+ * The same for when a whole page is loaded, such as to and from the landing page. The browser then animates by itself
+ * (see @view-transition in page-transitions.css), and this decides how.
+ */
+export function animatePageLoads() {
   let wentBack = performance.getEntriesByType('navigation')[0]?.type === 'back_forward'
 
   // Both run once for every page change: pageswap on the old page, and pagereveal on the new one before it is shown.
@@ -39,8 +63,7 @@ export function animatePageChanges() {
     viewTransition.ready.catch(() => {})
 
     // The content's own fade would come on top of this one.
-    const root = document.documentElement
-    root.classList.add('skip-intro')
+    document.documentElement.classList.add('skip-intro')
 
     // Safari (the only one with navigator.standalone) has its own animation for swiping back.
     if (wentBack && 'standalone' in navigator) {
@@ -48,11 +71,6 @@ export function animatePageChanges() {
       return
     }
 
-    const way = isInstalledApp() && direction(sessionStorage.getItem(LEFT_PAGE), window.location.pathname)
-    if (way) {
-      root.dataset.pageChange = way
-      const done = () => delete root.dataset.pageChange
-      viewTransition.finished.then(done, done)
-    }
+    animate(viewTransition, sessionStorage.getItem(LEFT_PAGE))
   })
 }

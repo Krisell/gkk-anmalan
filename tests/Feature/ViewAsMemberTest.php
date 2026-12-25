@@ -2,27 +2,32 @@
 
 use App\Http\Middleware\ViewAsMemberMiddleware;
 use App\Models\User;
+use Inertia\Testing\AssertableInertia;
 
 /** The user is read from the database again, as in a new request. */
 function viewAsMember(User $user): void
 {
     login($user);
-    test()->post('/admin/view-as-member')->assertOk();
+    test()->post('/admin/view-as-member')->assertRedirect();
     auth()->forgetGuards();
 }
 
 test('An admin who views the site as a member has no role on the pages', function (string $role) {
     $admin = User::factory()->withExplicitApproval()->create(['role' => $role]);
 
-    $this->actingAs($admin)->get('/insidan')->assertViewHas('user', fn (User $user) => $user->role === $role);
+    expect($this->actingAs($admin)->get('/insidan')->inertiaProps('user.role'))->toBe($role);
 
     viewAsMember($admin);
 
     $this->get('/insidan')
         ->assertOk()
-        ->assertViewHas('user', fn (User $user) => $user->is($admin) && $user->role === null)
-        ->assertViewHas('adminTasks', [])
-        ->assertViewHas('unanswered', fn (array $unanswered) => ! isset($unanswered['ungranted']));
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('user.id', $admin->id)
+            ->where('user.role', null)
+            ->where('auth.user.role', null)
+            ->where('viewingAsMember', true)
+            ->where('adminTasks', [])
+            ->missing('unanswered.ungranted'));
 })->with(['admin', 'superadmin']);
 
 test('An admin who views the site as a member can not use the admin pages', function () {
@@ -52,7 +57,7 @@ test('An admin can go back from viewing the site as a member', function () {
     $this->get('/admin/accounts')->assertUnauthorized();
     auth()->forgetGuards();
 
-    $this->delete('/view-as-member')->assertOk();
+    $this->delete('/view-as-member')->assertRedirect();
     auth()->forgetGuards();
 
     $this->get('/admin/accounts')->assertOk();
@@ -67,12 +72,22 @@ test('The account keeps its role when it is saved while viewing the site as a me
     // The visit is saved on the user.
     $this->get('/insidan')->assertOk();
     auth()->forgetGuards();
-    $this->post('/profile/name', ['first_name' => 'Nytt', 'last_name' => 'Namn'])->assertOk();
+    $this->post('/profile/name', ['first_name' => 'Nytt', 'last_name' => 'Namn'])->assertRedirect();
 
     expect($admin->fresh())
         ->role->toBe('admin')
         ->first_name->toBe('Nytt')
         ->visits->toBe($admin->visits + 1);
+});
+
+test('An admin stays on the page, except on the admin pages that members can not open', function () {
+    login(User::factory()->admin()->create());
+
+    $this->from('/events')->post('/admin/view-as-member')->assertRedirect('/events');
+    auth()->forgetGuards();
+    $this->from('/events')->delete('/view-as-member')->assertRedirect('/events');
+    auth()->forgetGuards();
+    $this->from('/admin/accounts')->post('/admin/view-as-member')->assertRedirect('/insidan');
 });
 
 test('Signing out ends viewing the site as a member', function () {

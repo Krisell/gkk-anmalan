@@ -22,7 +22,10 @@ export async function showOnAppIcon(count) {
   }
 }
 
-/** Calls update with the number of new notifications, each time it may have changed while the page is open. */
+/**
+ * Calls update with the number of new notifications, each time it may have changed while the page is open. Returns a
+ * function that stops it.
+ */
 export function watchUnreadNotifications(update) {
   async function refresh() {
     try {
@@ -33,28 +36,55 @@ export function watchUnreadNotifications(update) {
     }
   }
 
-  window.addEventListener(CHANGED, refresh)
+  const stop = new AbortController()
+  const { signal } = stop
+
+  window.addEventListener(CHANGED, refresh, { signal })
   // From public/sw.js, when a push notification arrives
-  navigator.serviceWorker?.addEventListener('message', ({ data }) => {
-    if (data === CHANGED) {
-      void refresh()
-    }
-  })
+  navigator.serviceWorker?.addEventListener(
+    'message',
+    ({ data }) => {
+      if (data === CHANGED) {
+        void refresh()
+      }
+    },
+    { signal },
+  )
   // The browser may show the page as it was when the member goes back to it.
-  window.addEventListener('pageshow', ({ persisted }) => {
-    if (persisted) {
-      void refresh()
-    }
-  })
+  window.addEventListener(
+    'pageshow',
+    ({ persisted }) => {
+      if (persisted) {
+        void refresh()
+      }
+    },
+    { signal },
+  )
+  // So does Inertia, with the number from when the page was opened.
+  document.addEventListener(
+    'inertia:navigate',
+    ({ detail }) => {
+      if (detail.type === 'history') {
+        void refresh()
+      }
+    },
+    { signal },
+  )
   // The app keeps its page while it is in the background. Not on the website, since that would wake the server each time
   // somebody goes back to the tab.
   if (isInstalledApp()) {
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') {
-        void refresh()
-      }
-    })
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        if (document.visibilityState === 'visible') {
+          void refresh()
+        }
+      },
+      { signal },
+    )
   }
+
+  return () => stop.abort()
 }
 
 /**

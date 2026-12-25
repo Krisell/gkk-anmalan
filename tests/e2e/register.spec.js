@@ -48,6 +48,23 @@ test('Missing data triggers validation errors and user error messages', async ({
   await expect(page.getByText('Välkommen till GKK!')).toBeVisible()
 })
 
+test('What is wrong is shown at the field, and what was typed is kept instead of the prefilled address', async ({
+  page,
+}) => {
+  await page.goto('/register?email=prefilled@example.com')
+  await page.getByLabel('Förnamn').fill('Kurt')
+  await page.getByLabel('Efternamn').fill('Svensson')
+  await page.getByLabel('Födelseår').fill('1990')
+  await page.getByLabel('Epost').fill('typed@example.com')
+  await page.locator('input[name="password"]').fill('12345')
+  await page.getByLabel('Bekräfta lösenord').fill('12345')
+  await page.getByRole('button', { name: 'Skapa konto' }).click()
+
+  await expect(page.getByText('Lösenordet måste vara minst 6 tecken.')).toBeVisible()
+  await expect(page.getByLabel('Förnamn')).toHaveValue('Kurt')
+  await expect(page.getByLabel('Epost')).toHaveValue('typed@example.com')
+})
+
 test('An address from Google sign-in without an account is explained and filled in', async ({ page }) => {
   // The braces would become 2 if Vue compiled the address as template code
   const email = 'kurt+{{1+1}}@example.com'

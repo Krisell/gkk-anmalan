@@ -111,15 +111,15 @@ test('the members see nothing of a draft until it is activated', function () {
     CleaningPeriod::factory()->draft()->create()->cleaners()->attach($member);
 
     $this->actingAs($member);
-    expect($this->get('/insidan')->viewData('cleaning'))->toBeNull()
-        ->and($this->get('/cleaning')->viewData('periods'))->toBeEmpty();
+    expect($this->get('/insidan')->inertiaProps('cleaning'))->toBeNull()
+        ->and($this->get('/cleaning')->inertiaProps('periods'))->toBeEmpty();
 
     loginAdmin();
     $this->postJson('/admin/cleaning/activate')->assertOk()->assertJsonCount(1, 'active')->assertJsonCount(0, 'draft');
 
     $this->actingAs($member);
-    expect($this->get('/insidan')->viewData('cleaning')['period']['cleaners']->pluck('id')->all())->toBe([$member->id])
-        ->and($this->get('/cleaning')->viewData('periods'))->toHaveCount(1);
+    expect(\array_column($this->get('/insidan')->inertiaProps('cleaning.period.cleaners'), 'id'))->toBe([$member->id])
+        ->and($this->get('/cleaning')->inertiaProps('periods'))->toHaveCount(1);
 });
 
 test('everyone sees who cleans now, and when their own turn is', function () {
@@ -129,11 +129,11 @@ test('everyone sees who cleans now, and when their own turn is', function () {
     $own = cleaningPeriod([$member], 28);
     CleaningPeriod::factory()->create(['starts_on' => today()->subDays(20), 'ends_on' => today()->subDay()])->cleaners()->attach($member);
 
-    $cleaning = $this->actingAs($member)->get('/insidan')->assertOk()->viewData('cleaning');
+    $cleaning = $this->actingAs($member)->get('/insidan')->assertOk()->inertiaProps('cleaning');
 
     expect($cleaning['period']['id'])->toBe($current->id)
         ->and($cleaning['period']['started'])->toBeTrue()
-        ->and($cleaning['period']['cleaners']->pluck('name')->all())->toBe(['Anna Alm'])
+        ->and(\array_column($cleaning['period']['cleaners'], 'name'))->toBe(['Anna Alm'])
         ->and($cleaning['own']['id'])->toBe($own->id)
         ->and($cleaning['own']['started'])->toBeFalse();
 });
@@ -225,7 +225,7 @@ test('an unapproved account can not see who cleans', function () {
     $this->get('/cleaning')->assertRedirect('/insidan');
     $this->post("/cleaning/periods/{$picking->id}/pick")->assertRedirect('/insidan');
     expect($picking->cleaners()->count())->toBe(0);
-    expect($this->get('/insidan')->viewData('cleaning'))->toBeNull();
+    expect($this->get('/insidan')->inertiaProps('cleaning'))->toBeNull();
 });
 
 test('the reminders are off by default', function () {
@@ -334,11 +334,11 @@ test('an admin lets the members pick a period in a new schedule', function () {
     $this->postJson('/admin/cleaning/picks', ['starts_on' => $monday->toDateString(), 'pick_until' => today()->addDays(14)->toDateString()])
         ->assertOk()->assertJsonCount(2, 'draft')->assertJsonCount(0, 'draft.0.cleaners')->assertJson(['picksAreOpen' => true]);
 
-    expect($this->actingAs($member)->get('/insidan')->viewData('cleaning'))
+    expect($this->actingAs($member)->get('/insidan')->inertiaProps('cleaning'))
         ->period->toBeNull()
         ->invitation->toMatchArray(['lastDay' => today()->addDays(14)->locale('sv')->isoFormat('D MMMM'), 'own' => null])
-        ->and($this->get('/cleaning')->viewData('picking'))->open->toBeTrue()->periods->toHaveCount(2)
-        ->and($this->actingAs($exempt)->get('/insidan')->viewData('cleaning'))->toBeNull();
+        ->and($this->get('/cleaning')->inertiaProps('picking'))->open->toBeTrue()->periods->toHaveCount(2)
+        ->and($this->actingAs($exempt)->get('/insidan')->inertiaProps('cleaning'))->toBeNull();
     Mail::assertNothingSent();
 });
 
@@ -358,7 +358,7 @@ test('a member picks a period, changes it and removes it', function () {
     $member = login();
 
     $this->postJson("/cleaning/periods/{$first->id}/pick")->assertOk()->assertJsonPath('picking.periods.0.cleaners.0.id', $member->id);
-    expect($this->get('/insidan')->viewData('cleaning')['invitation']['own']['id'])->toBe($first->id);
+    expect($this->get('/insidan')->inertiaProps('cleaning')['invitation']['own']['id'])->toBe($first->id);
 
     $this->postJson("/cleaning/periods/{$second->id}/pick")->assertOk();
     expect($first->cleaners()->count())->toBe(0)
@@ -421,7 +421,7 @@ test('the rest are randomized around those who picked, as many times as the admi
     }
 
     $this->actingAs($members[0])->postJson("/cleaning/periods/{$first->id}/pick")->assertConflict();
-    expect($this->get('/cleaning')->viewData('picking'))->toBeNull();
+    expect($this->get('/cleaning')->inertiaProps('picking'))->toBeNull();
 });
 
 test('there are more or fewer periods if the number of members has changed since the picking started', function (int $members, int $periods) {
@@ -478,7 +478,7 @@ test('the group ticks off what it has done', function () {
     $this->deleteJson("{$url}/wall")->assertOk();
     $this->postJson("{$url}/windows")->assertNotFound();
 
-    $done = collect($this->get('/cleaning')->viewData('own')['tasks'])->whereNotNull('done');
+    $done = collect($this->get('/cleaning')->inertiaProps('own')['tasks'])->whereNotNull('done');
     expect($done->sole())->toBe([
         'key' => 'vacuum',
         'name' => 'Dammsug golv och ställningar',
@@ -499,7 +499,7 @@ test('only the group can tick off its tasks, from the first day until a week aft
     $this->deleteJson($url)->assertOk();
     $this->travel(1)->days();
     $this->postJson($url)->assertForbidden();
-    expect($this->get('/cleaning')->viewData('own'))->toBeNull();
+    expect($this->get('/cleaning')->inertiaProps('own'))->toBeNull();
 
     $this->travelBack();
     $this->travel(1)->days();
@@ -515,7 +515,7 @@ test('an admin sees what was done in the periods that have ended', function () {
     $period->doneTasks()->create(['task' => 'wall']);
     loginAdmin();
 
-    $ended = $this->get('/admin/cleaning')->viewData('schedule')['ended'];
+    $ended = $this->get('/admin/cleaning')->inertiaProps('initialSchedule')['ended'];
 
     expect($ended)->toHaveCount(1)
         ->and(collect($ended[0]['tasks'])->whereNotNull('done')->pluck('done.by', 'key')->all())->toBe(['trash' => $member->fullName(), 'wall' => null]);

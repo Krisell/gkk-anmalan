@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Inertia\Inertia;
 
 class AdminNotificationController extends Controller
 {
@@ -27,15 +28,14 @@ class AdminNotificationController extends Controller
 
     public function index()
     {
-        return view('admin.notifications', [
-            'sent' => $this->sent(),
+        return Inertia::render('Admin/Notifications', [
+            'initialSent' => $this->sent(),
             'members' => User::active()
                 ->withExists('pushSubscriptions as has_notifications')
                 ->orderBy('first_name')
                 ->orderBy('last_name')
                 ->get(['id', 'first_name', 'last_name']),
             'pages' => self::PAGES,
-            'view' => 'admin-notifications',
         ]);
     }
 

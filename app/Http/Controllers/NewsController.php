@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\NewsItem;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class NewsController extends Controller
 {
@@ -15,12 +16,12 @@ class NewsController extends Controller
 
     public function index()
     {
-        return view('admin.news');
+        return Inertia::render('Admin/News', ['news' => null]);
     }
 
     public function edit(NewsItem $news)
     {
-        return view('admin.news', [
+        return Inertia::render('Admin/News', [
             'news' => $news,
         ]);
     }
@@ -37,7 +38,9 @@ class NewsController extends Controller
             $data['published_at_date'] = now()->format('Y-m-d');
         }
 
-        return NewsItem::create($data);
+        NewsItem::create($data);
+
+        return redirect('/insidan');
     }
 
     public function update(Request $request, NewsItem $news)
@@ -54,10 +57,14 @@ class NewsController extends Controller
             // Without a date it would be the first in the list, however old it is.
             'published_at_date' => $data['published_at_date'] ?? $news->created_at->format('Y-m-d'),
         ]);
+
+        return redirect('/insidan');
     }
 
     public function destroy(NewsItem $news)
     {
         $news->delete();
+
+        return redirect('/insidan');
     }
 }

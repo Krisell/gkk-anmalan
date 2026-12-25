@@ -4,7 +4,9 @@
       <div class="min-w-0">
         <div class="flex items-center justify-between mb-4">
           <h2 class="text-xl font-semibold text-gkk inline-block border-b-2 border-gkk pb-1">Nyheter</h2>
-          <Button v-if="isAdmin" type="primary" class="text-xs" @click="location('/admin/news')">Skapa nyhet</Button>
+          <Button v-if="isAdmin" type="primary" class="text-xs" @click="$inertia.visit('/admin/news')"
+            >Skapa nyhet</Button
+          >
         </div>
 
         <div class="flex flex-col gap-3">

@@ -5,7 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
-/** A member of the board, as shown on the Om GKK page. */
+/**
+ * A member of the board, as shown on the Om GKK page.
+ *
+ * @property list<string> $areas
+ */
 class BoardMember extends Model
 {
     protected $guarded = [];

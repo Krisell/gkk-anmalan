@@ -4,6 +4,7 @@ use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\NewsItem;
 use App\Models\User;
+use Inertia\Testing\AssertableInertia;
 
 test('the start page gets when the member has helped, and nothing else about their answers', function () {
     $user = User::factory()->create();
@@ -15,10 +16,10 @@ test('the start page gets when the member has helped, and nothing else about the
 
     $response = $this->actingAs($user)->get('/insidan')->assertSuccessful()->assertDontSee('En lång text om eventet');
 
-    $registration = $response->viewData('helperRegistrations')->sole();
-    expect($registration->presence_confirmed)->toBeTrue()
-        ->and($registration->event->toArray())->toBe(['id' => $event->id, 'date' => '2026-05-01'])
-        ->and($response->viewData('user')->relationLoaded('eventRegistrations'))->toBeFalse();
+    expect($response->inertiaProps('helperRegistrations'))->toHaveCount(1)
+        ->and($response->inertiaProps('helperRegistrations.0.presence_confirmed'))->toBeTrue()
+        ->and($response->inertiaProps('helperRegistrations.0.event'))->toBe(['id' => $event->id, 'date' => '2026-05-01'])
+        ->and($response->inertiaProps('user'))->not->toHaveKey('event_registrations');
 });
 
 test('the start page has the news of the last year, and the older ones are fetched apart from them', function () {
@@ -31,8 +32,8 @@ test('the start page has the news of the last year, and the older ones are fetch
 
     $response = $this->actingAs(User::factory()->create())->get('/insidan')->assertDontSee('Nyhet 2025-12-22');
 
-    expect($response->viewData('news')->pluck('title')->all())->toBe(['Nyhet 2026-12-18', 'Nyhet 2025-12-23'])
-        ->and($response->viewData('olderNewsCount'))->toBe(2);
+    expect(\array_column($response->inertiaProps('news'), 'title'))->toBe(['Nyhet 2026-12-18', 'Nyhet 2025-12-23'])
+        ->and($response->inertiaProps('olderNewsCount'))->toBe(2);
     $this->getJson('/news/older')->assertOk()->assertJsonCount(2)
         ->assertJsonPath('0.title', 'Nyhet 2025-12-22')
         ->assertJsonPath('1', NewsItem::firstWhere('title', 'Nyhet 2021-03-28')
@@ -54,7 +55,7 @@ test('the events badge is not reduced by answers to past events', function () {
 
     $response = $this->actingAs($user)->get('/insidan');
 
-    expect($response->viewData('unanswered')['events'])->toBe(2);
+    expect($response->inertiaProps('unanswered.events'))->toBe(2);
 });
 
 test('the events badge treats both yes and no as answers, but only from the member', function () {
@@ -66,7 +67,7 @@ test('the events badge treats both yes and no as answers, but only from the memb
 
     $response = $this->actingAs($user)->get('/insidan');
 
-    expect($response->viewData('unanswered')['events'])->toBe(1);
+    expect($response->inertiaProps('unanswered.events'))->toBe(1);
 });
 
 test('the events badge only counts events that can still be answered', function (string $showStatus) {
@@ -77,7 +78,7 @@ test('the events badge only counts events that can still be answered', function 
 
     $response = $this->actingAs(User::factory()->create())->get('/insidan');
 
-    expect($response->viewData('unanswered')['events'])->toBe(2);
+    expect($response->inertiaProps('unanswered.events'))->toBe(2);
 })->with(['default', 'show']);
 
 test('the events badge does not count an answered event that is always shown', function () {
@@ -87,7 +88,7 @@ test('the events badge does not count an answered event that is always shown', f
 
     $response = $this->actingAs($user)->get('/insidan');
 
-    expect($response->viewData('unanswered')['events'])->toBe(0);
+    expect($response->inertiaProps('unanswered.events'))->toBe(0);
 });
 
 test('the events badge does not count hidden, past or deleted events', function () {
@@ -97,7 +98,7 @@ test('the events badge does not count hidden, past or deleted events', function 
 
     $response = $this->actingAs(User::factory()->create())->get('/insidan');
 
-    expect($response->viewData('unanswered')['events'])->toBe(0);
+    expect($response->inertiaProps('unanswered.events'))->toBe(0);
 });
 
 test('the inside view works for guests and for members who are not approved yet', function () {
@@ -105,7 +106,7 @@ test('the inside view works for guests and for members who are not approved yet'
 
     $response = $this->get('/insidan');
     $response->assertSuccessful();
-    expect($response->viewData('unanswered')['events'])->toBe(0);
+    expect($response->inertiaProps('unanswered.events'))->toBe(0);
 
     $this->actingAs(User::factory()->ungranted()->create())->get('/insidan')->assertSuccessful();
 });
@@ -118,8 +119,7 @@ test('inside view works when user has no event registrations', function () {
     $response = $this->get('/insidan');
 
     $response->assertSuccessful();
-    $response->assertViewIs('inside');
-    $response->assertViewHas('user');
+    $response->assertInertia(fn (AssertableInertia $page) => $page->component('Member/Home')->has('user'));
 
-    expect($response->viewData('helperRegistrations'))->toBeEmpty();
+    expect($response->inertiaProps('helperRegistrations'))->toBeEmpty();
 });

@@ -1,15 +1,28 @@
 import { expect } from '@playwright/test'
 import { test, login, create } from './helpers.ts'
 
-// Notes how the page was animated, and whether Vue had filled it in before it was shown.
+// Notes how the page was animated, and whether a page that is loaded had been drawn before it was shown.
 async function watch(page) {
   // Chromium sometimes skips the animation when the requests are intercepted and the page was fetched early.
   await page.unroute('**/*')
   await page.addInitScript(() => {
+    const note = ({ ready }) =>
+      void ready.then(() => (window.pageChange = document.documentElement.dataset.pageChange ?? 'fade'))
+
     window.addEventListener('pagereveal', ({ viewTransition }) => {
       window.navbarWasReady = !!document.querySelector('nav')
-      void viewTransition?.ready.then(() => (window.pageChange = document.documentElement.dataset.pageChange ?? 'fade'))
+      if (viewTransition) {
+        note(viewTransition)
+      }
     })
+
+    // Between two pages in Vue
+    const start = document.startViewTransition.bind(document)
+    document.startViewTransition = (...options) => {
+      const viewTransition = start(...options)
+      note(viewTransition)
+      return viewTransition
+    }
   })
 }
 
@@ -22,15 +35,14 @@ test('Pages slide in and out in the installed app', async ({ page }) => {
   await login(page)
   const competition = await create(page, 'Competition', { name: 'KM', date: '2030-02-06' })
   const change = () => page.waitForFunction(() => window.pageChange).then((result) => result.jsonValue())
+  const pageLoads = []
+  page.on('request', (request) => request.isNavigationRequest() && pageLoads.push(request.url()))
 
   await page.goto('/insidan')
   await page.locator('a[href="/competitions"]:visible').first().click()
   await page.waitForURL('/competitions')
   expect(await change()).toBe('forward')
-  expect(await page.evaluate(() => performance.getEntriesByType('navigation')[0].deliveryType)).toBe(
-    'navigational-prefetch',
-  )
-  expect(await page.evaluate(() => window.navbarWasReady)).toBe(true)
+  expect(pageLoads).toHaveLength(1)
 
   await page.goto(`/competitions/${competition.id}`)
   await page.locator('main').getByRole('link', { name: 'Tävlingsanmälan' }).click()

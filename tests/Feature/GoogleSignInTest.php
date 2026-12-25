@@ -4,6 +4,7 @@ use App\Models\User;
 use Firebase\JWT\JWT;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
+use Inertia\Testing\AssertableInertia;
 
 /**
  * An ID token as Google signs it, with Google's key endpoint faked to return the matching key.
@@ -71,8 +72,9 @@ test('a member who signs in with Google stays signed in only when asked for, as 
 test('an address without an account is filled in on the register page', function (string $email) {
     $this->get(signInWithGoogle($email)->headers->get('Location'))
         ->assertOk()
-        ->assertSee("Det finns inget konto med adressen {$email} än.")
-        ->assertSee('id="register_email" value="'.e($email).'"', false);
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Auth/Register')
+            ->where('emailWithoutAccount', $email));
 
     $this->assertGuest();
 })->with([
@@ -90,7 +92,7 @@ test('a member who signs in with Google gets to the page they were going to', fu
 test('an address that Google has not verified can not be used', function (array $claims) {
     signInWithGoogle(User::factory()->create()->email, $claims)->assertRedirect('/login');
 
-    $this->get('/login')->assertSee('Kunde inte logga in med dessa användaruppgifter.');
+    expect($this->get('/login')->inertiaProps('errors.email'))->toBe('Kunde inte logga in med dessa användaruppgifter.');
     $this->assertGuest();
 })->with([
     'not verified' => [['email_verified' => false]],

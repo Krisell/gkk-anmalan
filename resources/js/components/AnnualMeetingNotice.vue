@@ -89,7 +89,7 @@
       </div>
       <p v-if="!folders.length" class="text-sm text-amber-800">
         Det finns ingen mapp som medlemmarna kan se. Skapa en under
-        <a href="/admin/documents" class="underline">Dokument</a> först.
+        <Link href="/admin/documents" class="underline">Dokument</Link> först.
       </p>
       <p v-if="late" class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200">
         Enligt stadgarna ska kallelsen skickas senast tre veckor före mötet, och den dagen har passerat.
@@ -114,6 +114,7 @@
 </template>
 
 <script setup>
+import { Link } from '@inertiajs/vue3'
 import axios from 'axios'
 import moment from 'moment'
 import { computed, reactive, ref } from 'vue'

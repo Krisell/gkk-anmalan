@@ -37,7 +37,9 @@ test('A failed request that the page does not handle is shown and reported', asy
   await page.getByRole('button', { name: 'Radera' }).click()
 
   await expect(toasts(page)).toHaveText(NOT_SAVED)
-  await expect.poll(() => reportedToSentry.some((data) => data.includes('AxiosError'))).toBe(true)
+  await expect
+    .poll(() => reportedToSentry.some((data) => data.includes(`/admin/events/${event.id} failed: 500`)))
+    .toBe(true)
 
   // Failing again does not add another one.
   const secondFailure = page.waitForResponse(`**/admin/events/${event.id}`)
@@ -69,9 +71,9 @@ test('Errors on localhost are not reported', async ({ page, baseURL }) => {
       message,
     )
 
-  await page.goto(baseURL.replace('reported.', ''))
+  await page.goto(`${baseURL.replace('reported.', '')}/styrkelyft`)
   await fail('from localhost')
-  await page.goto('/')
+  await page.goto('/styrkelyft')
   await fail('from the other address')
 
   await expect.poll(() => reportedToSentry.some((data) => data.includes('from the other address'))).toBe(true)

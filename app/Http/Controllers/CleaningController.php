@@ -4,13 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\CleaningPeriod;
 use App\Services\CleaningPicks;
+use Inertia\Inertia;
 
 /** The cleaning schedule as the members see it. */
 class CleaningController extends Controller
 {
     public function index()
     {
-        return view('cleaning', [
+        return Inertia::render('Member/Cleaning', [
             'periods' => CleaningPeriod::active()->notEnded()->with('cleaners', 'doneTasks.user')->orderBy('starts_on')->get()->map->summary(),
             'own' => CleaningPeriod::toTickOffBy(auth()->user())?->summary(),
             'picking' => CleaningPicks::forMember(auth()->user()),
