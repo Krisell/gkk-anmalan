@@ -15,7 +15,7 @@ test('an administrator can add a result', function () {
         'result' => '150',
     ];
 
-    $this->post('/admin/results', $data)->assertCreated();
+    $this->post('/admin/results', $data)->assertRedirect();
 
     $this->assertDatabaseHas('results', $data);
 
@@ -31,7 +31,7 @@ test('an administrator can delete a result', function () {
 
     $result = Result::factory()->create();
 
-    $this->delete("/admin/results/{$result->id}")->assertOk();
+    $this->delete("/admin/results/{$result->id}")->assertRedirect();
 
     $this->assertEmpty(Result::all());
 

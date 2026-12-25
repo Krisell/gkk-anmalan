@@ -6,7 +6,7 @@
       >
         <li v-for="(crumb, index) in crumbs" :key="crumb.href" class="flex items-center gap-0.5">
           <i v-if="index > 0" class="fa fa-angle-right px-0.5 text-xs text-gray-300" aria-hidden="true"></i>
-          <a
+          <Link
             :href="crumb.href"
             class="group inline-flex items-center gap-2 rounded-full py-1 transition-colors hover:bg-gkk/5 hover:text-gkk"
             :class="index === 0 ? 'pl-1 pr-2.5' : 'px-2.5'"
@@ -22,7 +22,7 @@
               <i class="fa" :class="`fa-${crumb.icon}`"></i>
             </span>
             {{ crumb.name }}
-          </a>
+          </Link>
         </li>
       </ol>
     </nav>
@@ -36,6 +36,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { Link } from '@inertiajs/vue3'
 
 const props = defineProps({
   title: { type: String, required: true },

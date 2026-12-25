@@ -1,57 +1,62 @@
 import axios from 'axios'
+import * as Sentry from '@sentry/vue'
+import { router } from '@inertiajs/vue3'
 import { useToast } from 'vue-toast-notification'
 
 const SESSION_EXPIRED = 'Sidan har varit öppen för länge. Ladda om den och försök igen. Du kan behöva logga in på nytt.'
 const NOT_LOADED = 'Något gick fel, och uppgifterna kunde inte hämtas. Försök igen.'
 const NOT_SAVED = 'Något gick fel, och ändringen kanske inte sparades. Försök igen.'
 
-function messageFor({ config, response }) {
-  if (response?.status === 401 || response?.status === 419) {
+const OPTIONS = { position: 'top', duration: 8000 }
+
+function messageFor(method, status) {
+  if (status === 401 || status === 419) {
     return SESSION_EXPIRED
   }
 
-  return config?.method === 'get' ? NOT_LOADED : NOT_SAVED
+  return method === 'get' ? NOT_LOADED : NOT_SAVED
+}
+
+/** For a form that does not show the server's validation messages. */
+export function showNotSaved() {
+  useToast().error(NOT_SAVED, OPTIONS)
 }
 
 /**
- * Shows an error message for the requests that fail without the code that made them handling it. Call it after Sentry
- * is started, since both wrap Vue's error handler and Sentry reports the errors as handled if there already is one.
+ * Shows an error message for the requests that fail without the code that made them handling it, both those made with
+ * axios and Inertia's. Call it after Sentry is started, since both wrap Vue's error handler and Sentry reports the
+ * errors as handled if there already is one.
  */
 export function showFailedRequests(app) {
-  // Nobody can act on a message on the hall's screen, and in the live stream every viewer would see it.
-  if (document.querySelector('meta[name="unattended-screen"]')) {
-    return
-  }
-
   const shown = new Set()
   let leaving = false
 
-  function show(error) {
-    if (!axios.isAxiosError(error)) {
-      return
-    }
-
-    // Leaving the page cancels its requests, which looks like an aborted request or a network error.
-    if (!error.response && (leaving || error.code === 'ECONNABORTED')) {
-      return
-    }
-
+  function show(message) {
+    // Nobody can act on a message on the hall's screen, and in the live stream every viewer would see it.
     // The same message is never shown twice at the same time, e.g. when several requests fail at once.
-    const message = messageFor(error)
-    if (shown.has(message)) {
+    if (document.querySelector('meta[name="unattended-screen"]') || shown.has(message)) {
       return
     }
 
     shown.add(message)
-    useToast().error(message, { position: 'top', duration: 8000, onDismiss: () => shown.delete(message) })
+    useToast().error(message, { ...OPTIONS, onDismiss: () => shown.delete(message) })
   }
 
-  window.addEventListener('unhandledrejection', (event) => show(event.reason))
+  function showError(error) {
+    // Leaving the page cancels its requests, which looks like an aborted request or a network error.
+    if (!axios.isAxiosError(error) || (!error.response && (leaving || error.code === 'ECONNABORTED'))) {
+      return
+    }
+
+    show(messageFor(error.config?.method, error.response?.status))
+  }
+
+  window.addEventListener('unhandledrejection', (event) => showError(event.reason))
 
   // Vue takes care of the errors from async click handlers itself, so they never become unhandled rejections.
   const { errorHandler } = app.config
   app.config.errorHandler = (error, ...details) => {
-    show(error)
+    showError(error)
 
     if (!errorHandler) {
       throw error
@@ -59,6 +64,41 @@ export function showFailedRequests(app) {
 
     errorHandler(error, ...details)
   }
+
+  let visit = null
+  router.on('start', (event) => {
+    visit = event.detail.visit
+  })
+
+  function visitFailed(status, reason) {
+    show(messageFor(visit?.method, status))
+    Sentry.captureException(new Error(`${visit?.method} ${visit?.url.pathname} failed: ${reason}`))
+  }
+
+  // An answer that is not an Inertia page. Without this, Inertia shows it in a dialog.
+  router.on('httpException', (event) => {
+    const { status, headers } = event.detail.response
+    if (headers['x-inertia']) {
+      // One of our own error pages, shown like any other page.
+      return
+    }
+
+    event.preventDefault()
+
+    if (visit?.method === 'get' && !visit.async) {
+      // A link to something that is not an Inertia page, e.g. a PDF, or an error that the server has a page for.
+      window.location.assign(visit.url)
+    } else {
+      visitFailed(status, status)
+    }
+  })
+
+  router.on('networkError', (event) => {
+    event.preventDefault()
+    if (!leaving) {
+      visitFailed(null, event.detail.error.message)
+    }
+  })
 
   function leave() {
     leaving = true

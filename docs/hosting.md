@@ -48,7 +48,7 @@ Cloud and redeploy. While it is on:
   logged in again once maintenance is off.
 
 The code is in `app/Http/Middleware/DatabaseMaintenanceMiddleware.php`, the page in
-`resources/views/maintenance.blade.php`.
+`resources/js/pages/Maintenance.vue`.
 
 ## Domains and DNS
 

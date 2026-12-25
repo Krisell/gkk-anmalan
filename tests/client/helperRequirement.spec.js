@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createApp } from 'vue'
-import Profile from '../../resources/js/components/Profile.vue'
+import Profile from '../../resources/js/pages/Member/Profile.vue'
 import { meetsHelperRequirement } from '../../resources/js/modules/HelperRequirement.js'
 
 const helpedAt = (date) => ({ presence_confirmed: true, event: { date } })

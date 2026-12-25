@@ -6,12 +6,13 @@ use App\Firebase;
 use App\Models\BoardMember;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 
 class BoardMemberController extends Controller
 {
     public function index()
     {
-        return view('admin.board', [
+        return Inertia::render('Admin/Board', [
             'members' => BoardMember::ordered()->get(),
             'jwt' => Firebase::makeAdminJwt(),
         ]);

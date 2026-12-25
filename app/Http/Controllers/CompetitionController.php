@@ -7,6 +7,7 @@ use App\Models\ActivityLog;
 use App\Models\Competition;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class CompetitionController extends Controller
 {
@@ -20,10 +21,9 @@ class CompetitionController extends Controller
             }
         }
 
-        return view('competitions', [
+        return Inertia::render('Member/Competitions', [
             'competitions' => $competitions,
             'userRegistrations' => auth()->user()->competitionRegistrations,
-            'view' => 'competition',
             'user' => auth()->user(),
         ]);
     }
@@ -34,22 +34,25 @@ class CompetitionController extends Controller
             $competition->append('publish_list_value');
         }
 
-        return view('competition', [
+        return Inertia::render('Member/Competition', [
             'competition' => $competition,
             'user' => auth()->user()->load('eventRegistrations.event'),
-            'registration' => auth()->user()->competitionRegistrations()->whereCompetitionId($competition->id)->first(),
-            'view' => 'competition',
+            'initialRegistration' => auth()->user()->competitionRegistrations()->whereCompetitionId($competition->id)->first(),
         ]);
     }
 
     public function store(Request $request)
     {
-        return Competition::create($this->validated($request));
+        Competition::create($this->validated($request));
+
+        return back();
     }
 
     public function update(Request $request, Competition $competition)
     {
         $competition->update($this->validated($request));
+
+        return back();
     }
 
     public function adminIndex(Request $request)
@@ -60,10 +63,9 @@ class CompetitionController extends Controller
             $competitions->where('date', '>', now()->subDays(7));
         }
 
-        return view('admin.competitions', [
+        return Inertia::render('Admin/Competitions', [
             'competitions' => $competitions->latest()->get(),
             'showingOld' => $request->has('all'),
-            'view' => 'competition',
             'jwt' => Firebase::makeAdminJwt(),
         ]);
     }
@@ -75,7 +77,7 @@ class CompetitionController extends Controller
             ->orderBy('first_name', 'asc')
             ->get();
 
-        return view('admin.competition', [
+        return Inertia::render('Admin/Competition', [
             'competition' => $competition->load('registrations.user'),
             'remainingUsers' => $remainingUsers,
         ]);
@@ -84,6 +86,8 @@ class CompetitionController extends Controller
     public function destroy(Competition $competition)
     {
         $competition->delete();
+
+        return back();
     }
 
     public function add(Competition $competition, Request $request)
@@ -113,6 +117,8 @@ class CompetitionController extends Controller
                 'event_id' => $competition->id,
             ]),
         ]);
+
+        return back();
     }
 
     private function validated(Request $request)

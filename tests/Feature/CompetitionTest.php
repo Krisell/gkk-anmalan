@@ -38,8 +38,5 @@ it('loads event registrations when viewing a competition', function () {
     $response = $this->get("/competitions/{$competition->id}");
 
     $response->assertOk();
-    $response->assertViewHas('user', function ($viewUser) {
-        return $viewUser->relationLoaded('eventRegistrations') &&
-               $viewUser->eventRegistrations->first()->relationLoaded('event');
-    });
+    expect($response->inertiaProps('user.event_registrations.0.event.id'))->toBe($event->id);
 });

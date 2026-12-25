@@ -26,6 +26,7 @@
   },
   "dependencies": {
     "@headlessui/vue": "^1.7.23",
+    "@inertiajs/vue3": "^3.12.0",
     "@krisell/random": "^1.1.1",
     "@krisell/type-trigger": "^1.0.8",
     "@sentry/vue": "^10.47.0",

@@ -23,7 +23,7 @@ test('an admin can update an Competition registration', function () {
     ];
 
     login($user);
-    $this->post("/competitions/{$competition->id}/registrations/{$registration->id}", $data)->assertStatus(200);
+    $this->post("/competitions/{$competition->id}/registrations/{$registration->id}", $data)->assertRedirect();
 
     $this->assertDatabaseHas('competition_registrations', $data);
 });
@@ -65,7 +65,7 @@ test('an admin can change the weight class of a registration', function () {
     ]);
 
     login($admin);
-    $this->post("/competitions/{$competition->id}/registrations/{$registration->id}", ['weight_class' => '120'])->assertStatus(200);
+    $this->post("/competitions/{$competition->id}/registrations/{$registration->id}", ['weight_class' => '120'])->assertRedirect();
 
     expect($registration->fresh()->weight_class)->toBe('120');
 });

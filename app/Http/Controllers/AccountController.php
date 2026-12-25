@@ -9,6 +9,7 @@ use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Inertia\Inertia;
 
 class AccountController extends Controller
 {
@@ -22,15 +23,14 @@ class AccountController extends Controller
             ])->get();
         }
 
-        return view('admin.accounts', [
+        return Inertia::render('Admin/Accounts', [
             'ungranted' => User::whereGrantedBy(0)->get(),
-            'accounts' => User::with([
+            'initialAccounts' => User::with([
                 'eventRegistrations' => fn ($query) => $query->select('id', 'user_id', 'event_id', 'presence_confirmed'),
                 'eventRegistrations.event' => fn ($query) => $query->select('id', 'name', 'date'),
                 'payments',
             ])->get(),
             'user' => auth()->user(),
-            'view' => 'accounts',
         ]);
     }
 
@@ -43,6 +43,8 @@ class AccountController extends Controller
             'action' => 'account-promotion',
             'user_id' => $user->id,
         ]);
+
+        return back();
     }
 
     public function demote(User $user)
@@ -54,6 +56,8 @@ class AccountController extends Controller
             'action' => 'account-demotion',
             'user_id' => $user->id,
         ]);
+
+        return back();
     }
 
     public function grant(User $user)
@@ -73,6 +77,8 @@ class AccountController extends Controller
                 ));
             }
         }
+
+        return back();
     }
 
     public function destroyUngranted(User $user)
@@ -80,6 +86,8 @@ class AccountController extends Controller
         if ($user->granted_by == 0) {
             $user->delete();
         }
+
+        return back();
     }
 
     public function inactivate(User $user, Request $request)
@@ -91,6 +99,8 @@ class AccountController extends Controller
         if ($request->boolean('sendSurveyEmail')) {
             Mail::to($user->email)->send(new ExitSurveyMail($user));
         }
+
+        return back();
     }
 
     public function reactivate(User $user)
@@ -98,6 +108,8 @@ class AccountController extends Controller
         $user->update([
             'inactivated_at' => null,
         ]);
+
+        return back();
     }
 
     public function updateCompetitionPermission(User $user, Request $request)

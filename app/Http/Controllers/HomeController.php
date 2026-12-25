@@ -9,6 +9,8 @@ use App\Models\CompetitionAdminTask;
 use App\Models\Event;
 use App\Models\NewsItem;
 use App\Models\User;
+use App\Support\PageHead;
+use Inertia\Inertia;
 
 class HomeController extends Controller
 {
@@ -21,12 +23,23 @@ class HomeController extends Controller
             $annualMeeting = null;
         }
 
-        return view('landing', ['site' => 'landing', 'annualMeeting' => $annualMeeting]);
+        return view('landing', [
+            'annualMeeting' => $annualMeeting,
+            'head' => PageHead::make(
+                'Styrkelyft i Göteborg',
+                'Göteborg Kraftsportklubb är en styrkelyftsklubb för både motionärer och elitaktiva. Vi tränar knäböj, bänkpress och marklyft på Friskis & Svettis Majorna.',
+            ),
+        ]);
     }
 
     public function dm2026()
     {
-        return view('dm2026', ['site' => 'dm']);
+        return Inertia::render('Site/Dm2026', [
+            'head' => PageHead::make(
+                'DM i klassisk styrkelyft 2026',
+                'Distriktsmästerskapen i klassisk styrkelyft den 14 november 2026, på Friskis & Svettis Majorna i Göteborg. Här finns startlistor och inbjudan.',
+            ),
+        ]);
     }
 
     public function dmInvitation()
@@ -36,17 +49,32 @@ class HomeController extends Controller
 
     public function dm2025()
     {
-        return view('dm2025', ['site' => 'dm']);
+        return Inertia::render('Site/Dm2025', [
+            'head' => PageHead::make(
+                'DM i klassisk styrkelyft 2025',
+                'Distriktsmästerskapen i klassisk styrkelyft den 15–16 november 2025 hos Göteborg Kraftsportklubb, på Friskis & Svettis i Majorna.',
+            ),
+        ]);
     }
 
     public function gm2024()
     {
-        return view('gm2024', ['site' => 'gm']);
+        return Inertia::render('Site/Gm2024', [
+            'head' => PageHead::make(
+                'Götalandsmästerskapen 2024',
+                'Götalandsmästerskapen i klassisk styrkelyft och bänkpress den 10–12 maj 2024 hos Göteborg Kraftsportklubb. Här finns resultat, startlistor och sändningar.',
+            ),
+        ]);
     }
 
     public function powerlifting()
     {
-        return view('powerlifting', ['site' => 'powerlifting']);
+        return Inertia::render('Site/Powerlifting', [
+            'head' => PageHead::make(
+                'Styrkelyft',
+                'I styrkelyft tävlar man i knäböj, bänkpress och marklyft, eller i enbart bänkpress. Läs om grenarna, tävlingsformerna, viktklasserna och invägningen.',
+            ),
+        ]);
     }
 
     public function about()
@@ -58,22 +86,55 @@ class HomeController extends Controller
             $board = collect();
         }
 
-        return view('about', ['site' => 'about', 'board' => $board]);
+        return Inertia::render('Site/About', [
+            'board' => $board->map(fn (BoardMember $member) => [
+                ...$member->only(['id', 'name', 'role', 'photo_url', 'areas', 'email']),
+                'initials' => $member->initials(),
+            ]),
+            // "Vem kontaktar jag om …?" – one row per area, sorted alphabetically.
+            'contacts' => $board
+                ->flatMap(fn (BoardMember $member) => collect($member->areas)->map(fn (string $area) => [
+                    'area' => $area,
+                    'name' => $member->name,
+                    'email' => $member->email,
+                ]))
+                ->sortBy('area', SORT_NATURAL | SORT_FLAG_CASE)
+                ->values(),
+            'head' => PageHead::make(
+                'Om GKK',
+                'Göteborg Kraftsportklubb bildades 1933 och har omkring 100 medlemmar. Här finns våra kontaktuppgifter, klubbens förtroendevalda och vår historia.',
+            ),
+        ]);
     }
 
     public function member()
     {
-        return view('member', ['site' => 'member']);
+        return Inertia::render('Site/Member', [
+            'head' => PageHead::make(
+                'Medlemskap',
+                'Så blir du medlem i Göteborg Kraftsportklubb: provträna, registrera dig och betala. Läs också om avgifter, tävlingslicens och vad som gäller för att tävla.',
+            ),
+        ]);
     }
 
     public function documents()
     {
-        return view('documents', ['site' => 'documents']);
+        return Inertia::render('Site/Documents', [
+            'head' => PageHead::make(
+                'Dokument & länkar',
+                'Göteborg Kraftsportklubbs stadgar, medlemsavtal, antidopingplan och integritetspolicy. Här finns också klubbens logotyper och länkar till förbundet.',
+            ),
+        ]);
     }
 
     public function training()
     {
-        return view('training', ['site' => 'training']);
+        return Inertia::render('Site/Training', [
+            'head' => PageHead::make(
+                'Träning',
+                'Gratis träningsprogram för styrkelyft och bänkpress, skrivna av våra medlemmar och andra. Här finns också tips om teknik, progression och återhämtning.',
+            ),
+        ]);
     }
 
     public function inside()
@@ -96,13 +157,12 @@ class HomeController extends Controller
             $adminTasks = [];
         }
 
-        return view('inside', [
+        return Inertia::render('Member/Home', [
             'user' => auth()->user()?->load('eventRegistrations.event'),
             'unanswered' => $unanswered,
             'adminTasks' => $adminTasks,
-            'hasPendingPayment' => auth()->user()?->hasPendingPayment() ?? false,
+            'hasPendingPayments' => auth()->user()?->hasPendingPayment() ?? false,
             'news' => $news,
-            'view' => 'inside',
         ]);
     }
 

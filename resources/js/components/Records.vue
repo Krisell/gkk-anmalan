@@ -129,6 +129,7 @@
 </template>
 
 <script>
+import { router } from '@inertiajs/vue3'
 import Date from '../modules/Date.js'
 
 export default {
@@ -178,7 +179,7 @@ export default {
   },
   created() {
     // Restore filters from the URL so a filtered view can be shared
-    const params = new URLSearchParams(window.location.search)
+    const params = new URL(this.$page.url, window.location.origin).searchParams
     const gender = params.get('kon')
 
     if (this.genders.some((option) => option.value === gender)) {
@@ -214,7 +215,12 @@ export default {
         parts.push(`klass=${this.selectedClasses.map(encodeURIComponent).join(',')}`)
       }
 
-      window.history.replaceState({}, '', window.location.pathname + (parts.length ? `?${parts.join('&')}` : ''))
+      const path = this.$page.url.split('?')[0]
+      router.replace({
+        url: parts.length ? `${path}?${parts.join('&')}` : path,
+        preserveState: true,
+        preserveScroll: true,
+      })
     },
     weightClassesFor(gender) {
       const classes = gender === 'M' ? this.maleClasses : this.femaleClasses

@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Mail\ProvaPaConfirmationMail;
 use App\Mail\ProvaPaRegistrationMail;
 use App\Models\ProvaPaRegistration;
+use App\Support\PageHead;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
+use Inertia\Inertia;
 use Symfony\Component\Mailer\Exception\ExceptionInterface as MailException;
 
 /**
@@ -24,11 +26,19 @@ class ProvaPaController extends Controller
 
     private const RECEIVER = 'info@gkk-styrkelyft.se';
 
-    private const FORM_URL = '/prova-pa#anmalan';
+    private const FORM_URL = '/prova-pa';
 
     public function show()
     {
-        return view('prova-pa', ['site' => 'prova-pa', 'registrationOpen' => $this->registrationIsOpen()]);
+        return Inertia::render('Site/ProvaPa', [
+            'registrationOpen' => $this->registrationIsOpen(),
+            'registered' => session('registered'),
+            'latestBirthDate' => now()->subDay()->toDateString(),
+            'head' => PageHead::make(
+                'Prova på-tävling',
+                'Testa att tävla i styrkelyft eller bänkpress söndag 28 februari 2027 på Friskis & Svettis Majorna i Göteborg. Du behöver varken licens eller tävlingsvana.',
+            ),
+        ]);
     }
 
     public function register(Request $request): RedirectResponse
@@ -46,7 +56,7 @@ class ProvaPaController extends Controller
         $validator = ProvaPaRegistration::validator($request->all());
 
         if ($validator->fails()) {
-            return redirect(self::FORM_URL)->withErrors($validator)->withInput();
+            return redirect(self::FORM_URL)->withErrors($validator);
         }
 
         $registration = ProvaPaRegistration::create([

@@ -5,19 +5,21 @@ namespace App\Http\Controllers;
 use App\Firebase;
 use App\Models\NewsItem;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class NewsController extends Controller
 {
     public function index()
     {
-        return view('admin.news', [
+        return Inertia::render('Admin/News', [
+            'news' => null,
             'jwt' => Firebase::makeAdminJwt(),
         ]);
     }
 
     public function edit(NewsItem $news)
     {
-        return view('admin.news', [
+        return Inertia::render('Admin/News', [
             'news' => $news,
             'jwt' => Firebase::makeAdminJwt(),
         ]);
@@ -35,7 +37,9 @@ class NewsController extends Controller
             $data['published_at_date'] = now()->format('Y-m-d');
         }
 
-        return NewsItem::create($data);
+        NewsItem::create($data);
+
+        return redirect('/insidan');
     }
 
     public function update(Request $request, NewsItem $news)
@@ -51,10 +55,14 @@ class NewsController extends Controller
             'body' => $data['body'],
             'published_at_date' => $data['published_at_date'],
         ]);
+
+        return redirect('/insidan');
     }
 
     public function destroy(NewsItem $news)
     {
         $news->delete();
+
+        return redirect('/insidan');
     }
 }

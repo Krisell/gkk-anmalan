@@ -8,6 +8,7 @@ use App\Models\NewsItem;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Inertia\Inertia;
 use Symfony\Component\Mailer\Exception\ExceptionInterface as MailException;
 use Symfony\Component\Mime\Exception\ExceptionInterface as MimeException;
 
@@ -15,7 +16,7 @@ class NewsEmailController extends Controller
 {
     public function show(NewsItem $item)
     {
-        return view('news-email', [
+        return Inertia::render('Admin/NewsEmail', [
             'item' => $item,
         ]);
     }

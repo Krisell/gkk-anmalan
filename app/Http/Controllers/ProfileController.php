@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Inertia\Inertia;
 
 class ProfileController extends Controller
 {
@@ -21,12 +22,11 @@ class ProfileController extends Controller
             ->orderBy('events.date', 'desc')
             ->value('events.date');
 
-        return view('profile', [
+        return Inertia::render('Member/Profile', [
             'user' => $user,
-            'view' => 'profile',
             'payments' => $payments,
             'lastHelperDate' => $lastHelperDate,
-            'agreements' => $user->agreementStatuses(),
+            'agreementStatuses' => $user->agreementStatuses(),
         ]);
     }
 
@@ -44,6 +44,8 @@ class ProfileController extends Controller
             'first_name' => request('first_name'),
             'last_name' => request('last_name'),
         ]);
+
+        return back();
     }
 
     public function updateEmail(Request $request)
@@ -58,6 +60,8 @@ class ProfileController extends Controller
         auth()->user()->update([
             'email' => request('email'),
         ]);
+
+        return back();
     }
 
     public function updatePassword(Request $request)
@@ -72,5 +76,7 @@ class ProfileController extends Controller
         auth()->user()->update([
             'password' => bcrypt(request('password')),
         ]);
+
+        return back();
     }
 }

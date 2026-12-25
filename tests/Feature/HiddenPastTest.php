@@ -10,5 +10,5 @@ test('a past competition is by default hidden', function () {
 
     login();
 
-    $this->assertCount(2, $this->get('competitions')->getOriginalContent()->getData()['competitions']);
+    $this->assertCount(2, $this->get('competitions')->inertiaProps('competitions'));
 });

@@ -6,15 +6,15 @@ use App\Firebase;
 use App\Models\Document;
 use App\Models\DocumentFolder;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class DocumentsAdministratorController extends Controller
 {
     public function index()
     {
-        return view('admin.documents', [
+        return Inertia::render('Admin/Documents', [
             'folders' => DocumentFolder::with('documents')->get(),
             'jwt' => Firebase::makeAdminJwt(),
-            'view' => 'member-documents',
         ]);
     }
 
@@ -26,12 +26,16 @@ class DocumentsAdministratorController extends Controller
             'document_folder_id' => 'required',
         ]);
 
-        return Document::create($data);
+        Document::create($data);
+
+        return back();
     }
 
     public function destroy(Document $document)
     {
         $document->delete();
+
+        return back();
     }
 
     public function update(Document $document, Request $request)
@@ -42,5 +46,7 @@ class DocumentsAdministratorController extends Controller
         ]);
 
         $document->update($data);
+
+        return back();
     }
 }

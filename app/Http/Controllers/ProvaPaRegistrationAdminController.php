@@ -4,12 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\ProvaPaRegistration;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class ProvaPaRegistrationAdminController extends Controller
 {
     public function index()
     {
-        return view('admin.prova-pa', [
+        return Inertia::render('Admin/ProvaPa', [
             'registrations' => ProvaPaRegistration::orderBy('created_at')->orderBy('id')->get(),
         ]);
     }

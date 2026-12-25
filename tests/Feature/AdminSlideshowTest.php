@@ -17,10 +17,9 @@ beforeEach(function () {
 test('an administrator can open the slideshow page with an admin sign-in', function () {
     $admin = loginAdmin();
 
-    $response = $this->get('/admin/slideshow')->assertOk()->assertSee('gkk-admin-slideshow', false);
+    $response = $this->get('/admin/slideshow')->assertOk();
 
-    \preg_match("/:jwt='\"([^\"]+)\"'/", $response->getContent(), $match);
-    $claims = JWT::decode($match[1], new Key($this->publicKey, 'RS256'));
+    $claims = JWT::decode($response->inertiaProps('jwt'), new Key($this->publicKey, 'RS256'));
 
     // database.rules.json lets this claim write slideshow/control and slideshow/commands.
     expect($claims->claims->type)->toBe('admin')

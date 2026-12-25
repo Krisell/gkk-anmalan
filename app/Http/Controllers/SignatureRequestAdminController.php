@@ -10,12 +10,13 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
+use Inertia\Inertia;
 
 class SignatureRequestAdminController extends Controller
 {
     public function index()
     {
-        return view('admin.signature-requests', [
+        return Inertia::render('Admin/SignatureRequests', [
             'requests' => SignatureRequest::with(['signers' => function ($query) {
                 $query->select(['id', 'signature_request_id', 'user_id', 'signed_at'])->with('user:id,first_name,last_name');
             }])->latest()->get(),
@@ -37,8 +38,8 @@ class SignatureRequestAdminController extends Controller
             ->whereNull('signed_at')
             ->mapWithKeys(fn ($signer) => [$signer->id => $this->makeSignUrl($signer)]);
 
-        return view('admin.signature-request', [
-            'request' => $signatureRequest,
+        return Inertia::render('Admin/SignatureRequest', [
+            'initialRequest' => $signatureRequest,
             'signUrls' => $signUrls,
             'users' => User::whereNull('inactivated_at')
                 ->orderBy('first_name')
@@ -61,7 +62,7 @@ class SignatureRequestAdminController extends Controller
             'created_by' => auth()->id(),
         ]);
 
-        return $signatureRequest;
+        return redirect("/admin/signature-requests/{$signatureRequest->id}");
     }
 
     public function update(SignatureRequest $signatureRequest, Request $request)
@@ -114,6 +115,8 @@ class SignatureRequestAdminController extends Controller
     public function destroy(SignatureRequest $signatureRequest)
     {
         $signatureRequest->delete();
+
+        return back();
     }
 
     public function activate(SignatureRequest $signatureRequest)
@@ -122,6 +125,8 @@ class SignatureRequestAdminController extends Controller
         abort_if($signatureRequest->fields()->count() === 0, 422, 'Det finns inga signaturfält.');
 
         $signatureRequest->update(['sent_at' => now()]);
+
+        return back();
     }
 
     public function complete(SignatureRequest $signatureRequest, Request $request)

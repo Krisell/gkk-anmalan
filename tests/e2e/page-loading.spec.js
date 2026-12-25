@@ -38,3 +38,43 @@ test('A page whose file is still missing after a reload does not reload again', 
   expect(loads.count).toBe(2)
   await expect(page.getByRole('link', { name: 'Funktionärsanmälan' })).toBeVisible()
 })
+
+test('A page whose file is missing during a client-side visit is loaded from scratch, not the page that was left', async ({
+  page,
+}) => {
+  await login(page)
+  await page.goto('/insidan')
+  const loads = await loseFile(page, 'Events', (count) => count === 0)
+
+  await page.getByRole('link', { name: 'Funktionärsanmälan' }).first().click()
+
+  await expect(page.getByText('Anmäl dig som funktionär till tävlingar och event.')).toBeVisible()
+  await expect(page).toHaveURL(/\/events$/)
+  expect(loads.count).toBe(1)
+})
+
+test('Links do not load the page from scratch, until there is a new version', async ({ page }) => {
+  const loads = { count: 0 }
+  page.on('request', (request) => {
+    if (request.isNavigationRequest()) {
+      loads.count++
+    }
+  })
+  const link = (href) => page.locator(`[data-cy="navbar"] a[href="${href}"]`)
+
+  await page.goto('/styrkelyft')
+  await link('/gkk').click()
+  await expect(page).toHaveTitle(/^Om GKK/)
+  expect(loads.count).toBe(1)
+
+  // The page was loaded with another version than the one the server has now, as after a deploy.
+  await page.route('**/medlem', (route) =>
+    route.request().isNavigationRequest()
+      ? route.continue()
+      : route.continue({ headers: { ...route.request().headers(), 'x-inertia-version': 'before-the-deploy' } }),
+  )
+  await link('/medlem').click()
+  await expect(page.locator('body')).toContainText('Vill du bli medlem?')
+  await expect(page).toHaveURL(/\/medlem$/)
+  expect(loads.count).toBe(2)
+})

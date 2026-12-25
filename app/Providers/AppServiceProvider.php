@@ -2,9 +2,11 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Result;
 use App\Models\Slide;
 use App\Services\SlideshowSnapshot;
+use App\Support\PageHead;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\ScheduledTaskFailed;
 use Illuminate\Console\Events\ScheduledTaskFinished;
@@ -15,6 +17,8 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Inertia\ExceptionResponse;
+use Inertia\Inertia;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -26,6 +30,22 @@ class AppServiceProvider extends ServiceProvider
      * @var string
      */
     public const HOME = '/insidan';
+
+    /** The error pages in the site's own design. Others are Laravel's own. */
+    private const ERROR_PAGES = [
+        403 => [
+            'title' => 'Du har inte åtkomst',
+            'text' => 'Länken kan ha gått ut, eller så saknar ditt konto behörighet till sidan. Kontakta styrelsen om du behöver hjälp.',
+        ],
+        404 => [
+            'title' => 'Sidan finns inte',
+            'text' => 'Länken kan vara gammal eller felstavad.',
+        ],
+        419 => [
+            'title' => 'Sidan har gått ut',
+            'text' => 'Du har haft sidan öppen för länge. Gå tillbaka, ladda om sidan och försök igen.',
+        ],
+    ];
 
     /**
      * Register any application services.
@@ -44,6 +64,22 @@ class AppServiceProvider extends ServiceProvider
         Json::encodeUsing(
             fn ($value) => \json_encode($value, JSON_UNESCAPED_UNICODE),
         );
+
+        Inertia::handleExceptionsUsing(function (ExceptionResponse $response) {
+            $page = self::ERROR_PAGES[$response->statusCode()] ?? null;
+            $request = $response->request;
+
+            // When something could not be saved, the page is left as it is and shows a message (failedRequests.js).
+            if (! $page || $request->expectsJson() || ($request->inertia() && ! $request->isMethodSafe())) {
+                return $response;
+            }
+
+            return $response->usingMiddleware(HandleInertiaRequests::class)->withSharedData()->render('Error', [
+                ...$page,
+                'status' => $response->statusCode(),
+                'head' => PageHead::make($page['title']),
+            ]);
+        });
 
         // PIN attempts for the live overlay's remote control, counted on their own: the overlay polls the feed from
         // the same network (the venue's), which must not use up the attempts.

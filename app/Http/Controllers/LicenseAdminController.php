@@ -11,5 +11,7 @@ class LicenseAdminController extends Controller
     public function store(Request $request, User $user, $year)
     {
         SSFLicense::createFor($user, $year);
+
+        return back();
     }
 }

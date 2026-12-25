@@ -18,10 +18,11 @@ test('the admin can see the event registration list', function () {
     EventRegistration::factory()->for($userB)->for($event)->create();
 
     login($userA);
-    $this->get("/admin/events/$event->id")->assertViewHas([
-        'event' => $event->load('registrations.user'),
-        'remainingUsers' => User::orderBy('first_name', 'asc')->whereIn('id', $remaining->pluck('id'))->get(),
-    ]);
+    $page = $this->get("/admin/events/$event->id");
+
+    expect(\array_column($page->inertiaProps('event.registrations'), 'user_id'))->toBe([$userA->id, $userB->id])
+        ->and(\array_column($page->inertiaProps('remainingUsers'), 'id'))
+        ->toBe($remaining->sortBy('first_name')->pluck('id')->all());
 });
 
 test('lifters competing the same day are marked', function () {
@@ -42,7 +43,7 @@ test('lifters competing the same day are marked', function () {
     CompetitionRegistration::factory()->for($competitonC)->create(['status' => 0])->user_id;
 
     login($user);
-    $competingUsers = $this->get("/admin/events/$event->id")->viewData('competingUsers');
+    $competingUsers = $this->get("/admin/events/$event->id")->inertiaProps('competingUsers');
 
     $this->assertCount(3, $competingUsers);
     $this->assertEquals($userC, $competingUsers[1]);
@@ -58,10 +59,10 @@ test('lifters competing the same day are sent to the page as a list, also when s
     $last = CompetitionRegistration::factory()->for($competitionB)->create()->user_id;
 
     loginAdmin();
-    $competingUsers = $this->get("/admin/events/$event->id")->viewData('competingUsers');
+    $competingUsers = $this->get("/admin/events/$event->id")->inertiaProps('competingUsers');
 
     // A gap in the keys would make it a JSON object, which the page can't use
-    expect($competingUsers->toJson())->toBe("[{$inBoth},{$last}]");
+    expect($competingUsers)->toBe([$inBoth, $last]);
 });
 
 test('an admin can update an event registration', function () {
@@ -122,7 +123,7 @@ test('an admin can add an additional user to an event', function () {
     $this->assertDatabaseMissing('event_registrations', ['user_id' => $user->id, 'event_id' => $event->id]);
 
     loginAdmin();
-    $this->post("/admin/events/{$event->id}/registrations/", ['user_id' => $user->id])->assertStatus(200);
+    $this->post("/admin/events/{$event->id}/registrations/", ['user_id' => $user->id])->assertRedirect();
 
     $this->assertDatabaseHas('event_registrations', [
         'user_id' => $user->id,

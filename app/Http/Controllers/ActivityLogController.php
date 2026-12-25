@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
+use Inertia\Inertia;
 
 class ActivityLogController extends Controller
 {
@@ -13,10 +14,9 @@ class ActivityLogController extends Controller
             'user:id,first_name,last_name',
         ])->latest()->get();
 
-        return view('admin.activity-logs', [
-            'logs' => $logs,
+        return Inertia::render('Admin/ActivityLogs', [
+            'initialLogs' => $logs,
             'user' => auth()->user(),
-            'view' => 'activity-logs',
         ]);
     }
 }

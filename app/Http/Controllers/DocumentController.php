@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\DocumentFolder;
+use Inertia\Inertia;
 
 class DocumentController extends Controller
 {
@@ -14,9 +15,8 @@ class DocumentController extends Controller
             $query->whereOnlyAdministrators(0);
         }
 
-        return view('member-documents', [
+        return Inertia::render('Member/Documents', [
             'folders' => $query->with('documents')->get(),
-            'view' => 'member-documents',
             'user' => auth()->user(),
         ]);
     }

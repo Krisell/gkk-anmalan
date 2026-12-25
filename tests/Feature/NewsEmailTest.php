@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Mail;
+use Inertia\Testing\AssertableInertia;
 use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\SentMessage;
@@ -27,9 +28,9 @@ test('the news email page can be accessed by administrators only', function () {
 
     loginAdmin();
 
-    $this->get("/admin/news/email/{$item->id}")->assertViewHas([
-        'item' => $item,
-    ]);
+    $this->get("/admin/news/email/{$item->id}")->assertInertia(fn (AssertableInertia $page) => $page
+        ->component('Admin/NewsEmail')
+        ->where('item.id', $item->id));
 });
 
 test('a news email can be previewed in the browser', function () {

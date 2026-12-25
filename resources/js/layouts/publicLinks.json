@@ -1,0 +1,30 @@
+[
+  {
+    "name": "Start",
+    "href": "/"
+  },
+  {
+    "name": "Styrkelyft",
+    "href": "/styrkelyft"
+  },
+  {
+    "name": "Om GKK",
+    "href": "/gkk"
+  },
+  {
+    "name": "Medlemskap",
+    "href": "/medlem"
+  },
+  {
+    "name": "Träning",
+    "href": "/traning"
+  },
+  {
+    "name": "Länkar",
+    "href": "/dokument"
+  },
+  {
+    "name": "Klubbrekord",
+    "href": "/klubbrekord"
+  }
+]

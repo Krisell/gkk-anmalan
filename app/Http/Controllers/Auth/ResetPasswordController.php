@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Providers\AppServiceProvider;
+use App\Support\PageHead;
 use Illuminate\Foundation\Auth\ResetsPasswords;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class ResetPasswordController extends Controller
 {
@@ -54,5 +57,20 @@ class ResetPasswordController extends Controller
             'password.confirmed' => 'Lösenorden är inte lika.',
             'password.*' => 'Lösenordet måste vara minst 6 tecken.',
         ];
+    }
+
+    public function showResetForm(Request $request)
+    {
+        return Inertia::render('Auth/ResetPassword', [
+            'token' => $request->route('token'),
+            'email' => $request->query('email'),
+            'head' => PageHead::make(noindex: true),
+        ]);
+    }
+
+    /** The user is logged in too. A full page load, so that the page gets the new session's CSRF token. */
+    protected function sendResetResponse(Request $request, $response)
+    {
+        return Inertia::location($this->redirectPath());
     }
 }

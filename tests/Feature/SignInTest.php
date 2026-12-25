@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Inertia\Testing\AssertableInertia;
 
 test('sign in can be completed with the correct details', function () {
     $user = User::factory()->create();
@@ -26,8 +27,9 @@ test('sign in cannot be completed with the incorrect details', function () {
         'password' => 'wrong-password',
     ]);
 
-    $response->assertSee($user->email);
-    $response->assertSee('Kunde inte logga in med dessa användaruppgifter.');
+    $response->assertInertia(fn (AssertableInertia $page) => $page
+        ->component('Auth/Login')
+        ->where('errors.email', 'Kunde inte logga in med dessa användaruppgifter.'));
 
     $this->assertNull(auth()->user());
 });

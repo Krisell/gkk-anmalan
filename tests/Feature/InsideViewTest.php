@@ -3,6 +3,7 @@
 use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\User;
+use Inertia\Testing\AssertableInertia;
 
 test('inside view includes user with event_registrations', function () {
     $user = User::factory()->create();
@@ -17,14 +18,11 @@ test('inside view includes user with event_registrations', function () {
     $response = $this->get('/insidan');
 
     $response->assertSuccessful();
-    $response->assertViewIs('inside');
-    $response->assertViewHas('user');
+    $response->assertInertia(fn (AssertableInertia $page) => $page->component('Member/Home')->has('user'));
 
-    $viewUser = $response->viewData('user');
-    expect($viewUser)->not->toBeNull();
-    expect($viewUser->eventRegistrations)->not->toBeNull();
-    expect($viewUser->eventRegistrations)->toHaveCount(1);
-    expect($viewUser->eventRegistrations->first()->event)->not->toBeNull();
+    $viewUser = $response->inertiaProps('user');
+    expect($viewUser['event_registrations'])->toHaveCount(1);
+    expect($viewUser['event_registrations'][0]['event'])->not->toBeNull();
 });
 
 test('the events badge is not reduced by answers to past events', function () {
@@ -35,7 +33,7 @@ test('the events badge is not reduced by answers to past events', function () {
 
     $response = $this->actingAs($user)->get('/insidan');
 
-    expect($response->viewData('unanswered')['events'])->toBe(2);
+    expect($response->inertiaProps('unanswered.events'))->toBe(2);
 });
 
 test('the events badge treats both yes and no as answers, but only from the member', function () {
@@ -47,7 +45,7 @@ test('the events badge treats both yes and no as answers, but only from the memb
 
     $response = $this->actingAs($user)->get('/insidan');
 
-    expect($response->viewData('unanswered')['events'])->toBe(1);
+    expect($response->inertiaProps('unanswered.events'))->toBe(1);
 });
 
 test('the events badge only counts events that can still be answered', function (string $showStatus) {
@@ -58,7 +56,7 @@ test('the events badge only counts events that can still be answered', function 
 
     $response = $this->actingAs(User::factory()->create())->get('/insidan');
 
-    expect($response->viewData('unanswered')['events'])->toBe(2);
+    expect($response->inertiaProps('unanswered.events'))->toBe(2);
 })->with(['default', 'show']);
 
 test('the events badge does not count an answered event that is always shown', function () {
@@ -68,7 +66,7 @@ test('the events badge does not count an answered event that is always shown', f
 
     $response = $this->actingAs($user)->get('/insidan');
 
-    expect($response->viewData('unanswered')['events'])->toBe(0);
+    expect($response->inertiaProps('unanswered.events'))->toBe(0);
 });
 
 test('the events badge does not count hidden, past or deleted events', function () {
@@ -78,7 +76,7 @@ test('the events badge does not count hidden, past or deleted events', function 
 
     $response = $this->actingAs(User::factory()->create())->get('/insidan');
 
-    expect($response->viewData('unanswered')['events'])->toBe(0);
+    expect($response->inertiaProps('unanswered.events'))->toBe(0);
 });
 
 test('the inside view works for guests and for members who are not approved yet', function () {
@@ -86,7 +84,7 @@ test('the inside view works for guests and for members who are not approved yet'
 
     $response = $this->get('/insidan');
     $response->assertSuccessful();
-    expect($response->viewData('unanswered')['events'])->toBe(0);
+    expect($response->inertiaProps('unanswered.events'))->toBe(0);
 
     $this->actingAs(User::factory()->ungranted()->create())->get('/insidan')->assertSuccessful();
 });
@@ -99,11 +97,8 @@ test('inside view works when user has no event registrations', function () {
     $response = $this->get('/insidan');
 
     $response->assertSuccessful();
-    $response->assertViewIs('inside');
-    $response->assertViewHas('user');
+    $response->assertInertia(fn (AssertableInertia $page) => $page->component('Member/Home')->has('user'));
 
-    $viewUser = $response->viewData('user');
-    expect($viewUser)->not->toBeNull();
-    expect($viewUser->eventRegistrations)->not->toBeNull();
-    expect($viewUser->eventRegistrations)->toHaveCount(0);
+    $viewUser = $response->inertiaProps('user');
+    expect($viewUser['event_registrations'])->toHaveCount(0);
 });

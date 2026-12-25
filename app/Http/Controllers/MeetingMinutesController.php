@@ -12,12 +12,13 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 
 class MeetingMinutesController extends Controller
 {
     public function index()
     {
-        return view('admin.minutes', [
+        return Inertia::render('Admin/Minutes', [
             'minutes' => MeetingMinutes::orderByDesc('date')->orderByDesc('id')
                 ->get()
                 ->map(fn (MeetingMinutes $minutes) => [
@@ -51,12 +52,13 @@ class MeetingMinutesController extends Controller
 
     private function editor(MeetingMinutes $minutes, ?string $copiedFrom = null)
     {
-        return view('admin.minutes-editor', [
+        return Inertia::render('Admin/MinutesEditor', [
             'minutes' => $minutes,
             'copiedFrom' => $copiedFrom,
             'workflow' => $minutes->exists ? $minutes->workflow() : null,
             'folders' => $this->folders(),
-            'nextNumbers' => MeetingMinutes::nextNumbers($minutes->exists ? $minutes : null),
+            // An object also when it is empty.
+            'nextNumbers' => (object) MeetingMinutes::nextNumbers($minutes->exists ? $minutes : null),
             'members' => $this->memberNames(),
             'jwt' => Firebase::makeAdminJwt(),
         ]);

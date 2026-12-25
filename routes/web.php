@@ -48,8 +48,11 @@ use App\Http\Middleware\AdminMiddleware;
 use App\Http\Middleware\EnsureAgreementsAreSignedMiddleware;
 use App\Http\Middleware\GrantedUserMiddleware;
 use App\Http\Middleware\SuperadminMiddleware;
+use App\Support\PageHead;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 Auth::routes();
 
@@ -76,7 +79,7 @@ Route::get('/arsmote/{year}/kallelse', [AnnualMeetingNoticeController::class, 's
 Route::get('/prova-pa', [ProvaPaController::class, 'show']);
 Route::post('/prova-pa', [ProvaPaController::class, 'register'])->middleware('throttle:10,1');
 // Links and printable signs for the competition secretaries.
-Route::view('/sek', 'sek');
+Route::get('/sek', fn () => Inertia::render('Screens/Secretariat', ['head' => PageHead::make(noindex: true)]));
 
 Route::controller(LagSMController::class)->group(function () {
     Route::get('/lag-sm', 'index');
@@ -94,7 +97,7 @@ Route::prefix('api')->middleware(['auth', EnsureAgreementsAreSignedMiddleware::c
 Route::get('/sign-agreements', [SignAgreementsController::class, 'index'])->middleware('auth');
 Route::post('/sign-agreements/postpone', [SignAgreementsController::class, 'postpone'])->middleware('auth');
 Route::post('/sign-agreements/{agreement}', [SignAgreementsController::class, 'store'])->middleware('auth');
-Route::view('/inactivated', 'inactivated')->name('inactivated');
+Route::inertia('/inactivated', 'Member/Inactivated')->name('inactivated');
 
 Route::prefix('klubbrekord')->group(function () {
     Route::get('/', [RecordsController::class, 'index']);
@@ -348,7 +351,10 @@ Route::prefix('sign')->controller(SignatureController::class)->middleware('signe
 // The hall screen's slideshow. The live overlay shows it too (Bildspel on /live/control), in a frame. Laravel Cloud's
 // edge adds "X-Frame-Options: deny" to every response; browsers ignore that header when frame-ancestors is set, so
 // this lets our own pages (and only them) frame the slideshow.
-$slideshow = fn () => response()->view('slides')->header('Content-Security-Policy', "frame-ancestors 'self'");
+$slideshow = fn (Request $request) => Inertia::render('Screens/Slideshow', [
+    // The tag tells failedRequests.js that nobody is there to read an error message.
+    'head' => PageHead::make(noindex: true, extra: ['<meta data-inertia="unattended-screen" name="unattended-screen">']),
+])->toResponse($request)->withHeaders(['Content-Security-Policy' => "frame-ancestors 'self'"]);
 Route::get('/slides-for-screen', $slideshow)->name('slides');
 // A shorter address for the same screen, e.g. for typing it on the screen's own device.
 Route::get('/slideshow', $slideshow);

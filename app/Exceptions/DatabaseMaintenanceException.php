@@ -2,7 +2,10 @@
 
 namespace App\Exceptions;
 
+use App\Http\Middleware\HandleInertiaRequests;
+use App\Support\PageHead;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -23,13 +26,29 @@ class DatabaseMaintenanceException extends RuntimeException
     {
         $headers = ['Retry-After' => self::RETRY_AFTER_SECONDS];
 
-        if ($request->expectsJson()) {
+        // A form that is sent is answered with an error, so that the page stays, with what was filled in.
+        if ($request->expectsJson() || ($request->inertia() && ! $request->isMethodSafe())) {
             return response()->json([
                 'message' => 'Vi flyttar till en ny server. Försök igen om en stund.',
             ], 503, $headers);
         }
 
-        return response()->view('maintenance', [], 503, $headers);
+        // May run before the middleware that prepares Inertia, and without a session.
+        $middleware = new HandleInertiaRequests;
+        Inertia::setRootView($middleware->rootView($request));
+        Inertia::version($middleware->version($request));
+
+        $response = Inertia::render('Maintenance', [
+            'errors' => (object) [],
+            'auth' => ['user' => null],
+            'impersonating' => false,
+            'head' => PageHead::make(noindex: true),
+        ])->toResponse($request);
+
+        $response->setStatusCode(503);
+        $response->headers->add($headers);
+
+        return $response;
     }
 
     /**

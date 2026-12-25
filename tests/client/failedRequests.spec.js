@@ -1,5 +1,5 @@
 import { AxiosError } from 'axios'
-import { createApp } from 'vue'
+import { createApp, h } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { showFailedRequests } from '../../resources/js/modules/failedRequests.js'
 
@@ -16,11 +16,12 @@ const reject = (reason) => window.dispatchEvent(Object.assign(new Event('unhandl
 
 describe('messages for failed requests', () => {
   let listeners
+  let inertiaListeners
   let app
 
   // An app with a button whose click handler fails, as an async method in a component does.
   function start({ error, errorHandler } = {}) {
-    app = createApp({ template: '<button @click="save">Spara</button>', methods: { save: async () => await error } })
+    app = createApp({ render: () => h('button', { onClick: async () => await error }, 'Spara') })
     app.config.errorHandler = errorHandler
     showFailedRequests(app)
     app.mount(document.body.appendChild(document.createElement('div')))
@@ -29,11 +30,13 @@ describe('messages for failed requests', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     listeners = vi.spyOn(window, 'addEventListener')
+    inertiaListeners = vi.spyOn(document, 'addEventListener')
   })
 
   afterEach(() => {
     app.unmount()
     listeners.mock.calls.forEach(([event, listener]) => window.removeEventListener(event, listener))
+    inertiaListeners.mock.calls.forEach(([event, listener]) => document.removeEventListener(event, listener))
     vi.restoreAllMocks()
     vi.useRealTimers()
     document.head.innerHTML = ''
@@ -121,5 +124,51 @@ describe('messages for failed requests', () => {
 
     expect(messages()).toEqual([NOT_SAVED])
     expect(errorHandler).toHaveBeenCalledWith(error, expect.anything(), expect.any(String))
+  })
+  describe('Inertia visits', () => {
+    const inertia = (name, detail) => {
+      const event = new CustomEvent(`inertia:${name}`, { cancelable: true, detail })
+      document.dispatchEvent(event)
+      return event
+    }
+    const visit = (method, options) =>
+      inertia('start', { visit: { method, url: new URL('https://goteborgkk.se/admin/news'), ...options } })
+    const answer = (status, headers = {}) => inertia('httpException', { response: { status, headers } })
+
+    it('shows that a change may not have been saved, instead of the answer in a dialog', () => {
+      start()
+      visit('post')
+
+      expect(answer(500).defaultPrevented).toBe(true)
+      expect(messages()).toEqual([NOT_SAVED])
+    })
+
+    it('asks for a reload when the session has expired', () => {
+      start()
+      visit('post')
+      answer(419)
+
+      expect(messages()).toEqual([expect.stringContaining('Ladda om den')])
+    })
+
+    it("leaves the site's own error pages to Inertia", () => {
+      start()
+      visit('get')
+
+      expect(answer(404, { 'x-inertia': 'true' }).defaultPrevented).toBe(false)
+      expect(messages()).toEqual([])
+    })
+
+    it('shows when the server could not be reached, but not when the page is being left', () => {
+      start()
+      visit('post')
+      window.dispatchEvent(new Event('beforeunload'))
+      inertia('networkError', { error: new Error('Network error') })
+      expect(messages()).toEqual([])
+
+      vi.advanceTimersByTime(5000)
+      expect(inertia('networkError', { error: new Error('Network error') }).defaultPrevented).toBe(true)
+      expect(messages()).toEqual([NOT_SAVED])
+    })
   })
 })

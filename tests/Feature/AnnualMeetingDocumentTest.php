@@ -4,6 +4,7 @@ use App\Models\AnnualMeeting;
 use App\Models\Document;
 use App\Models\DocumentFolder;
 use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia;
 
 function publishedMeeting(array $attributes = []): AnnualMeeting
 {
@@ -44,9 +45,10 @@ test('an uploaded document is listed under Dokument and on the meetings page, an
     auth()->logout();
     $this->get("/arsmote/{$meeting->year}")
         ->assertOk()
-        ->assertSee('Verksamhetsberättelse')
-        ->assertSee('https://example.com/berattelse.pdf')
-        ->assertSee($meeting->noticeUrl());
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Site/AnnualMeeting')
+            ->where('documents', [['name' => 'Verksamhetsberättelse', 'url' => 'https://example.com/berattelse.pdf']])
+            ->where('noticeUrl', $meeting->noticeUrl()));
 });
 
 test('a document can be removed from the meeting, or from Dokument', function () {
@@ -56,9 +58,9 @@ test('a document can be removed from the meeting, or from Dokument', function ()
     $id = addDocument($meeting, ['name' => 'Rättelse'])->json('documents.1.id');
 
     $this->deleteJson("/admin/annual-meeting/{$meeting->year}/documents/{$id}")->assertOk()->assertJsonCount(1, 'documents');
-    $this->delete('/admin/documents/'.Document::sole()->id)->assertOk();
+    $this->delete('/admin/documents/'.Document::sole()->id)->assertRedirect();
 
-    $this->get("/arsmote/{$meeting->year}")->assertOk()->assertDontSee('Verksamhetsberättelse');
+    $this->get("/arsmote/{$meeting->year}")->assertInertia(fn (AssertableInertia $page) => $page->where('documents', []));
 });
 
 test('a document of another year cant be removed through a meeting', function () {

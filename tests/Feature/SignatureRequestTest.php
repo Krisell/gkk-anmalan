@@ -5,6 +5,7 @@ use App\Models\SignatureRequestField;
 use App\Models\SignatureRequestSigner;
 use App\Models\User;
 use Illuminate\Support\Facades\URL;
+use Inertia\Testing\AssertableInertia;
 
 const VALID_SIGNATURE_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 
@@ -21,7 +22,7 @@ test('an admin can create a signature request', function () {
     $this->post('/admin/signature-requests', [
         'name' => 'Årsmötesprotokoll 2026',
         'pdf_url' => 'https://example.com/protokoll.pdf',
-    ])->assertCreated();
+    ])->assertRedirect();
 
     $this->assertDatabaseHas('signature_requests', [
         'name' => 'Årsmötesprotokoll 2026',
@@ -75,7 +76,7 @@ test('activating locks the request', function () {
         'signature_request_signer_id' => $signer->id,
     ]);
 
-    $this->post("/admin/signature-requests/{$request->id}/activate")->assertOk();
+    $this->post("/admin/signature-requests/{$request->id}/activate")->assertRedirect();
 
     expect($request->fresh()->sent_at)->not->toBeNull();
 });
@@ -101,7 +102,7 @@ test('the admin detail page provides a signing link per unsigned signer', functi
 
     $response = $this->get("/admin/signature-requests/{$signer->signature_request_id}")->assertOk();
 
-    $signUrls = $response->viewData('signUrls');
+    $signUrls = $response->inertiaProps('signUrls');
     expect($signUrls)->toHaveKey($signer->id);
     expect($signUrls)->not->toHaveKey($signedSigner->id);
 
@@ -115,7 +116,7 @@ test('the signing page requires a valid signed url', function () {
 
     $url = URL::temporarySignedRoute('sign.show', now()->addDays(14), ['signer' => $signer->token]);
 
-    $this->get($url)->assertOk()->assertViewHas('pdfUrl')->assertSee('<meta name="robots" content="noindex">', false);
+    $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('SignDocument')->has('pdfUrl'))->assertSee('name="robots" content="noindex"', false);
 });
 
 test('an expired signing link is rejected', function () {
@@ -189,7 +190,7 @@ test('deleting a signature request cascades to signers and fields', function () 
         'signature_request_signer_id' => $signer->id,
     ]);
 
-    $this->delete("/admin/signature-requests/{$request->id}")->assertOk();
+    $this->delete("/admin/signature-requests/{$request->id}")->assertRedirect();
 
     expect(SignatureRequest::count())->toBe(0);
     expect(SignatureRequestSigner::count())->toBe(0);

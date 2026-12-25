@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\AnnualMeeting;
 use App\Models\AnnualMeetingDocument;
 use App\Models\Document;
+use App\Support\PageHead;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Inertia\Inertia;
 
 /** The documents for an annual meeting (handlingar), and the page that gathers them. */
 class AnnualMeetingDocumentController extends Controller
@@ -20,7 +23,21 @@ class AnnualMeetingDocumentController extends Controller
 
         abort_unless($meeting?->date && ($meeting->notice_published_at || $isAdmin), 404);
 
-        return view('annual-meeting', ['site' => 'annual-meeting', 'meeting' => $meeting]);
+        return Inertia::render('Site/AnnualMeeting', [
+            'year' => $meeting->year,
+            'when' => Str::ucfirst($meeting->when()),
+            'location' => $meeting->location,
+            'noticePublished' => $meeting->notice_published_at !== null,
+            'noticeUrl' => $meeting->noticeIsComplete() ? $meeting->noticeUrl() : null,
+            'documents' => $meeting->documents->map(fn (AnnualMeetingDocument $item) => $item->document->only(['name', 'url'])),
+            'documentsDeadline' => $meeting->date->isFuture()
+                ? $meeting->documentsDeadline()->locale('sv')->isoFormat('D MMMM YYYY')
+                : null,
+            'head' => PageHead::make(
+                "Årsmöte {$meeting->year}",
+                "Kallelse och handlingar till årsmötet i Göteborg Kraftsportklubb {$meeting->when()}.",
+            ),
+        ]);
     }
 
     /** Adds an uploaded file under Dokument and on the meeting's page, and checks off the task it was for. */

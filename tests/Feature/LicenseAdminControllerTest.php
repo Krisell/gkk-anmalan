@@ -13,7 +13,7 @@ test('Only admin can hit the endpoint', function () {
     $this
         ->actingAs(User::factory()->admin()->create())
         ->post("/admin/licenses/{$user->id}/2026")
-        ->assertStatus(200);
+        ->assertRedirect();
 });
 
 test('A license can be activated for a user', function () {
@@ -24,7 +24,7 @@ test('A license can be activated for a user', function () {
     $this
         ->actingAs(User::factory()->admin()->create())
         ->post("/admin/licenses/{$user->id}/2026")
-        ->assertStatus(200);
+        ->assertRedirect();
 
     $this->assertDatabaseHas('payments', [
         'type' => 'SSFLICENSE',

@@ -9,7 +9,7 @@ test('an admin can create a news item', function () {
         'title' => 'News Item Title',
         'body' => '<h1>News Item Body</h1>',
         'published_at_date' => '2021-03-03',
-    ])->assertStatus(201);
+    ])->assertRedirect();
 
     $this->assertDatabaseHas('news_items', [
         'title' => 'News Item Title',
@@ -24,7 +24,7 @@ test('the published at date defaults to todays date', function () {
     $this->post('/admin/news', [
         'title' => 'News Item Title',
         'body' => '<h1>News Item Body</h1>',
-    ])->assertStatus(201);
+    ])->assertRedirect();
 
     $this->assertDatabaseHas('news_items', [
         'title' => 'News Item Title',
@@ -73,7 +73,7 @@ test('a news item can be updated', function () {
         'title' => 'After',
         'body' => 'After the edit',
         'published_at_date' => '',
-    ])->assertStatus(200);
+    ])->assertRedirect();
 
     $this->assertEquals('After', $news->fresh()->title);
     $this->assertEquals('After the edit', $news->fresh()->body);
@@ -117,7 +117,7 @@ test('a news item can be deleted by the admin', function () {
         'deleted_at' => null,
     ]);
 
-    $this->json('delete', "/admin/news/{$news->id}")->assertStatus(200);
+    $this->json('delete', "/admin/news/{$news->id}")->assertRedirect();
 
     $this->assertDatabaseMissing('news_items', [
         'title' => 'Before',

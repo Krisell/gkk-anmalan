@@ -24,7 +24,7 @@ test('an_administrator_can_inactivate_a_user_account', function () {
 
     loginAdmin();
 
-    $this->post("/admin/accounts/inactivate/{$user->id}")->assertOk();
+    $this->post("/admin/accounts/inactivate/{$user->id}")->assertRedirect();
     $this->assertNotNull($user->fresh()->inactivated_at);
 });
 
@@ -38,7 +38,7 @@ test('an_administrator_can_reactivate_a_user_account', function () {
 
     loginAdmin();
 
-    $this->post("/admin/accounts/reactivate/{$user->id}")->assertOk();
+    $this->post("/admin/accounts/reactivate/{$user->id}")->assertRedirect();
     $this->assertNull($user->fresh()->inactivated_at);
 });
 
@@ -50,7 +50,7 @@ test('exit_survey_email_is_sent_when_sendSurveyEmail_is_true', function () {
 
     $this->post("/admin/accounts/inactivate/{$user->id}", [
         'sendSurveyEmail' => true,
-    ])->assertOk();
+    ])->assertRedirect();
 
     Mail::assertSent(ExitSurveyMail::class, function ($mail) use ($user) {
         return $mail->hasTo($user->email) && $mail->user->id === $user->id;
@@ -65,7 +65,7 @@ test('exit_survey_email_is_not_sent_when_sendSurveyEmail_is_false', function () 
 
     $this->post("/admin/accounts/inactivate/{$user->id}", [
         'sendSurveyEmail' => false,
-    ])->assertOk();
+    ])->assertRedirect();
 
     Mail::assertNotSent(ExitSurveyMail::class);
 });
@@ -76,7 +76,7 @@ test('exit_survey_email_is_not_sent_when_sendSurveyEmail_is_not_provided', funct
     $user = User::factory()->create();
     loginAdmin();
 
-    $this->post("/admin/accounts/inactivate/{$user->id}")->assertOk();
+    $this->post("/admin/accounts/inactivate/{$user->id}")->assertRedirect();
 
     Mail::assertNotSent(ExitSurveyMail::class);
 });
@@ -93,7 +93,7 @@ test('exit_survey_email_contains_correct_user_data', function () {
 
     $this->post("/admin/accounts/inactivate/{$user->id}", [
         'sendSurveyEmail' => true,
-    ])->assertOk();
+    ])->assertRedirect();
 
     Mail::assertSent(ExitSurveyMail::class, function ($mail) use ($user) {
         return $mail->hasTo('john.doe@example.com')

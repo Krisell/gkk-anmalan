@@ -117,7 +117,7 @@ test('the link keeps working if the document is removed from Dokument', function
     meetingWithNotice();
     publishNotice()->assertOk();
 
-    $this->delete('/admin/documents/'.Document::sole()->id)->assertOk();
+    $this->delete('/admin/documents/'.Document::sole()->id)->assertRedirect();
 
     auth()->logout();
     $this->get('/arsmote/2027/kallelse')->assertOk();

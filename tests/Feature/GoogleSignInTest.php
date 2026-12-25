@@ -3,6 +3,7 @@
 use App\Models\User;
 use Firebase\JWT\JWT;
 use Illuminate\Support\Facades\Http;
+use Inertia\Testing\AssertableInertia;
 
 /**
  * An ID token as Google signs it, with Google's key endpoint faked to return the matching key.
@@ -39,8 +40,9 @@ test('a member can sign in with Google', function () {
 test('an address without an account is filled in on the register page', function (string $email) {
     $this->followingRedirects()->post('/auth/google', ['idToken' => googleIdToken($email)])
         ->assertOk()
-        ->assertSee("Det finns inget konto med adressen {$email} än.")
-        ->assertSee('id="register_email" value="'.e($email).'"', false);
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Auth/Register')
+            ->where('emailWithoutAccount', $email));
 
     $this->assertGuest();
 })->with([

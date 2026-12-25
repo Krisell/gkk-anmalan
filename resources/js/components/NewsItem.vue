@@ -28,20 +28,20 @@
           v-click-outside="() => (menuOpen = false)"
           class="absolute right-0 top-10 bg-white rounded-md shadow-lg ring-1 ring-black/5 py-1 z-10 min-w-[180px]"
         >
-          <a
+          <Link
             :href="`/admin/news/${item.id}`"
             class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
           >
             <i class="fa fa-pencil text-gray-400 w-4"></i>
             <span>Redigera nyhet</span>
-          </a>
-          <a
+          </Link>
+          <Link
             :href="`/admin/news/email/${item.id}`"
             class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
           >
             <i class="fa fa-envelope text-gray-400 w-4"></i>
             <span>Gör epostutskick</span>
-          </a>
+          </Link>
         </div>
       </div>
     </div>
@@ -52,7 +52,9 @@
 </template>
 
 <script>
+import { Link } from '@inertiajs/vue3'
 export default {
+  components: { Link },
   props: ['item', 'user', 'default-expanded'],
   data() {
     return {

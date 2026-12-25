@@ -2,6 +2,7 @@
 
 use App\Models\Competition;
 use App\Models\CompetitionAdminTask;
+use Inertia\Testing\AssertableInertia;
 
 test('an admin can complete a competition follow-up task and it is logged', function () {
     $admin = loginAdmin();
@@ -67,10 +68,10 @@ test('admins see pending tasks on the inside page', function () {
         'status' => 'done',
     ]);
 
-    $tasks = $this->get('/insidan')->assertSuccessful()->viewData('adminTasks');
+    $tasks = $this->get('/insidan')->assertSuccessful()->inertiaProps('adminTasks');
 
     expect($tasks)->toHaveCount(1);
-    expect($tasks->first()->id)->toBe($pending->id);
+    expect($tasks[0]['id'])->toBe($pending->id);
 });
 
 test('non-admins do not see tasks on the inside page', function () {
@@ -80,7 +81,7 @@ test('non-admins do not see tasks on the inside page', function () {
         'type' => CompetitionAdminTask::SUBMIT_REGISTRATION,
     ]);
 
-    $this->get('/insidan')->assertSuccessful()->assertViewHas('adminTasks', []);
+    $this->get('/insidan')->assertInertia(fn (AssertableInertia $page) => $page->where('adminTasks', []));
 });
 
 test('tasks for deleted competitions are hidden from the inside page', function () {
@@ -92,5 +93,5 @@ test('tasks for deleted competitions are hidden from the inside page', function 
     ]);
     $competition->delete();
 
-    expect($this->get('/insidan')->assertSuccessful()->viewData('adminTasks'))->toHaveCount(0);
+    expect($this->get('/insidan')->assertSuccessful()->inertiaProps('adminTasks'))->toHaveCount(0);
 });

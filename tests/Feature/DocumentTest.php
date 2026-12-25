@@ -2,6 +2,7 @@
 
 use App\Models\Document;
 use App\Models\DocumentFolder;
+use Inertia\Testing\AssertableInertia;
 
 test('test a not signed in user cant access documents', function () {
     $this->get('/member-documents')->assertRedirect();
@@ -9,10 +10,12 @@ test('test a not signed in user cant access documents', function () {
 
 test('a signed in user can see documents', function () {
     login();
+    $document = Document::factory()->create();
 
-    $this->get('/member-documents')->assertViewHas([
-        'folders' => DocumentFolder::all(),
-    ]);
+    $this->get('/member-documents')->assertInertia(fn (AssertableInertia $page) => $page
+        ->component('Member/Documents')
+        ->has('folders', 1)
+        ->where('folders.0.documents.0.id', $document->id));
 });
 
 test('a member cannot see administrators-only document folders', function () {
@@ -21,11 +24,9 @@ test('a member cannot see administrators-only document folders', function () {
     $memberFolder = DocumentFolder::factory()->create(['only_administrators' => false]);
     $adminFolder = DocumentFolder::factory()->create(['only_administrators' => true]);
 
-    $this->get('/member-documents')
-        ->assertViewHas('folders', function ($folders) use ($memberFolder, $adminFolder) {
-            return $folders->contains($memberFolder)
-                && ! $folders->contains($adminFolder);
-        });
+    expect(\array_column($this->get('/member-documents')->inertiaProps('folders'), 'id'))
+        ->toContain($memberFolder->id)
+        ->not->toContain($adminFolder->id);
 });
 
 test('an admin can see administrators-only document folders', function () {
@@ -33,8 +34,7 @@ test('an admin can see administrators-only document folders', function () {
 
     $adminFolder = DocumentFolder::factory()->create(['only_administrators' => true]);
 
-    $this->get('/member-documents')
-        ->assertViewHas('folders', fn ($folders) => $folders->contains($adminFolder));
+    expect(\array_column($this->get('/member-documents')->inertiaProps('folders'), 'id'))->toContain($adminFolder->id);
 });
 
 test('a non admin cant upload a document', function () {
@@ -57,7 +57,7 @@ test('an admin can upload a document', function () {
         'name' => 'MY DOCUMENT',
         'url' => 'https://my-url.com',
         'document_folder_id' => $folder->id,
-    ])->assertCreated();
+    ])->assertRedirect();
 
     $this->assertCount(1, Document::all());
 });
@@ -70,7 +70,7 @@ test('an admin can update a document', function () {
     $this->post("/admin/documents/{$document->id}", [
         'name' => 'NEW NAME',
         'url' => 'https://new-url.com',
-    ])->assertOk();
+    ])->assertRedirect();
 
     $this->assertDatabaseHas('documents', [
         'name' => 'NEW NAME',
@@ -83,7 +83,7 @@ test('an admin can delete a document', function () {
 
     $document = Document::factory()->create();
 
-    $this->delete("/admin/documents/{$document->id}")->assertOk();
+    $this->delete("/admin/documents/{$document->id}")->assertRedirect();
 
     $this->assertCount(0, Document::all());
 });

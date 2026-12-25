@@ -3,6 +3,7 @@
 use App\Http\Middleware\AdminMiddleware;
 use App\Http\Middleware\DatabaseMaintenanceMiddleware;
 use App\Http\Middleware\EnsureUserIsNotInactivatedMiddleware;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\LogVisitsMiddleware;
 use App\Http\Middleware\LowercaseEmails;
 use App\Http\Middleware\RedirectToMainDomainMiddleware;
@@ -62,6 +63,7 @@ return Application::configure(basePath: \dirname(__DIR__))
             LowercaseEmails::class,
             LogVisitsMiddleware::class,
             EnsureUserIsNotInactivatedMiddleware::class,
+            HandleInertiaRequests::class,
         ]);
 
         // Everything that decides who may make a request runs before the route model binding, so that a guest or a
@@ -69,6 +71,8 @@ return Application::configure(basePath: \dirname(__DIR__))
         $middleware->priority([
             StartSession::class,
             ShareErrorsFromSession::class,
+            // Before those that may redirect, since it makes redirects after a PUT, PATCH or DELETE work.
+            HandleInertiaRequests::class,
             AuthenticatesRequests::class,
             ThrottleRequests::class,
             AuthenticateSession::class,

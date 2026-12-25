@@ -25,7 +25,7 @@ test('an admin can grant a new account which triggers an email to the user', fun
     loginAdmin();
 
     Mail::fake();
-    $this->post("/admin/accounts/{$user->id}/grant")->assertOk();
+    $this->post("/admin/accounts/{$user->id}/grant")->assertRedirect();
 
     $this->assertEquals(auth()->id(), $user->fresh()->granted_by);
     Mail::assertSent(AccountGrantedMail::class, function ($mail) use ($user) {
@@ -39,7 +39,7 @@ test('no additional notifications are sent by default', function () {
     loginAdmin();
 
     Mail::fake();
-    $this->post("/admin/accounts/{$user->id}/grant")->assertOk();
+    $this->post("/admin/accounts/{$user->id}/grant")->assertRedirect();
 
     Mail::assertNotSent(NotifyAboutNewRegistrationMail::class);
 });
@@ -52,7 +52,7 @@ test('additional notifications can be sent if configured', function () {
     config(['gkk.new-member-receivers' => 'user1@example.com, user2@example.com ']);
 
     Mail::fake();
-    $this->post("/admin/accounts/{$user->id}/grant")->assertOk();
+    $this->post("/admin/accounts/{$user->id}/grant")->assertRedirect();
 
     Mail::assertSent(NotifyAboutNewRegistrationMail::class, function ($mail) {
         return $mail->hasTo('user1@example.com');
@@ -68,7 +68,7 @@ test('an admin can delete an ungranted account', function () {
 
     loginAdmin();
 
-    $this->delete("/admin/accounts/{$user->id}/grant")->assertOk();
+    $this->delete("/admin/accounts/{$user->id}/grant")->assertRedirect();
 
     $this->assertNull($user->fresh());
 });
@@ -78,7 +78,7 @@ test('an admin cannot delete a granted account', function () {
 
     loginAdmin();
 
-    $this->delete("/admin/accounts/{$user->id}/grant")->assertOk();
+    $this->delete("/admin/accounts/{$user->id}/grant")->assertRedirect();
 
     $this->assertNotNull($user->fresh());
 });

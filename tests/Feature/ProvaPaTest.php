@@ -4,6 +4,7 @@ use App\Mail\ProvaPaConfirmationMail;
 use App\Mail\ProvaPaRegistrationMail;
 use App\Models\ProvaPaRegistration;
 use Illuminate\Support\Facades\Mail;
+use Inertia\Testing\AssertableInertia;
 use Symfony\Component\Mailer\Exception\TransportException;
 
 beforeEach(function () {
@@ -24,19 +25,14 @@ function provaPaRegistration(array $overrides = []): array
     ];
 }
 
-it('links to the prova på competition from the landing page', function () {
-    $this->get('/')
-        ->assertOk()
-        ->assertSee('28 februari 2027')
-        ->assertSee('href="/prova-pa"', false);
-});
+it('shows the registration form', function () {
+    $this->travelTo('2027-01-10');
 
-it('shows the date, deadline and registration form', function () {
-    $this->get('/prova-pa')
-        ->assertOk()
-        ->assertSee('Söndag 28 februari 2027')
-        ->assertSee('senast fredag 19 februari 2027')
-        ->assertSee('Skicka anmälan');
+    $this->get('/prova-pa')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        ->component('Site/ProvaPa')
+        ->where('registrationOpen', true)
+        ->where('registered', null)
+        ->where('latestBirthDate', '2027-01-09'));
 });
 
 it('emails the registration to the club', function () {
@@ -45,9 +41,7 @@ it('emails the registration to the club', function () {
     $this->followingRedirects()
         ->post('/prova-pa', provaPaRegistration())
         ->assertOk()
-        ->assertSee('Tack för din anmälan!')
-        ->assertSee('Betala avgiften på 300 kr nu')
-        ->assertDontSee('Skicka anmälan');
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('registered', ['member' => false, 'confirmed' => true]));
 
     expect(ProvaPaRegistration::sole()->deadlift)->toBeNull();
     Mail::assertSentCount(2);
@@ -72,7 +66,7 @@ it('leaves out the other lifts for bench press only, and the fee for members', f
 
     $this->followingRedirects()
         ->post('/prova-pa', provaPaRegistration(['event' => 'bankpress', 'member' => '1']))
-        ->assertSee('Som medlem i GKK behöver du inte betala');
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('registered', ['member' => true, 'confirmed' => true]));
 
     Mail::assertSent(ProvaPaRegistrationMail::class, function (ProvaPaRegistrationMail $mail) {
         $mail->assertSeeInText('Gren: Enbart bänkpress');
@@ -88,7 +82,7 @@ it('confirms the registration with how to pay', function () {
 
     $this->followingRedirects()
         ->post('/prova-pa', provaPaRegistration())
-        ->assertSee('Vi har skickat en bekräftelse med betalningsinformation');
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('registered', ['member' => false, 'confirmed' => true]));
 
     Mail::assertSent(ProvaPaConfirmationMail::class, function (ProvaPaConfirmationMail $mail) {
         $mail->assertTo('anna@example.com');
@@ -128,14 +122,15 @@ it('limits the confirmations to one address, but still registers', function () {
     Mail::assertSent(ProvaPaConfirmationMail::class, 5);
 });
 
-it('explains what is missing and keeps what was filled in', function () {
+it('explains what is missing', function () {
     Mail::fake();
 
     $this->followingRedirects()
         ->post('/prova-pa', provaPaRegistration(['email' => 'anna', 'squat' => '900']))
-        ->assertSee('Skriv en giltig e-postadress.')
-        ->assertSee('Ange vikten i kilo, högst 500.')
-        ->assertSee('1995-04-12');
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('errors', [
+            'email' => 'Skriv en giltig e-postadress.',
+            'squat' => 'Ange vikten i kilo, högst 500.',
+        ]));
 
     Mail::assertNothingSent();
 });
@@ -143,7 +138,7 @@ it('explains what is missing and keeps what was filled in', function () {
 it('does not send what bots fill in', function () {
     Mail::fake();
 
-    $this->post('/prova-pa', provaPaRegistration(['website' => 'https://spam.example']))->assertRedirect('/prova-pa#anmalan');
+    $this->post('/prova-pa', provaPaRegistration(['website' => 'https://spam.example']))->assertRedirect('/prova-pa');
 
     expect(ProvaPaRegistration::count())->toBe(0);
     Mail::assertNothingSent();
@@ -154,8 +149,7 @@ it('keeps the registration when the email could not be sent', function () {
 
     $this->followingRedirects()
         ->post('/prova-pa', provaPaRegistration())
-        ->assertSee('Tack för din anmälan!')
-        ->assertDontSee('Vi har skickat en bekräftelse');
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('registered', ['member' => false, 'confirmed' => false]));
 
     expect(ProvaPaRegistration::sole()->email)->toBe('anna@example.com');
 });
@@ -164,11 +158,11 @@ it('is open through the last day in Swedish time', function () {
     Mail::fake();
 
     $this->travelTo('2027-02-19 22:30:00');
-    $this->get('/prova-pa')->assertSee('Skicka anmälan');
+    $this->get('/prova-pa')->assertInertia(fn (AssertableInertia $page) => $page->where('registrationOpen', true));
 
     $this->travelTo('2027-02-19 23:30:00');
-    $this->get('/prova-pa')->assertSee('Anmälan har stängt')->assertDontSee('Skicka anmälan');
-    $this->post('/prova-pa', provaPaRegistration())->assertRedirect('/prova-pa#anmalan');
+    $this->get('/prova-pa')->assertInertia(fn (AssertableInertia $page) => $page->where('registrationOpen', false));
+    $this->post('/prova-pa', provaPaRegistration())->assertRedirect('/prova-pa');
 
     expect(ProvaPaRegistration::count())->toBe(0);
     Mail::assertNothingSent();
@@ -179,7 +173,7 @@ describe('the admin page', function () {
         loginAdmin();
         ProvaPaRegistration::create(provaPaRegistration(['deadlift' => null]));
 
-        $this->get('/admin/prova-pa')->assertOk()->assertSee('Anna O\u0027Brien', false);
+        $this->get('/admin/prova-pa')->assertInertia(fn (AssertableInertia $page) => $page->where('registrations.0.name', "Anna O'Brien"));
     });
 
     it('adds a registration without sending an email', function () {

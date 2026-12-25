@@ -2,6 +2,7 @@
 
 use App\Models\ActivityLog;
 use App\Models\User;
+use Inertia\Testing\AssertableInertia;
 
 function data()
 {
@@ -18,14 +19,14 @@ function data()
 test('an admin can create an event', function () {
     loginAdmin();
 
-    $this->post('/admin/events', data())->assertStatus(201);
+    $this->post('/admin/events', data())->assertRedirect();
     $this->assertDatabaseHas('events', data());
 });
 
 test('a superadmin can create an event', function () {
     loginSuperadmin();
 
-    $this->post('/admin/events', data())->assertStatus(201);
+    $this->post('/admin/events', data())->assertRedirect();
     $this->assertDatabaseHas('events', data());
 });
 
@@ -65,7 +66,7 @@ test('a superadmin can promote other users', function () {
 
     $this->assertNull($user->role);
 
-    $this->post("/admin/accounts/promote/{$user->id}")->assertStatus(200);
+    $this->post("/admin/accounts/promote/{$user->id}")->assertRedirect();
     $this->assertEquals('admin', $user->fresh()->role);
 
     $this->assertDatabaseHas(ActivityLog::class, [
@@ -102,7 +103,7 @@ test('a superadmin can demote other users', function () {
 
     $this->assertEquals('admin', $user->role);
 
-    $this->post("/admin/accounts/demote/{$user->id}")->assertStatus(200);
+    $this->post("/admin/accounts/demote/{$user->id}")->assertRedirect();
     $this->assertNull($user->fresh()->role);
 
     $this->assertDatabaseHas(ActivityLog::class, [
@@ -119,5 +120,5 @@ test('only an admin can load the documents admin page with the firebase jwt', fu
 
     loginAdmin();
 
-    $this->get('/admin/documents')->assertViewHas('jwt');
+    $this->get('/admin/documents')->assertInertia(fn (AssertableInertia $page) => $page->has('jwt'));
 });

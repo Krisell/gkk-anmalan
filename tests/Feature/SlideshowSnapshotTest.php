@@ -6,6 +6,7 @@ use App\Services\SlideshowSnapshot;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
     Http::preventStrayRequests();
@@ -41,7 +42,11 @@ function publishedVersions(): array
 }
 
 test('the screen is served at /slides-for-screen and /slideshow', function (string $path) {
-    $this->get($path)->assertOk()->assertSee('<gkk-slideshow>', false);
+    $this->get($path)
+        ->assertOk()
+        ->assertHeader('Content-Security-Policy', "frame-ancestors 'self'")
+        ->assertSee('name="unattended-screen"', false)
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('Screens/Slideshow'));
 })->with(['/slides-for-screen', '/slideshow']);
 
 test('the app serves the slides and club records', function () {
@@ -113,7 +118,7 @@ test('deleting a result publishes the version', function () {
 
     $result = Result::factory()->create();
 
-    $this->delete("/admin/results/{$result->id}")->assertOk();
+    $this->delete("/admin/results/{$result->id}")->assertRedirect();
 
     expect(last(publishedVersions()))->toBe(SlideshowSnapshot::build()['version']);
 });

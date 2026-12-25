@@ -8,6 +8,7 @@ use App\Models\MeetingMinutes;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\URL;
+use Inertia\Testing\AssertableInertia;
 
 function minutesPayload(array $overrides = []): array
 {
@@ -128,7 +129,7 @@ test('new minutes pick up where the latest meeting left off', function () {
         ->and(collect($draft->attendees)->every(fn ($attendee) => $attendee['present']))->toBeTrue()
         ->and(collect($draft->attendees)->pluck('name')->all())->toContain('Ida Anemyr');
 
-    $this->get('/admin/minutes/new')->assertOk()->assertSee('gkk-admin-minutes-editor', false);
+    $this->get('/admin/minutes/new')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('Admin/MinutesEditor'));
 });
 
 test('numbering starts over in a new year', function () {
@@ -160,7 +161,7 @@ test('new minutes can be a copy of earlier minutes', function () {
 
     $this->get("/admin/minutes/new?copy={$original->id}")
         ->assertOk()
-        ->assertViewHas('copiedFrom', 'Styrelsemöte 6, verksamhetsåret 2026');
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('copiedFrom', 'Styrelsemöte 6, verksamhetsåret 2026'));
     $this->get('/admin/minutes/new?copy=999')->assertNotFound();
 });
 

@@ -45,7 +45,7 @@
         </div>
 
         <div class="mt-6 grid gap-3 grid-cols-2" :class="isAdmin ? 'md:grid-cols-3 lg:grid-cols-6' : 'lg:grid-cols-4'">
-          <a
+          <Link
             v-for="card in cards"
             :key="card.href"
             :href="card.href"
@@ -77,14 +77,14 @@
                 v-if="card.adminHref && isAdmin"
                 role="link"
                 tabindex="0"
-                @click.stop.prevent="location(card.adminHref)"
+                @click.stop.prevent="$inertia.visit(card.adminHref)"
                 class="inline-flex items-center gap-1 mt-2 px-2 py-0.5 rounded-full bg-gkk/10 text-gkk text-[10px] font-semibold uppercase tracking-wider hover:bg-gkk/20 cursor-pointer"
               >
                 <i class="fa fa-lock"></i>
                 Admin
               </span>
             </div>
-          </a>
+          </Link>
         </div>
 
         <section
@@ -110,9 +110,9 @@
             >
               <div class="flex-1 min-w-0">
                 <div class="font-medium text-gray-900">{{ taskLabel(task.type) }}</div>
-                <a :href="`/admin/competitions/${task.competition_id}`" class="text-sm text-gkk hover:underline">
+                <Link :href="`/admin/competitions/${task.competition_id}`" class="text-sm text-gkk hover:underline">
                   {{ task.competition.name }}
-                </a>
+                </Link>
               </div>
               <div class="flex gap-2 shrink-0">
                 <button
@@ -155,7 +155,7 @@
         </p>
 
         <div class="mt-10 grid gap-4 text-left sm:grid-cols-2">
-          <a
+          <Link
             href="/login"
             class="group relative flex flex-col overflow-hidden rounded-2xl bg-gkk p-6 text-white shadow-xl shadow-gkk/25 transition duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-gkk/30"
           >
@@ -168,9 +168,9 @@
             <div class="relative mt-6 inline-flex items-center gap-2 text-sm font-semibold">
               Fortsätt <i class="fa fa-arrow-right transition-transform group-hover:translate-x-1"></i>
             </div>
-          </a>
+          </Link>
 
-          <a
+          <Link
             href="/register"
             class="group flex flex-col rounded-2xl bg-white p-6 shadow-lg shadow-gkk/5 ring-1 ring-gray-900/10 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:ring-gkk/30"
           >
@@ -184,12 +184,12 @@
             <div class="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-gkk">
               Kom igång <i class="fa fa-arrow-right transition-transform group-hover:translate-x-1"></i>
             </div>
-          </a>
+          </Link>
         </div>
 
         <p class="mt-10 text-sm text-gray-500">
           Inte medlem i GKK än?
-          <a href="/medlem" class="font-semibold text-gkk hover:underline">Läs om medlemskap</a>
+          <Link href="/medlem" class="font-semibold text-gkk hover:underline">Läs om medlemskap</Link>
         </p>
       </div>
     </div>
@@ -197,11 +197,13 @@
 </template>
 
 <script>
+import { Link } from '@inertiajs/vue3'
 import axios from 'axios'
 import CompetitionAdminTasks from '../modules/CompetitionAdminTasks.js'
 import { meetsHelperRequirement } from '../modules/HelperRequirement.js'
 
 export default {
+  components: { Link },
   props: ['user', 'unanswered', 'hasPendingPayments', 'adminTasks'],
   data() {
     return {
@@ -327,11 +329,6 @@ export default {
     },
   },
   methods: {
-    logout() {
-      axios.post('/logout').then(() => {
-        window.location.reload()
-      })
-    },
     taskLabel(type) {
       return CompetitionAdminTasks.typeLabel(type)
     },

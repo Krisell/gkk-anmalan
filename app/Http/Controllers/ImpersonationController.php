@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
 
 class ImpersonationController extends Controller
 {
@@ -30,6 +32,8 @@ class ImpersonationController extends Controller
         $this->switchTo($user);
 
         session(['original_impersonating_user' => $admin->id]);
+
+        return $this->loadFromScratch('/insidan');
     }
 
     public function delete()
@@ -39,6 +43,8 @@ class ImpersonationController extends Controller
         $admin = User::findOrFail(session('original_impersonating_user'));
 
         $this->switchTo($admin);
+
+        return $this->loadFromScratch('/admin/accounts');
     }
 
     /**
@@ -51,5 +57,13 @@ class ImpersonationController extends Controller
         session()->regenerateToken();
 
         auth()->login($user);
+    }
+
+    /** A full page load, so that nothing in the browser's memory or history is left from the other user. */
+    private function loadFromScratch(string $url): Response
+    {
+        Inertia::clearHistory();
+
+        return Inertia::location($url);
     }
 }
