@@ -38,3 +38,13 @@ test('an admin can stop impersonating from the landing page', function () {
     $this->post('/impersonate', ['_method' => 'delete'])->assertRedirect('/admin/accounts');
     expect(auth()->id())->toBe($admin->id);
 });
+
+test('every size of the photos on the landing page exists', function () {
+    \preg_match_all('#/img/[\w/-]+\.webp#', $this->get('/')->getContent(), $images);
+
+    expect($images[0])->not->toBeEmpty();
+
+    foreach ($images[0] as $image) {
+        expect(public_path($image))->toBeFile();
+    }
+});

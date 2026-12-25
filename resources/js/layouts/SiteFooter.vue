@@ -5,7 +5,7 @@
         <div class="md:col-span-5">
           <div class="flex items-center gap-4">
             <img
-              src="https://goteborg-kraftsportklubb.web.app/img/logo-min.png"
+              src="/img/logo-264.webp"
               alt="Göteborg Kraftsportklubb"
               class="h-14 w-14 rounded-full bg-white p-0.5 ring-2 ring-white/20"
             />

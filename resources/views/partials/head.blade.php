@@ -28,5 +28,5 @@
     @endforeach
 
     {{-- For the navbar, so that it doesn't flicker when a whole page is loaded. --}}
-    <link rel="preload" as="image" href="https://goteborg-kraftsportklubb.web.app/img/logo-min.png">
+    <link rel="preload" as="image" href="/img/logo-264.webp">
     <link rel="preload" as="font" type="font/woff2" href="{{ Vite::asset('node_modules/font-awesome/fonts/fontawesome-webfont.woff2') }}" crossorigin>
