@@ -12,13 +12,13 @@
     </div>
     <div class="grid auto-rows-[200px] grid-cols-2 gap-4 md:auto-rows-[240px] md:grid-cols-4">
       <div
-        v-for="[file, span] in photos"
+        v-for="[file, span, description] in photos"
         :key="file"
         :class="`group relative overflow-hidden rounded-2xl bg-gray-200 shadow-md ${span}`"
       >
         <img
           :src="`https://goteborg-kraftsportklubb.web.app/img/${file}`"
-          alt=""
+          :alt="description"
           loading="lazy"
           class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
         />
@@ -32,9 +32,13 @@
 import SectionHeading from './SectionHeading.vue'
 
 const photos = [
-  ['mark-min.jpg', 'col-span-2 row-span-2'],
-  ['bankpress-min.jpg', 'col-span-2'],
-  ['bjornlyftare-min.jpg', ''],
-  ['tavling-min.jpg', ''],
+  [
+    'mark-min.jpg',
+    'col-span-2 row-span-2',
+    'En lyftare står upprätt med stången i marklyft, med domare och publik runt om',
+  ],
+  ['bankpress-min.jpg', 'col-span-2', 'Bänkpress på tävling, med klovare runt lyftaren och domare vid sidan'],
+  ['bjornlyftare-min.jpg', '', 'En person i klubbtröja lägger armen om en lyftare med magnesium på ryggen'],
+  ['tavling-min.jpg', '', 'Bänkpress på en av klubbens tävlingar, med klovare och publik runt flaket'],
 ]
 </script>
