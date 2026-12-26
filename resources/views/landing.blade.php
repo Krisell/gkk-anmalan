@@ -14,18 +14,18 @@
 
 <main class="flex-1">
 @php
-  $img = 'https://goteborg-kraftsportklubb.web.app/img/';
+  // The sizes are how wide the photos are before their sides are cut off.
   $photos = [
-    ['mark-min.jpg', 'col-span-2 row-span-2'],
-    ['bankpress-min.jpg', 'col-span-2'],
-    ['bjornlyftare-min.jpg', ''],
-    ['tavling-min.jpg', ''],
+    ['mark', [500, 900, 1500], '(min-width: 768px) 750px, 625px', 'col-span-2 row-span-2'],
+    ['bankpress', [500, 900, 1500], '(min-width: 768px) 620px, 500px', 'col-span-2'],
+    ['bjornlyftare', [500, 900], '(min-width: 768px) 425px, 350px', ''],
+    ['tavling', [500, 853], '(min-width: 768px) 355px, 295px', ''],
   ];
 @endphp
 
 {{-- Hero --}}
 <section class="relative isolate overflow-hidden bg-gkk">
-  <img src="{{ $img }}bella-min.jpg" alt="" class="landing-hero-image absolute inset-0 -z-20 h-full w-full object-cover object-center">
+  <x-photo name="bella" :widths="[800, 1200, 1500]" sizes="100vw" fetchpriority="high" class="landing-hero-image absolute inset-0 -z-20 h-full w-full object-cover object-center" />
   <div class="absolute inset-0 -z-10 bg-gradient-to-t from-gkk via-gkk/70 to-black/40"></div>
   <div class="absolute inset-0 -z-10 bg-gradient-to-r from-black/50 to-transparent"></div>
 
@@ -92,7 +92,7 @@
 
     <article class="group relative grid overflow-hidden rounded-3xl bg-gkk shadow-xl shadow-gkk/20 md:grid-cols-5">
       <div class="relative h-56 overflow-hidden md:col-span-2 md:h-auto">
-        <img src="/img/photos/bankpress-klovare.webp" alt="" class="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" style="object-position: 40% 50%">
+        <x-photo name="bankpress-klovare" :widths="[600, 1000]" sizes="(min-width: 768px) 550px, 100vw" class="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" style="object-position: 40% 50%" />
         <div class="absolute inset-0 bg-gradient-to-t from-gkk/80 to-transparent md:bg-gradient-to-r md:from-transparent md:to-gkk"></div>
       </div>
       <div class="relative p-6 sm:p-10 md:col-span-3">
@@ -236,9 +236,9 @@
     </a>
   </div>
   <div class="grid auto-rows-[200px] grid-cols-2 gap-4 md:auto-rows-[240px] md:grid-cols-4">
-    @foreach ($photos as [$file, $span])
+    @foreach ($photos as [$name, $widths, $sizes, $span])
       <div class="group relative overflow-hidden rounded-2xl bg-gray-200 shadow-md {{ $span }}">
-        <img src="{{ $img }}{{ $file }}" alt="" loading="lazy" class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105">
+        <x-photo :name="$name" :widths="$widths" :sizes="$sizes" loading="lazy" class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
         <div class="absolute inset-0 bg-gkk/0 transition-colors duration-300 group-hover:bg-gkk/10"></div>
       </div>
     @endforeach
@@ -248,7 +248,8 @@
 {{-- CTA --}}
 <section class="mx-auto max-w-7xl px-4 pb-24 sm:px-6 lg:px-8">
   <div class="relative isolate overflow-hidden rounded-3xl bg-gray-900 px-6 py-16 text-center shadow-2xl sm:px-16">
-    <img src="{{ $img }}bjornlyftare-min.jpg" alt="" loading="lazy" class="absolute inset-0 -z-20 h-full w-full object-cover opacity-30">
+    {{-- Barely visible behind the color, so a small one is enough. --}}
+    <x-photo name="bjornlyftare" :widths="[500, 900]" sizes="(min-width: 768px) 900px, 250px" loading="lazy" class="absolute inset-0 -z-20 h-full w-full object-cover opacity-30" />
     <div class="absolute inset-0 -z-10 bg-gradient-to-br from-gkk/90 to-gray-900/90"></div>
     <h2 class="mx-auto max-w-2xl text-3xl font-bold tracking-tight text-white sm:text-4xl">Sugen på att testa?</h2>
     <p class="mx-auto mt-4 max-w-xl text-lg leading-relaxed text-white/80">
