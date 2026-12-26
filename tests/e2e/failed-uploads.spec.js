@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test'
+import { fakeFirebase } from './fakeFirebase.js'
 import { test, login } from './helpers.ts'
 
 const NOT_UPLOADED = 'Filen kunde inte laddas upp. Försök igen.'
@@ -6,17 +7,12 @@ const PDF = { name: 'Protokoll.pdf', mimeType: 'application/pdf', buffer: Buffer
 
 const toasts = (page) => page.locator('.v-toast__item')
 
-// Stands in for Firebase, so that nothing is uploaded for real. Each upload waits for finishUpload or failUpload.
-const fakeFirebase = (page) =>
-  page.evaluate(() => {
-    const ref = { getDownloadURL: async () => 'https://example.com/fil.pdf' }
-    const put = () => new Promise((resolve, reject) => (window.upload = { resolve: () => resolve({ ref }), reject }))
-    window.firebase.auth = () => ({ signInWithCustomToken: async () => {} })
-    window.firebase.storage = () => ({
-      setMaxUploadRetryTime: () => {},
-      ref: () => ({ child: () => ({ put }) }),
-    })
-  })
+// Each upload waits for finishUpload or failUpload.
+const holdUploads = (page) =>
+  fakeFirebase(
+    page,
+    (uploaded) => new Promise((resolve, reject) => (window.upload = { resolve: () => resolve(uploaded), reject })),
+  )
 // The upload starts once the page has fetched its sign-in.
 const endUpload = async (page, outcome) => {
   await page.waitForFunction(() => window.upload)
@@ -31,7 +27,7 @@ const failUpload = (page) => endUpload(page, 'reject')
 test('A competition PDF that could not be uploaded can be chosen again', async ({ page }) => {
   await login(page, { role: 'admin' })
   await page.goto('/admin/competitions')
-  await fakeFirebase(page)
+  await holdUploads(page)
   await page.getByText('Ny tävling').click()
   const input = page.locator('input[type="file"]')
 
@@ -55,7 +51,7 @@ test('A competition PDF that could not be uploaded can be chosen again', async (
 test('A PDF to sign that could not be uploaded can be chosen again', async ({ page }) => {
   await login(page, { role: 'admin' })
   await page.goto('/admin/signature-requests')
-  await fakeFirebase(page)
+  await holdUploads(page)
   await page.getByRole('button', { name: 'Ny signaturförfrågan' }).click()
   const input = page.locator('input[type="file"]')
 
@@ -81,7 +77,7 @@ test('A PDF to sign that could not be uploaded can be chosen again', async ({ pa
 test('A signature request says what is missing', async ({ page }) => {
   await login(page, { role: 'admin' })
   await page.goto('/admin/signature-requests')
-  await fakeFirebase(page)
+  await holdUploads(page)
   await page.getByRole('button', { name: 'Ny signaturförfrågan' }).click()
   const create = page.getByRole('button', { name: 'Skapa', exact: true })
 
@@ -105,7 +101,7 @@ const pasteImage = (page) =>
 test('A news item cannot be saved until its image is uploaded', async ({ page }) => {
   await login(page, { role: 'admin' })
   await page.goto('/admin/news')
-  await fakeFirebase(page)
+  await holdUploads(page)
   await page.getByPlaceholder('Nyhetens titel').fill('Some title')
   await pasteImage(page)
   await expect(page.getByRole('button', { name: 'Laddar upp …' })).toBeDisabled()
@@ -119,7 +115,7 @@ test('A news item cannot be saved until its image is uploaded', async ({ page })
 test('The text of a news item is kept when the login has expired', async ({ page }) => {
   await login(page, { role: 'admin' })
   await page.goto('/admin/news')
-  await fakeFirebase(page)
+  await holdUploads(page)
   await page.locator('trix-editor').click()
   await page.keyboard.type('Some text')
   await page.context().clearCookies()

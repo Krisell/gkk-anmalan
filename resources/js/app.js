@@ -8,7 +8,6 @@ import 'vue-toast-notification/dist/theme-sugar.css'
 import 'floating-vue/dist/style.css'
 
 import { showFailedRequests } from './modules/failedRequests.js'
-import { loadGoogleScripts } from './modules/googleScripts.js'
 import { isInstalledApp, refreshWhenOpenedAgain, stayInSameWindow } from './modules/installedApp.js'
 import { isLocal } from './modules/isLocal.js'
 import { loadPagesOnTouch } from './modules/loadOnTouch.js'
@@ -90,5 +89,3 @@ const start = () =>
 // The first page's file uses code from this one, which therefore runs first. This waits until both have run, but not so
 // long that the browser shows an empty page.
 queueMicrotask(() => void start())
-
-void loadGoogleScripts()
