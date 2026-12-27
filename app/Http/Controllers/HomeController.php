@@ -11,6 +11,7 @@ use App\Models\Event;
 use App\Models\NewsItem;
 use App\Models\User;
 use App\Support\PageHead;
+use App\Support\StructuredData;
 use Inertia\Inertia;
 
 class HomeController extends Controller
@@ -29,6 +30,7 @@ class HomeController extends Controller
             'head' => PageHead::make(
                 'Styrkelyft i Göteborg',
                 'Göteborg Kraftsportklubb är en styrkelyftsklubb för både motionärer och elitaktiva. Vi tränar knäböj, bänkpress och marklyft på Friskis & Svettis Majorna.',
+                extra: [StructuredData::club()],
             ),
         ]);
     }

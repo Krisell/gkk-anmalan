@@ -6,6 +6,7 @@ use App\Mail\ProvaPaConfirmationMail;
 use App\Mail\ProvaPaRegistrationMail;
 use App\Models\ProvaPaRegistration;
 use App\Support\PageHead;
+use App\Support\StructuredData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Mailable;
@@ -37,6 +38,7 @@ class ProvaPaController extends Controller
             'head' => PageHead::make(
                 'Prova på-tävling',
                 'Testa att tävla i styrkelyft eller bänkpress söndag 28 februari 2027 på Friskis & Svettis Majorna i Göteborg. Du behöver varken licens eller tävlingsvana.',
+                extra: [StructuredData::provaPa($this->registrationCloses()->toIso8601String())],
             ),
         ]);
     }
@@ -96,6 +98,11 @@ class ProvaPaController extends Controller
 
     private function registrationIsOpen(): bool
     {
-        return now()->lte(Carbon::parse(self::LAST_REGISTRATION_DAY, 'Europe/Stockholm')->endOfDay());
+        return now()->lte($this->registrationCloses());
+    }
+
+    private function registrationCloses(): Carbon
+    {
+        return Carbon::parse(self::LAST_REGISTRATION_DAY, 'Europe/Stockholm')->endOfDay();
     }
 }
