@@ -44,39 +44,61 @@ test('The admin can mark and unmark payments', async ({ page }) => {
 
   const name = `${otherUser.first_name} ${otherUser.last_name}`
 
-  await page.getByRole('row', { name: name }).getByTestId('membership-current-year').locator('label div').click()
+  await page
+    .getByRole('row', { name: name })
+    .getByTestId(`membership-${new Date().getFullYear()}`)
+    .locator('label div')
+    .click()
 
   await expect(page.getByText(`Medlemsavgiften för ${name} har markerats som betald`)).toBeVisible()
 
   await page.reload()
-  await page.getByRole('row', { name: name }).getByTestId('membership-current-year').locator('label div').click()
+  await page
+    .getByRole('row', { name: name })
+    .getByTestId(`membership-${new Date().getFullYear()}`)
+    .locator('label div')
+    .click()
   await expect(page.getByText(`Medlemsavgiften för ${name} har markerats som obetald`)).toBeVisible()
 })
 
-for (const { today, year } of [
-  { today: '2026-11-30', year: 2026 },
-  { today: '2026-12-28', year: 2027 },
-  { today: '2027-01-02', year: 2027 },
-]) {
-  test(`The admin can create a license fee for ${year} on ${today}`, async ({ page }) => {
-    await page.clock.setFixedTime(new Date(`${today}T12:00:00`))
-    await login(page, { role: 'admin' })
-    const user = await create(page, 'User')
+test('The fees for both years are shown around New Year', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-28T12:00:00'))
+  await login(page, { role: 'admin' })
+  const user = await create(page, 'User')
+  await create(page, 'Payment', { user_id: user.id, type: 'SSFLICENSE', year: 2026, state: 'PAID' })
+  await create(page, 'Payment', { user_id: user.id, type: 'MEMBERSHIP', year: 2026, state: 'PAID' })
+  await create(page, 'Payment', { user_id: user.id, type: 'MEMBERSHIP', year: 2027 })
 
-    await page.goto('/admin/accounts')
-    await expect(page.getByText(`Licens.avg. ${year}`)).toBeVisible()
+  await page.goto('/admin/accounts')
+  for (const header of ['Licens.avg. 2026', 'Licens.avg. 2027', 'Medl.avg. 2026', 'Medl.avg. 2027']) {
+    await expect(page.getByRole('columnheader', { name: header })).toBeVisible()
+  }
 
-    const license = page.getByRole('row', { name: `${user.first_name} ${user.last_name}` }).getByTestId('license')
-    await license.locator('.fa-plus-circle').click()
-    await expect(page.getByText(`skapa licensavgift ${year} för ${user.email}`)).toBeVisible()
+  const row = page.getByTestId(`account-${user.id}`)
+  await expect(row.getByTestId('license-2026').locator('input')).toBeChecked()
+  await expect(row.getByTestId('membership-2026').locator('input')).toBeChecked()
+  await expect(row.getByTestId('membership-2027').locator('input')).not.toBeChecked()
 
-    const request = page.waitForRequest((request) => request.method() === 'POST')
-    await page.getByRole('button', { name: 'Ja, skapa licensavgift' }).click()
-    expect((await request).url()).toContain(`/admin/licenses/${user.id}/${year}`)
+  await row.getByTestId('license-2027').locator('.fa-plus-circle').click()
+  await expect(page.getByText(`skapa licensavgift 2027 för ${user.email}`)).toBeVisible()
 
-    await expect(license.locator('label')).toBeVisible()
-  })
-}
+  const request = page.waitForRequest((request) => request.method() === 'POST')
+  await page.getByRole('button', { name: 'Ja, skapa licensavgift' }).click()
+  expect((await request).url()).toContain(`/admin/licenses/${user.id}/2027`)
+
+  await expect(row.getByTestId('license-2027').locator('input')).not.toBeChecked()
+})
+
+test('Only the fees for the current year are shown when the old year is closed', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-03-01T12:00:00'))
+  await login(page, { role: 'admin' })
+
+  await page.goto('/admin/accounts')
+  await expect(page.getByRole('columnheader', { name: /avg\. \d{4}/ })).toHaveText([
+    'Licens.avg. 2027',
+    'Medl.avg. 2027',
+  ])
+})
 
 test('The admin can see when and how a member signed in', async ({ page }) => {
   await login(page, { role: 'admin' })

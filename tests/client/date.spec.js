@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { getISOWeek, getSwedishMonthName, upcomingMondays } from '../../resources/js/utils/date'
+import { getISOWeek, getSwedishMonthName, upcomingMondays, yearsWithFees } from '../../resources/js/utils/date'
 
 describe('date utils', () => {
+  describe('yearsWithFees', () => {
+    it.each([
+      ['30 November', new Date(2026, 10, 30, 23, 59), [2026]],
+      ['1 December', new Date(2026, 11, 1), [2026, 2027]],
+      ['31 December', new Date(2026, 11, 31, 23, 59), [2026, 2027]],
+      ['1 January', new Date(2027, 0, 1), [2026, 2027]],
+      ['28 February', new Date(2027, 1, 28, 23, 59), [2026, 2027]],
+      ['1 March', new Date(2027, 2, 1), [2027]],
+    ])('on %s', (_, date, years) => {
+      expect(yearsWithFees(date)).toEqual(years)
+    })
+  })
+
   describe('getISOWeek', () => {
     it('should return the correct week number for a date in January', () => {
       const date = new Date(2025, 0, 1)
