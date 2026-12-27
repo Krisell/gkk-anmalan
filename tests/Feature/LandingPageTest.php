@@ -5,7 +5,7 @@ use App\Models\User;
 test('the text of the landing page is in the HTML, without JavaScript', function () {
     $this->get('/')
         ->assertOk()
-        ->assertSeeInOrder(['<h1', 'Kraftsportklubb', 'Prova på-tävling i styrkelyft', 'Styrka kommer från gemenskap', 'Marklyft'], false)
+        ->assertSeeInOrder(['<h1', 'Styrkelyft i Göteborg', 'Kraftsportklubb', '</h1>', 'Prova på-tävling i styrkelyft', 'Styrka kommer från gemenskap', 'Marklyft'], false)
         ->assertSee('href="/prova-pa"', false)
         ->assertDontSee('Logga ut');
 });

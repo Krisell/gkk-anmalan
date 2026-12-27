@@ -31,13 +31,16 @@
 
   <div class="mx-auto flex max-w-7xl flex-col justify-end px-4 pt-14 pb-14 sm:min-h-[clamp(480px,64svh,680px)] sm:px-6 sm:pt-20 sm:pb-24 lg:px-8">
     <div class="landing-rise max-w-3xl">
-      <div class="mb-6 inline-flex items-center gap-2 rounded-full bg-white/20 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.15em] sm:text-xs sm:tracking-[0.25em] text-white shadow-sm ring-1 ring-white/40 backdrop-blur-md">
-        <span class="h-1.5 w-1.5 rounded-full bg-white"></span>
-        Styrkelyft i Göteborg sedan 1933
-      </div>
-      <h1 class="text-[2.75rem] font-extrabold leading-[0.95] tracking-tight text-white drop-shadow-lg sm:text-6xl lg:text-7xl">
-        Göteborg<br>
-        Kraftsportklubb
+      {{-- What people search for is part of the heading, though it looks like a label above it. --}}
+      <h1>
+        <span class="mb-6 inline-flex items-center gap-2 rounded-full bg-white/20 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.15em] sm:text-xs sm:tracking-[0.25em] text-white shadow-sm ring-1 ring-white/40 backdrop-blur-md">
+          <span class="h-1.5 w-1.5 rounded-full bg-white"></span>
+          Styrkelyft i Göteborg sedan 1933
+        </span>
+        <span class="block text-[2.75rem] font-extrabold leading-[0.95] tracking-tight text-white drop-shadow-lg sm:text-6xl lg:text-7xl">
+          Göteborg<br>
+          Kraftsportklubb
+        </span>
       </h1>
       <p class="mt-6 max-w-xl text-lg leading-relaxed text-white/85 sm:text-xl">
         Knäböj, bänkpress och marklyft – från motionärer till elitaktiva på högsta nivå. Vi tränar tillsammans och hjälper varandra.
