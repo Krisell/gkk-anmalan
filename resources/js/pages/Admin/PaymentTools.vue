@@ -25,13 +25,25 @@
     <!-- Generate License Payments -->
     <ToolCard
       title="Generera licensavgifter"
-      description="Skapar SSF-licensbetalningar för tävlingsregistrerade användare."
+      description="Skapar SSF-licensbetalningar för tävlingsregistrerade användare, för alla årets tävlingar eller en av dem."
     >
-      <div class="flex gap-4 items-end mb-4">
+      <div class="flex flex-wrap gap-4 items-end mb-4">
         <div class="flex flex-col gap-1">
           <label class="text-sm font-medium text-gray-700">År</label>
-          <select v-model="licenses.year" class="input-field">
+          <select v-model="licenses.year" @change="changeLicenseYear" class="input-field">
             <option v-for="y in yearOptions" :key="y" :value="y">{{ y }}</option>
+          </select>
+        </div>
+        <div class="flex flex-col gap-1">
+          <label for="license-competition" class="text-sm font-medium text-gray-700">Tävling</label>
+          <select
+            id="license-competition"
+            v-model="licenses.competition_id"
+            @change="resetTool('licenses')"
+            class="input-field"
+          >
+            <option value="">Alla tävlingar {{ licenses.year }}</option>
+            <option v-for="c in licenseCompetitions" :key="c.id" :value="c.id">{{ c.name }} ({{ c.date }})</option>
           </select>
         </div>
         <button @click="preview('licenses')" :disabled="licenses.loading" class="btn-secondary">
@@ -228,7 +240,7 @@ export default {
     const currentYear = new Date().getFullYear()
     return {
       memberships: { ...defaultToolState(), year: currentYear },
-      licenses: { ...defaultToolState(), year: currentYear },
+      licenses: { ...defaultToolState(), year: currentYear, competition_id: '' },
       competitionPayments: { ...defaultToolState(), competition_id: '', senior_amount: '', junior_amount: '' },
       syncCustomers: { ...defaultToolState(), streamLog: [] },
       createInvoices: { ...defaultToolState(), type: 'MEMBERSHIP', year: currentYear, streamLog: [] },
@@ -241,6 +253,9 @@ export default {
     yearOptions() {
       const y = new Date().getFullYear()
       return [y + 1, y, y - 1]
+    },
+    licenseCompetitions() {
+      return this.competitions.filter((competition) => competition.date?.startsWith(`${this.licenses.year}-`))
     },
     csrfToken() {
       const el = document.querySelector('meta[name="csrf-token"]')
@@ -255,6 +270,12 @@ export default {
       tool.error = null
       tool.progress = null
       if (tool.streamLog) tool.streamLog = []
+    },
+
+    // The preview is cleared when the choice changes, so that what is run is always what was previewed.
+    changeLicenseYear() {
+      this.licenses.competition_id = ''
+      this.resetTool('licenses')
     },
 
     async preview(name) {
@@ -397,7 +418,7 @@ export default {
         case 'memberships':
           return { year: this.memberships.year }
         case 'licenses':
-          return { year: this.licenses.year }
+          return { year: this.licenses.year, competition_id: this.licenses.competition_id || null }
         case 'competitionPayments':
           return {
             competition_id: this.competitionPayments.competition_id,

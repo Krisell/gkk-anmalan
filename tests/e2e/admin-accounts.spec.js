@@ -53,6 +53,31 @@ test('The admin can mark and unmark payments', async ({ page }) => {
   await expect(page.getByText(`Medlemsavgiften för ${name} har markerats som obetald`)).toBeVisible()
 })
 
+for (const { today, year } of [
+  { today: '2026-11-30', year: 2026 },
+  { today: '2026-12-28', year: 2027 },
+  { today: '2027-01-02', year: 2027 },
+]) {
+  test(`The admin can create a license fee for ${year} on ${today}`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date(`${today}T12:00:00`))
+    await login(page, { role: 'admin' })
+    const user = await create(page, 'User')
+
+    await page.goto('/admin/accounts')
+    await expect(page.getByText(`Licens.avg. ${year}`)).toBeVisible()
+
+    const license = page.getByRole('row', { name: `${user.first_name} ${user.last_name}` }).getByTestId('license')
+    await license.locator('.fa-plus-circle').click()
+    await expect(page.getByText(`skapa licensavgift ${year} för ${user.email}`)).toBeVisible()
+
+    const request = page.waitForRequest((request) => request.method() === 'POST')
+    await page.getByRole('button', { name: 'Ja, skapa licensavgift' }).click()
+    expect((await request).url()).toContain(`/admin/licenses/${user.id}/${year}`)
+
+    await expect(license.locator('label')).toBeVisible()
+  })
+}
+
 test('The admin can see when and how a member signed in', async ({ page }) => {
   await login(page, { role: 'admin' })
   const user = await create(page, 'User')

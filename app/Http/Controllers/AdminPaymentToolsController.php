@@ -47,6 +47,7 @@ class AdminPaymentToolsController extends Controller
         return response()->json([
             'count' => $users->count(),
             'message' => "{$users->count()} aktiva medlemmar saknar medlemsavgift för {$year}.",
+            'warnings' => $this->missingBirthYearMessages($year),
         ]);
     }
 
@@ -66,6 +67,7 @@ class AdminPaymentToolsController extends Controller
         return response()->json([
             'message' => "{$count} medlemsavgifter skapade för {$year}.",
             'count' => $count,
+            'failures' => $this->missingBirthYearMessages($year),
         ]);
     }
 
@@ -73,19 +75,27 @@ class AdminPaymentToolsController extends Controller
 
     public function previewGenerateLicenses(Request $request)
     {
+        $request->validate(['competition_id' => 'nullable|integer']);
+
         $year = $request->input('year', now()->year);
-        $users = $this->usersNeedingLicense($year);
+        $competitionId = $request->input('competition_id');
+        $users = $this->usersNeedingLicense($year, $competitionId);
+
+        $competition = $competitionId ? Competition::findOrFail($competitionId) : null;
+        $registered = $competition ? "användare anmälda till {$competition->name}" : 'tävlingsregistrerade användare';
 
         return response()->json([
             'count' => $users->count(),
-            'message' => "{$users->count()} tävlingsregistrerade användare saknar licens för {$year}.",
+            'message' => "{$users->count()} {$registered} saknar licens för {$year}.",
         ]);
     }
 
     public function executeGenerateLicenses(Request $request)
     {
+        $request->validate(['competition_id' => 'nullable|integer']);
+
         $year = $request->input('year', now()->year);
-        $users = $this->usersNeedingLicense($year);
+        $users = $this->usersNeedingLicense($year, $request->input('competition_id'));
 
         foreach ($users as $user) {
             SSFLicense::createFor($user, $year);
@@ -530,9 +540,34 @@ class AdminPaymentToolsController extends Controller
     // --- Shared query helpers ---
 
     /**
+     * The fee depends on the member's age, so those without a birth year are left out.
+     *
      * @return Collection<int, User>
      */
     private function membersEligibleForPayment(mixed $year): Collection
+    {
+        return $this->membersWithoutFee($year)->whereNotNull('birth_year')->get();
+    }
+
+    /**
+     * @return array<int, array{message: string}>
+     */
+    private function missingBirthYearMessages(mixed $year): array
+    {
+        return $this->membersWithoutFee($year)
+            ->whereNull('birth_year')
+            ->orderBy('first_name')
+            ->get()
+            ->map(fn (User $user) => [
+                'message' => "{$user->first_name} {$user->last_name} ({$user->email}) saknar födelseår och får ingen avgift.",
+            ])
+            ->all();
+    }
+
+    /**
+     * @return Builder<User>
+     */
+    private function membersWithoutFee(mixed $year): Builder
     {
         return User::whereNull('inactivated_at')
             ->where('is_honorary_member', false)
@@ -542,16 +577,19 @@ class AdminPaymentToolsController extends Controller
                     ->whereColumn('payments.user_id', 'users.id')
                     ->where('payments.type', 'MEMBERSHIP')
                     ->where('payments.year', $year);
-            })
-            ->get();
+            });
     }
 
     /**
+     * Those registered for any of the year's competitions, or only for the given one.
+     *
      * @return Collection<int, User>
      */
-    private function usersNeedingLicense(mixed $year): Collection
+    private function usersNeedingLicense(mixed $year, mixed $competitionId = null): Collection
     {
-        $yearCompetitions = Competition::whereBetween('date', ["{$year}-01-01", "{$year}-12-31"])->get();
+        $yearCompetitions = Competition::whereBetween('date', ["{$year}-01-01", "{$year}-12-31"])
+            ->when($competitionId !== null, fn ($query) => $query->whereKey($competitionId))
+            ->get();
         $registeredUserIds = $yearCompetitions->flatMap(function ($competition) {
             return $competition->registrations->where('status', true)->pluck('user_id');
         })->unique();

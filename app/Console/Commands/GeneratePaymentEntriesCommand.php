@@ -124,6 +124,13 @@ class GeneratePaymentEntriesCommand extends Command
                 continue;
             }
 
+            // The fee depends on the member's age
+            if ($user->birth_year === null) {
+                $this->warn("{$user->email} has no birth year so no payment was created.");
+
+                continue;
+            }
+
             $count++;
 
             MembershipFee::createFor($user, $year);
