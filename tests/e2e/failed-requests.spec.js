@@ -167,7 +167,7 @@ test('A payment that could not be saved is shown as not paid', async ({ page }) 
   await page.goto('/admin/accounts')
   const cell = page
     .getByRole('row', { name: `${member.first_name} ${member.last_name}` })
-    .getByTestId('membership-current-year')
+    .getByTestId(`membership-${new Date().getFullYear()}`)
   await cell.locator('label').click()
 
   await expect(toasts(page)).toHaveText(NOT_SAVED)

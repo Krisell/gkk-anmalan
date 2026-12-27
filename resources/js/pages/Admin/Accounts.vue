@@ -167,14 +167,18 @@
                     Antal besök
                   </th>
                   <th
+                    v-for="year in feeYears"
+                    :key="`license-${year}`"
                     class="px-6 py-3 border-b border-gray-200 bg-gray-50 text-center text-xs leading-4 font-medium text-gray-500 uppercase tracking-wider"
                   >
-                    Licens.avg. {{ getLicenseYear() }}
+                    Licens.avg. {{ year }}
                   </th>
                   <th
+                    v-for="year in feeYears"
+                    :key="`membership-${year}`"
                     class="px-6 py-3 border-b border-gray-200 bg-gray-50 text-center text-xs leading-4 font-medium text-gray-500 uppercase tracking-wider"
                   >
-                    Medl.avg. {{ getCurrentYear() }}
+                    Medl.avg. {{ year }}
                   </th>
                   <th v-show="!treasurerMode" class="px-6 py-3 border-b border-gray-200 bg-gray-50"></th>
                 </tr>
@@ -309,29 +313,33 @@
                     {{ account.visits }}
                   </td>
                   <td
-                    data-testid="license"
+                    v-for="year in feeYears"
+                    :key="`license-${year}`"
+                    :data-testid="`license-${year}`"
                     class="px-6 py-2 whitespace-no-wrap border-b border-gray-200 text-sm leading-5 text-gray-500 text-center"
                   >
                     <ToggleButton
-                      v-if="showPaymentToggle(account, getLicenseYear(), 'SSFLICENSE')"
-                      @update:modelValue="updatePayment(account, getLicenseYear(), 'SSFLICENSE')"
-                      :modelValue="hasPaid(account, getLicenseYear(), 'SSFLICENSE')"
+                      v-if="showPaymentToggle(account, year, 'SSFLICENSE')"
+                      @update:modelValue="updatePayment(account, year, 'SSFLICENSE')"
+                      :modelValue="hasPaid(account, year, 'SSFLICENSE')"
                     />
                     <i
                       v-else
-                      @click="confirmCreateMissingLicense(account, getLicenseYear())"
+                      @click="confirmCreateMissingLicense(account, year)"
                       class="fa fa-plus-circle cursor-pointer transition hover:scale-125"
                     ></i>
                   </td>
                   <td
-                    data-testid="membership-current-year"
+                    v-for="year in feeYears"
+                    :key="`membership-${year}`"
+                    :data-testid="`membership-${year}`"
                     class="px-6 py-2 whitespace-no-wrap border-b border-gray-200 text-sm leading-5 text-gray-500 text-center"
                   >
                     <span v-if="account.is_honorary_member" class="text-xs italic">Hedersmedlem</span>
                     <ToggleButton
-                      v-else-if="showPaymentToggle(account, getCurrentYear(), 'MEMBERSHIP')"
-                      @update:modelValue="updatePayment(account, getCurrentYear(), 'MEMBERSHIP')"
-                      :modelValue="hasPaid(account, getCurrentYear(), 'MEMBERSHIP')"
+                      v-else-if="showPaymentToggle(account, year, 'MEMBERSHIP')"
+                      @update:modelValue="updatePayment(account, year, 'MEMBERSHIP')"
+                      :modelValue="hasPaid(account, year, 'MEMBERSHIP')"
                     />
                   </td>
                   <td
@@ -668,7 +676,7 @@ import ToggleButton from '@/components/ui/ToggleButton.vue'
 import Modal from '@/components/ui/Modal.vue'
 import Button from '@/components/ui/Button.vue'
 import Date from '@/modules/Date.js'
-import { formatDateTime } from '@/utils/date.js'
+import { formatDateTime, yearsWithFees } from '@/utils/date.js'
 
 export default {
   components: { Link, Breadcrumbs, Button, ToggleButton, Modal },
@@ -730,6 +738,9 @@ export default {
     window.removeEventListener('scroll', this.handleScrollCloseFilters, true)
   },
   computed: {
+    feeYears() {
+      return yearsWithFees(new window.Date())
+    },
     filteredSortedActiveAccounts() {
       let accounts = this.sortedActiveAccounts
 
@@ -885,15 +896,6 @@ export default {
         // Lets the admin try again, if it failed.
         onFinish: () => (this.grantStatus = ''),
       }
-    },
-    getCurrentYear() {
-      return new window.Date().getFullYear()
-    },
-    /** Licenses for the new year's first competitions are paid before New Year, so December shows the next year. */
-    getLicenseYear() {
-      const now = new window.Date()
-
-      return now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear()
     },
     presentTotal(registrations) {
       return registrations.filter((registration) => registration.presence_confirmed).length
@@ -1110,7 +1112,7 @@ export default {
                 { value: 'Epost', type: 'string' },
                 { value: 'Födelseår', type: 'string' },
                 { value: 'Licensnummer', type: 'string' },
-                { value: 'Har betalt medlemsavgift för ' + this.getCurrentYear(), type: 'string' },
+                ...this.feeYears.map((year) => ({ value: `Har betalt medlemsavgift för ${year}`, type: 'string' })),
                 { value: 'Registreringsdatum', type: 'string' },
                 { value: 'Senaste besök', type: 'string' },
                 { value: 'Antal besök', type: 'string' },
@@ -1121,14 +1123,14 @@ export default {
                   { value: user.email, type: 'string' },
                   { value: user.birth_year, type: 'string' },
                   { value: user.licence_number, type: 'string' },
-                  {
+                  ...this.feeYears.map((year) => ({
                     value: user.is_honorary_member
                       ? 'Hedersmedlem'
-                      : this.hasPaid(user, this.getCurrentYear(), 'MEMBERSHIP')
+                      : this.hasPaid(user, year, 'MEMBERSHIP')
                         ? 'Ja'
                         : 'Nej',
                     type: 'string',
-                  },
+                  })),
                   { value: this.dateString(user.created_at), type: 'string' },
                   { value: this.dateString(user.last_visited_at), type: 'string' },
                   { value: user.visits, type: 'string' },

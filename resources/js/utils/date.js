@@ -80,3 +80,19 @@ export function upcomingMondays(from, count) {
 export function formatDateTime(date) {
   return new Date(date).toLocaleString('sv-SE', { dateStyle: 'medium', timeStyle: 'short' })
 }
+
+/**
+ * The years whose fees are followed up. From December to February both the old and the new year are included: fees for
+ * the new year are already being paid, and the books for the old one are not closed.
+ *
+ * @param {Date} date
+ * @return {number[]} - E.g. [2026, 2027] in December 2026
+ */
+export function yearsWithFees(date) {
+  const year = date.getFullYear()
+
+  if (date.getMonth() === 11) return [year, year + 1]
+  if (date.getMonth() <= 1) return [year - 1, year]
+
+  return [year]
+}
