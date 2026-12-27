@@ -210,6 +210,41 @@ test('execute memberships does not create duplicates', function () {
     expect(Payment::where('user_id', $user->id)->where('type', 'MEMBERSHIP')->count())->toBe(1);
 });
 
+test('memberships skips members without a birth year and tells who they are', function () {
+    loginAdmin(); // admin user is also eligible
+
+    $user = User::factory()->create([
+        'first_name' => 'Anna',
+        'last_name' => 'Andersson',
+        'email' => 'anna@example.com',
+        'birth_year' => null,
+    ]);
+    User::factory()->inactivated()->create(['birth_year' => null]);
+    User::factory()->honorary()->create(['birth_year' => null]);
+
+    $messages = [['message' => 'Anna Andersson (anna@example.com) saknar födelseår och får ingen avgift.']];
+
+    $this->postJson('/admin/payment-tools/generate-memberships/preview', ['year' => 2027])
+        ->assertOk()
+        ->assertJson(['count' => 1])
+        ->assertJsonPath('warnings', $messages);
+
+    $this->postJson('/admin/payment-tools/generate-memberships/execute', ['year' => 2027])
+        ->assertOk()
+        ->assertJson(['count' => 1])
+        ->assertJsonPath('failures', $messages);
+
+    $this->assertDatabaseMissing(Payment::class, ['user_id' => $user->id]);
+
+    $user->update(['birth_year' => 1990]);
+
+    $this->postJson('/admin/payment-tools/generate-memberships/execute', ['year' => 2027])
+        ->assertOk()
+        ->assertJson(['count' => 1, 'failures' => []]);
+
+    $this->assertDatabaseHas(Payment::class, ['user_id' => $user->id, 'year' => 2027, 'sek_amount' => 1500]);
+});
+
 // --- Generate License Payments: Preview ---
 
 test('preview licenses returns count of users needing licenses', function () {
@@ -317,6 +352,68 @@ test('execute licenses creates license payments using SSFLicense class', functio
         'sek_amount' => 300,
         'modifier' => 'YOUTH',
     ]);
+});
+
+test('licenses can be created for the members registered for one competition', function () {
+    loginAdmin();
+
+    [$first, $second] = [
+        Competition::factory()->create(['date' => '2027-01-23', 'name' => 'Serie 1']),
+        Competition::factory()->create(['date' => '2027-05-08', 'name' => 'Serie 2']),
+    ];
+    [$inFirst, $inBoth, $inSecond, $declined] = User::factory(4)->create();
+
+    foreach ([[$inFirst, $first], [$inBoth, $first], [$inBoth, $second], [$inSecond, $second]] as [$user, $competition]) {
+        CompetitionRegistration::factory()->create([
+            'user_id' => $user->id,
+            'competition_id' => $competition->id,
+            'status' => true,
+        ]);
+    }
+
+    CompetitionRegistration::factory()->create([
+        'user_id' => $declined->id,
+        'competition_id' => $first->id,
+        'status' => false,
+    ]);
+
+    $params = ['year' => 2027, 'competition_id' => $first->id];
+
+    $this->postJson('/admin/payment-tools/generate-licenses/preview', $params)
+        ->assertOk()
+        ->assertJson(['count' => 2, 'message' => '2 användare anmälda till Serie 1 saknar licens för 2027.']);
+
+    $this->postJson('/admin/payment-tools/generate-licenses/execute', $params)->assertOk()->assertJson(['count' => 2]);
+
+    expect(Payment::where('type', 'SSFLICENSE')->where('year', 2027)->pluck('user_id')->sort()->values()->all())
+        ->toBe([$inFirst->id, $inBoth->id]);
+
+    // The one in both competitions has already got their license
+    $this->postJson('/admin/payment-tools/generate-licenses/execute', ['year' => 2027, 'competition_id' => $second->id])
+        ->assertOk()
+        ->assertJson(['count' => 1]);
+
+    expect(Payment::where('type', 'SSFLICENSE')->where('user_id', $inBoth->id)->count())->toBe(1);
+    $this->assertDatabaseHas(Payment::class, ['user_id' => $inSecond->id, 'type' => 'SSFLICENSE', 'year' => 2027]);
+});
+
+test('licenses are not created for a competition in another year, or for a choice that is not a competition', function () {
+    loginAdmin();
+
+    $competition = Competition::factory()->create(['date' => '2026-06-01']);
+    CompetitionRegistration::factory()->create([
+        'user_id' => User::factory()->create()->id,
+        'competition_id' => $competition->id,
+        'status' => true,
+    ]);
+
+    $url = '/admin/payment-tools/generate-licenses/execute';
+
+    $this->postJson($url, ['year' => 2027, 'competition_id' => $competition->id])->assertOk()->assertJson(['count' => 0]);
+    $this->postJson($url, ['year' => 2026, 'competition_id' => 0])->assertOk()->assertJson(['count' => 0]);
+    $this->postJson($url, ['year' => 2026, 'competition_id' => 'all'])->assertStatus(422);
+
+    $this->assertDatabaseCount(Payment::class, 0);
 });
 
 // --- Create Competition Payments: Preview ---

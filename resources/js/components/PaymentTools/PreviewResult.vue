@@ -4,6 +4,11 @@
     class="bg-blue-50 border border-blue-200 rounded-md p-4 mb-4"
   >
     <p class="text-sm text-blue-800">{{ tool.previewData.message }}</p>
+    <ul v-if="tool.previewData.warnings?.length" class="mt-3 max-h-40 overflow-y-auto text-xs text-amber-800">
+      <li v-for="(entry, i) in tool.previewData.warnings" :key="i" class="py-0.5">
+        <i class="fa fa-exclamation-triangle mr-1"></i> {{ entry.message }}
+      </li>
+    </ul>
     <button
       v-if="tool.previewData.count > 0"
       @click="$emit('execute')"

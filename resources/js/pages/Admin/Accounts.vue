@@ -169,7 +169,7 @@
                   <th
                     class="px-6 py-3 border-b border-gray-200 bg-gray-50 text-center text-xs leading-4 font-medium text-gray-500 uppercase tracking-wider"
                   >
-                    Licens.avg. 2026
+                    Licens.avg. {{ getLicenseYear() }}
                   </th>
                   <th
                     class="px-6 py-3 border-b border-gray-200 bg-gray-50 text-center text-xs leading-4 font-medium text-gray-500 uppercase tracking-wider"
@@ -309,16 +309,17 @@
                     {{ account.visits }}
                   </td>
                   <td
+                    data-testid="license"
                     class="px-6 py-2 whitespace-no-wrap border-b border-gray-200 text-sm leading-5 text-gray-500 text-center"
                   >
                     <ToggleButton
-                      v-if="showPaymentToggle(account, 2026, 'SSFLICENSE')"
-                      @update:modelValue="updatePayment(account, 2026, 'SSFLICENSE')"
-                      :modelValue="hasPaid(account, 2026, 'SSFLICENSE')"
+                      v-if="showPaymentToggle(account, getLicenseYear(), 'SSFLICENSE')"
+                      @update:modelValue="updatePayment(account, getLicenseYear(), 'SSFLICENSE')"
+                      :modelValue="hasPaid(account, getLicenseYear(), 'SSFLICENSE')"
                     />
                     <i
                       v-else
-                      @click="confirmCreateMissingLicense(account, 2026)"
+                      @click="confirmCreateMissingLicense(account, getLicenseYear())"
                       class="fa fa-plus-circle cursor-pointer transition hover:scale-125"
                     ></i>
                   </td>
@@ -500,7 +501,7 @@
 
     <Modal
       ref="createMissingLicenseModal"
-      :title="`Är du säker på att du vill skapa licensavgift för ${selectedAccount && selectedAccount.email}?`"
+      :title="`Är du säker på att du vill skapa licensavgift ${selectedYear} för ${selectedAccount && selectedAccount.email}?`"
     >
       <template #footer="{ close }">
         <div class="flex gap-2 items-center justify-center mt-4">
@@ -887,6 +888,12 @@ export default {
     },
     getCurrentYear() {
       return new window.Date().getFullYear()
+    },
+    /** Licenses for the new year's first competitions are paid before New Year, so December shows the next year. */
+    getLicenseYear() {
+      const now = new window.Date()
+
+      return now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear()
     },
     presentTotal(registrations) {
       return registrations.filter((registration) => registration.presence_confirmed).length

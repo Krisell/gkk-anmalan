@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { test, login } from './helpers.ts'
+import { test, login, create } from './helpers.ts'
 
 test('Fortnox sync runs through all records by calling the endpoint repeatedly', async ({ page }) => {
   await login(page, { role: 'admin' })
@@ -96,4 +96,71 @@ test('Fortnox tools continue after a row that failed and show why it failed', as
 
   expect(requests.map((request) => request.after_id)).toEqual([undefined, 11, 15])
   expect(requests.every((request) => request.type === 'MEMBERSHIP')).toBe(true)
+})
+
+test('License fees can be created for one competition', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-28T12:00:00'))
+  await login(page, { role: 'admin' })
+
+  const name = `Serietävling ${Date.now()}`
+  const [competition] = [
+    await create(page, 'Competition', { name, date: '2027-05-08', show_status: 'show' }),
+    await create(page, 'Competition', { name: `${name} förra året`, date: '2026-05-09', show_status: 'show' }),
+  ]
+  for (const competitor of [await create(page, 'User'), await create(page, 'User')]) {
+    await create(page, 'CompetitionRegistration', {
+      user_id: competitor.id,
+      competition_id: competition.id,
+      status: true,
+    })
+  }
+
+  await page.goto('/admin/payment-tools')
+
+  const card = page.locator('.bg-white').filter({ hasText: 'Generera licensavgifter' })
+  await card.getByText('Generera licensavgifter').click()
+  await card.getByRole('combobox').first().selectOption('2027')
+
+  const competitions = card.getByLabel('Tävling')
+  await expect(competitions.getByRole('option', { name: 'Alla tävlingar 2027' })).toBeAttached()
+  await expect(competitions.getByRole('option', { name: `${name} (2027-05-08)` })).toBeAttached()
+  await expect(competitions.getByRole('option', { name: `${name} förra året` })).not.toBeAttached()
+
+  await competitions.selectOption(String(competition.id))
+  await card.getByRole('button', { name: 'Förhandsgranska' }).click()
+  const preview = card.getByText(`2 användare anmälda till ${name} saknar licens för 2027.`)
+  await expect(preview).toBeVisible()
+
+  // What was previewed is no longer what would be run
+  await competitions.selectOption('')
+  await expect(preview).toBeHidden()
+
+  await competitions.selectOption(String(competition.id))
+  await card.getByRole('button', { name: 'Förhandsgranska' }).click()
+  await card.getByRole('button', { name: 'Kör' }).click()
+
+  await expect(card.getByText('2 licensavgifter skapade för 2027.')).toBeVisible()
+})
+
+test('Members without a birth year are listed before the membership fees are created', async ({ page }) => {
+  await login(page, { role: 'admin' })
+
+  await page.route('**/admin/payment-tools/generate-memberships/preview', (route) => {
+    return route.fulfill({
+      json: {
+        count: 2,
+        message: '2 aktiva medlemmar saknar medlemsavgift för 2027.',
+        warnings: [{ message: 'Anna Andersson (anna@example.com) saknar födelseår och får ingen avgift.' }],
+      },
+    })
+  })
+
+  await page.goto('/admin/payment-tools')
+
+  const card = page.locator('.bg-white').filter({ hasText: 'Generera medlemsavgifter' })
+  await card.getByText('Generera medlemsavgifter').click()
+  await card.getByRole('button', { name: 'Förhandsgranska' }).click()
+
+  await expect(card.getByText('Anna Andersson (anna@example.com) saknar födelseår')).toBeVisible()
+  await expect(card.getByRole('button', { name: 'Kör' })).toBeVisible()
 })
