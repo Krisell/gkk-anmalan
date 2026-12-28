@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Competition;
 use App\Models\Event;
 use App\Models\User;
+use App\Models\YearPlanItem;
 use App\Notifications\PushMessage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Notifications\Channels\DatabaseChannel;
@@ -140,6 +141,29 @@ class PushNotifications
             \trim("{$event->name}. ".self::details($event)),
             "/events/{$event->id}",
         );
+    }
+
+    /**
+     * To the admins, about what is not done in the plan for the year.
+     *
+     * @param  Collection<int, array{YearPlanItem, int}>  $deadlines  Each with the year it is about
+     */
+    public static function yearPlanDeadlines(Collection $deadlines): PushMessage
+    {
+        if ($deadlines->count() > 1) {
+            $names = $deadlines->map(fn (array $deadline) => $deadline[0]->title)->join(', ', ' och ');
+
+            return self::message("{$deadlines->count()} saker i årshjulet närmar sig", "{$names}.", '/admin/year-plan');
+        }
+
+        [$item, $year] = $deadlines->firstOrFail();
+        ['starts_on' => $from, 'ends_on' => $to, 'approximate' => $approximate] = $item->datesIn($year);
+
+        return self::message("Årshjulet: {$item->title}", match (true) {
+            $approximate => 'Ungefärlig tid: '.self::day($from).' till '.self::day($to).'. Inte klart än.',
+            $from->equalTo($to) => Str::ucfirst(self::day($to)).'. Inte klart än.',
+            default => Str::ucfirst(self::day($from)).' till '.self::day($to).'. Inte klart än.',
+        }, '/admin/year-plan');
     }
 
     /**

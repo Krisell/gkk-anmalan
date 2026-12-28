@@ -20,6 +20,7 @@ test('the scheduled tasks run at fixed UTC times', function () {
         '20 6 * * * php artisan gkk:notify-members',
         '20 6 * * * php artisan gkk:publish-slideshow',
         '20 6 * * * php artisan gkk:remind-cleaners',
+        '20 6 * * * php artisan gkk:remind-of-year-plan',
         '30 12 * * * php artisan fortnox:verify-payment --all',
         '30 6 * * * php artisan fortnox:verify-payment --all',
     ]);

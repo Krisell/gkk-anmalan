@@ -26,7 +26,7 @@
           >
             <DialogPanel
               class="relative transform overflow-hidden rounded-lg bg-white px-4 pb-4 pt-5 text-left shadow-xl transition-all sm:my-8 sm:w-full sm:p-6"
-              :class="size === 'lg' ? 'sm:max-w-lg' : 'sm:max-w-sm'"
+              :class="size === 'lg' ? 'w-full sm:max-w-lg' : 'sm:max-w-sm'"
             >
               <div>
                 <div class="mt-3 text-center sm:mt-5">

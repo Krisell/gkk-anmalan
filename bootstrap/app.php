@@ -103,6 +103,9 @@ return Application::configure(basePath: \dirname(__DIR__))
         // Push notifications to the members in PUSH_NOTIFICATIONS_FOR (see docs/notifications.md).
         $schedule->command('gkk:notify-members')->dailyAt('06:20')->timezone('UTC');
 
+        // Notifications to the admins about the important deadlines in the plan for the year.
+        $schedule->command('gkk:remind-of-year-plan')->dailyAt('06:20')->timezone('UTC');
+
         // New club records from data.styrkelyft.se, before the publish below (adding one also publishes the slideshow).
         $schedule->command('gkk:import-club-records')->dailyAt('06:20')->timezone('UTC');
 

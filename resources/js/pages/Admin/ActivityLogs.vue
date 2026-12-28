@@ -107,6 +107,7 @@
 <script>
 import Breadcrumbs from '@/components/ui/Breadcrumbs.vue'
 import CompetitionAdminTasks from '@/modules/CompetitionAdminTasks.js'
+import { describeLog, LOG_ACTIONS } from '@/utils/yearPlan.js'
 
 export default {
   components: { Breadcrumbs },
@@ -146,10 +147,12 @@ export default {
           const performedBy = l.performer ? `${l.performer.first_name} ${l.performer.last_name}`.toLowerCase() : ''
           const affectedUser = l.user ? `${l.user.first_name} ${l.user.last_name}`.toLowerCase() : ''
           const competitionName = (this.taskData(l)?.competition_name || '').toLowerCase()
+          const yearPlan = l.action in LOG_ACTIONS ? this.taskDetails(l).toLowerCase() : ''
           return (
             performedBy.includes(searchLower) ||
             affectedUser.includes(searchLower) ||
-            competitionName.includes(searchLower)
+            competitionName.includes(searchLower) ||
+            yearPlan.includes(searchLower)
           )
         })
       }
@@ -180,6 +183,7 @@ export default {
         'result-deletion': 'Resultat borttaget',
         'competition-admin-task-created': 'Tävlingsuppgift skapad',
         'competition-admin-task-updated': 'Tävlingsuppgift uppdaterad',
+        ...LOG_ACTIONS,
       }
       return labels[action] || action
     },
@@ -201,7 +205,10 @@ export default {
         'result-deletion': 'bg-red-100 text-red-800',
         'competition-admin-task-created': 'bg-blue-100 text-blue-800',
         'competition-admin-task-updated': 'bg-blue-100 text-blue-800',
+        'year-plan-completed': 'bg-green-100 text-green-800',
+        'year-plan-deleted': 'bg-red-100 text-red-800',
       }
+      if (!classes[action] && action in LOG_ACTIONS) return 'bg-blue-100 text-blue-800'
       return classes[action] || 'bg-gray-100 text-gray-800'
     },
     taskData(log) {
@@ -212,6 +219,8 @@ export default {
       return typeof log.data === 'string' ? JSON.parse(log.data) : log.data
     },
     taskDetails(log) {
+      if (log.action in LOG_ACTIONS) return describeLog(JSON.parse(log.data))
+
       const data = this.taskData(log)
       if (!data) {
         return log.data || '-'
