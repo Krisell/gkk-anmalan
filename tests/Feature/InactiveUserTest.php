@@ -1,6 +1,7 @@
 <?php
 
 use App\Mail\ExitSurveyMail;
+use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia;
@@ -52,6 +53,30 @@ test('an_administrator_can_reactivate_a_user_account', function () {
 
     $this->post("/admin/accounts/reactivate/{$user->id}")->assertRedirect();
     $this->assertNull($user->fresh()->inactivated_at);
+});
+
+test('an_administrator_who_is_inactivated_is_not_an_administrator_when_reactivated', function (string $role) {
+    $user = User::factory()->create(['role' => $role]);
+    loginSuperadmin();
+
+    $this->post("/admin/accounts/inactivate/{$user->id}")->assertRedirect();
+    $this->post("/admin/accounts/reactivate/{$user->id}")->assertRedirect();
+
+    expect($user->fresh())->role->toBeNull()->inactivated_at->toBeNull();
+    $this->assertDatabaseHas(ActivityLog::class, [
+        'performed_by' => auth()->id(),
+        'action' => 'account-demotion',
+        'user_id' => $user->id,
+    ]);
+})->with(['admin', 'superadmin']);
+
+test('inactivating_a_member_does_not_log_a_removed_role', function () {
+    $user = User::factory()->create();
+    loginAdmin();
+
+    $this->post("/admin/accounts/inactivate/{$user->id}")->assertRedirect();
+
+    $this->assertDatabaseMissing(ActivityLog::class, ['action' => 'account-demotion']);
 });
 
 test('exit_survey_email_is_sent_when_sendSurveyEmail_is_true', function () {

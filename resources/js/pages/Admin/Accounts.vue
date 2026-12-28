@@ -547,6 +547,7 @@
       ref="inactivateModal"
       :title="`Är du säker på att du vill inaktivera kontot för ${selectedAccount && selectedAccount.email}?`"
     >
+      <p v-if="selectedAccount?.role" class="text-sm text-gray-500">Administratörsrollen tas också bort.</p>
       <template #footer="{ close }">
         <div class="flex flex-col gap-2 items-center justify-center mt-4">
           <Button @click="inactivateWithEmail" type="danger">Inaktivera och skicka enkät</Button>

@@ -98,8 +98,18 @@ class AccountController extends Controller
 
     public function inactivate(User $user, Request $request)
     {
+        if ($user->role) {
+            ActivityLog::create([
+                'performed_by' => auth()->id(),
+                'action' => 'account-demotion',
+                'user_id' => $user->id,
+            ]);
+        }
+
         $user->update([
             'inactivated_at' => now(),
+            // Otherwise an administrator would be one again if the account is reactivated.
+            'role' => null,
         ]);
 
         if ($request->boolean('sendSurveyEmail')) {
