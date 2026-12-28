@@ -174,6 +174,24 @@ test('The admin can inactivate a member without survey email', async ({ page }) 
   await page.getByTestId('inactive-accounts-table').getByText(`${user.first_name} ${user.last_name}`).click()
 })
 
+test('Inactivating an administrator tells that the role is removed', async ({ page }) => {
+  await login(page, { role: 'admin' })
+  const member = await create(page, 'User')
+  const admin = await create(page, 'User', { role: 'admin' })
+
+  await page.goto('/admin/accounts')
+
+  await page.getByTestId(`settings-${member.id}`).click()
+  await page.getByRole('button', { name: 'Inaktivera konto' }).click()
+  await expect(page.getByRole('button', { name: 'Inaktivera utan enkät' })).toBeVisible()
+  await expect(page.getByText('Administratörsrollen tas också bort.')).toHaveCount(0)
+
+  await page.reload()
+  await page.getByTestId(`settings-${admin.id}`).click()
+  await page.getByRole('button', { name: 'Inaktivera konto' }).click()
+  await expect(page.getByText('Administratörsrollen tas också bort.')).toBeVisible()
+})
+
 test('The admin can mark and unmark Ren Vinnare education completion', async ({ page }) => {
   await login(page, { role: 'admin' })
   const user = await create(page, 'User')
