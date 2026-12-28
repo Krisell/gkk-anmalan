@@ -148,7 +148,7 @@ class YearPlanController extends Controller
                 'description' => 'nullable|string|max:5000',
                 'repeats_yearly' => 'required|boolean',
                 'approximate' => 'required|boolean',
-                'remind_days_before' => 'nullable|integer|between:1,60',
+                'important' => 'required|boolean',
             ], ['title.required' => 'Fyll i vad det gäller.']),
             ...$this->validatedDates($request),
         ];

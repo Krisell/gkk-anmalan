@@ -22,8 +22,7 @@ export const SOURCES = {
 export const canBeDone = ({ item }) => !item.source
 
 /** Whether an important deadline has passed without being checked off. */
-export const isOverdue = ({ item, done, ends_on }, today) =>
-  Boolean(item.remind_days_before) && !done && ends_on < today
+export const isOverdue = ({ item, done, ends_on }, today) => Boolean(item.important) && !done && ends_on < today
 
 /** When the club started to use the plan. Nothing is shown before it. Months are written as in '2026-12'. */
 export const FIRST_MONTH = '2026-12'
@@ -186,7 +185,8 @@ export function describeLog({ title, year, before, after, imported, removed }) {
     ['namn', (item) => item.title],
     ['kategori', (item) => categoryOf(item).name],
     ['tid', when],
-    ['påminnelse', (item) => (item.remind_days_before ? `${item.remind_days_before} dagar innan` : 'ingen')],
+    // The number of days could be chosen at first.
+    ['viktig deadline', (item) => ((item.important ?? item.remind_days_before) ? 'ja' : 'nej')],
   ]
     .map(([name, valueOf]) => [name, valueOf(before), valueOf(after)])
     .filter(([, from, to]) => from !== to)
@@ -194,7 +194,7 @@ export function describeLog({ title, year, before, after, imported, removed }) {
   if ((before.description ?? '') !== (after.description ?? '')) changes.push('beskrivningen')
   if (before.dates.length > after.dates.length) changes.push('bestämda datum borttagna')
 
-  return `${title}: ${changes.join(', ')}`
+  return changes.length ? `${title}: ${changes.join(', ')}` : title
 }
 
 /**

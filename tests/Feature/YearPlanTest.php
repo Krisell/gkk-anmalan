@@ -26,6 +26,7 @@ function yearPlanPayload(array $attributes = []): array
         'ends_on' => '2027-04-30',
         'repeats_yearly' => true,
         'approximate' => true,
+        'important' => false,
         ...$attributes,
     ];
 }
@@ -136,7 +137,7 @@ test('competitions, events and annual meetings with a date are included', functi
             'repeats_yearly' => false,
             'approximate' => false,
             'dates' => [],
-            'remind_days_before' => null,
+            'important' => false,
             'done' => [],
         ])
         ->where('initialItems.1.url', "/admin/events/{$event->id}")
@@ -292,48 +293,54 @@ describe('the reminders', function () {
         $this->admin = User::factory()->admin()->create();
     });
 
-    test('an exact deadline: the chosen number of days before, and the day before', function () {
-        yearPlanItem(['approximate' => false, 'starts_on' => '2027-02-25', 'ends_on' => '2027-02-25', 'remind_days_before' => 14]);
+    test('an exact deadline: 7 days, 3 days and 1 day before', function () {
+        yearPlanItem(['approximate' => false, 'starts_on' => '2027-02-25', 'ends_on' => '2027-02-25', 'important' => true]);
 
-        expect(remindedOn($this->admin, '2027-01-20', '2027-03-10'))->toBe(['2027-02-11', '2027-02-24']);
+        expect(remindedOn($this->admin, '2027-01-20', '2027-03-10'))->toBe(['2027-02-18', '2027-02-22', '2027-02-24']);
     });
 
-    test('an approximate time: before it starts, and the day before it ends', function () {
-        yearPlanItem(['remind_days_before' => 7]);
+    test('an approximate time: counted from the last day of it', function () {
+        yearPlanItem(['important' => true]);
 
-        expect(remindedOn($this->admin, '2027-02-10', '2027-05-10'))->toBe(['2027-02-22', '2027-04-29']);
+        expect(remindedOn($this->admin, '2027-02-10', '2027-05-10'))->toBe(['2027-04-23', '2027-04-27', '2027-04-29']);
     });
 
     test('a decided date is used instead of the approximate time', function () {
-        yearPlanItem(['remind_days_before' => 7])
+        yearPlanItem(['important' => true])
             ->dates()->create(['year' => 2027, 'starts_on' => '2027-03-20', 'ends_on' => '2027-03-20']);
 
-        expect(remindedOn($this->admin, '2027-02-10', '2027-05-10'))->toBe(['2027-03-13', '2027-03-19']);
+        expect(remindedOn($this->admin, '2027-02-10', '2027-05-10'))->toBe(['2027-03-13', '2027-03-17', '2027-03-19']);
     });
 
     test('a deadline in January is reminded of in December', function () {
-        yearPlanItem(['approximate' => false, 'starts_on' => '2026-01-05', 'ends_on' => '2026-01-05', 'remind_days_before' => 14]);
+        yearPlanItem(['approximate' => false, 'starts_on' => '2026-01-05', 'ends_on' => '2026-01-05', 'important' => true]);
 
-        expect(remindedOn($this->admin, '2027-12-10', '2028-01-10'))->toBe(['2027-12-22', '2028-01-04']);
+        expect(remindedOn($this->admin, '2027-12-10', '2028-01-10'))->toBe(['2027-12-29', '2028-01-02', '2028-01-04']);
+    });
+
+    test('something added late is reminded of at once, and then on the usual days', function () {
+        yearPlanItem(['important' => true]);
+
+        expect(remindedOn($this->admin, '2027-04-25', '2027-05-10'))->toBe(['2027-04-25', '2027-04-27', '2027-04-29']);
     });
 
     test('nothing is sent about what is done, not important or over', function () {
-        $done = yearPlanItem(['remind_days_before' => 7]);
+        $done = yearPlanItem(['important' => true]);
         $done->statuses()->create(['year' => 2027, 'completed_at' => now()]);
         yearPlanItem();
 
         expect(remindedOn($this->admin, '2027-02-10', '2027-05-10'))->toBe([]);
 
-        yearPlanItem(['remind_days_before' => 7]);
+        yearPlanItem(['important' => true]);
         expect(remindedOn($this->admin, '2027-05-01', '2027-05-10'))->toBe([]);
     });
 
     test('several are sent as one, to admins only', function () {
         $member = User::factory()->create();
-        yearPlanItem(['title' => 'Bidrag', 'remind_days_before' => 7]);
-        yearPlanItem(['title' => 'Fakturor', 'remind_days_before' => 7]);
+        yearPlanItem(['title' => 'Bidrag', 'important' => true]);
+        yearPlanItem(['title' => 'Fakturor', 'important' => true]);
 
-        $this->travelTo('2027-02-25 06:20');
+        $this->travelTo('2027-04-23 06:20');
         $this->artisan('gkk:remind-of-year-plan')->assertSuccessful();
 
         expect($this->admin->notifications()->sole()->data)
@@ -344,14 +351,14 @@ describe('the reminders', function () {
     });
 
     test('one says what it is and when', function () {
-        yearPlanItem(['approximate' => false, 'starts_on' => '2027-02-25', 'ends_on' => '2027-02-25', 'remind_days_before' => 7]);
+        yearPlanItem(['approximate' => false, 'starts_on' => '2027-02-25', 'ends_on' => '2027-02-25', 'important' => true]);
 
         $this->travelTo('2027-02-18 06:20');
         $this->artisan('gkk:remind-of-year-plan')->assertSuccessful();
 
         expect($this->admin->notifications()->sole()->data)
             ->title->toBe('Årshjulet: Klubbmästerskap')
-            ->body->toBe('Torsdag 25 februari. Inte klart än.');
+            ->body->toBe('Deadline om 7 dagar, torsdag 25 februari. Inte klart än.');
     });
 });
 
@@ -370,7 +377,7 @@ describe('the activity log', function () {
         loginAdmin();
         $data = [
             'title' => 'KM', 'category' => 'competition', 'description' => null, 'repeats_yearly' => true,
-            'approximate' => true, 'starts_on' => '2026-03-01', 'ends_on' => '2026-04-30', 'remind_days_before' => null,
+            'approximate' => true, 'starts_on' => '2026-03-01', 'ends_on' => '2026-04-30', 'important' => false,
         ];
 
         $this->postJson('/admin/year-plan', $data)->assertOk();

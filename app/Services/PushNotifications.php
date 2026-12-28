@@ -157,13 +157,18 @@ class PushNotifications
         }
 
         [$item, $year] = $deadlines->firstOrFail();
-        ['starts_on' => $from, 'ends_on' => $to, 'approximate' => $approximate] = $item->datesIn($year);
+        ['ends_on' => $lastDay, 'approximate' => $approximate] = $item->datesIn($year);
+        $days = (int) today()->diffInDays($lastDay);
 
-        return self::message("Årshjulet: {$item->title}", match (true) {
-            $approximate => 'Ungefärlig tid: '.self::day($from).' till '.self::day($to).'. Inte klart än.',
-            $from->equalTo($to) => Str::ucfirst(self::day($to)).'. Inte klart än.',
-            default => Str::ucfirst(self::day($from)).' till '.self::day($to).'. Inte klart än.',
-        }, '/admin/year-plan');
+        return self::message(
+            "Årshjulet: {$item->title}",
+            ($approximate ? 'Ungefärlig deadline ' : 'Deadline ').match ($days) {
+                0 => 'i dag',
+                1 => 'i morgon',
+                default => "om {$days} dagar",
+            }.', '.self::day($lastDay).'. Inte klart än.',
+            '/admin/year-plan',
+        );
     }
 
     /**

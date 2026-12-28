@@ -57,19 +57,14 @@
       </template>
     </fieldset>
 
-    <label class="block">
-      <span :class="labelClass">Viktig deadline</span>
-      <select v-model="form.remind_days_before" :class="[inputClass, 'pr-9']">
-        <option :value="null">Nej, påminn inte</option>
-        <option v-for="option in reminders" :key="option.days" :value="option.days">
-          Påminn {{ option.name }} innan
-        </option>
-      </select>
-      <span v-if="form.remind_days_before" class="mt-1 block text-xs text-gray-500">
-        Alla administratörer får en notis {{ form.approximate ? 'före periodens början' : 'före datumet' }}, och en till
-        dagen före sista dagen om det inte är avbockat.
-      </span>
-    </label>
+    <div class="text-sm">
+      <label class="font-medium text-gray-700">
+        <input v-model="form.important" type="checkbox" class="mr-2 rounded-sm text-gkk" />Viktig deadline
+      </label>
+      <p v-if="form.important" class="mt-1 text-xs text-gray-500">
+        Alla administratörer får en notis 7 dagar, 3 dagar och 1 dag före sista dagen, om det inte är avbockat.
+      </p>
+    </div>
 
     <label class="block">
       <span :class="labelClass">Beskrivning</span>
@@ -112,18 +107,8 @@ const form = reactive({
   approximate: item?.approximate ?? true,
   starts_on: item && !item.approximate ? item.starts_on : '',
   ends_on: item && !item.approximate ? item.ends_on : '',
-  remind_days_before: item?.remind_days_before ?? null,
+  important: item?.important ?? false,
 })
-const reminders = [
-  { days: 3, name: '3 dagar' },
-  { days: 7, name: '1 vecka' },
-  { days: 14, name: '2 veckor' },
-  { days: 30, name: '30 dagar' },
-]
-// Another number can come from the import.
-if (form.remind_days_before && !reminders.some(({ days }) => days === form.remind_days_before)) {
-  reminders.push({ days: form.remind_days_before, name: `${form.remind_days_before} dagar` })
-}
 const parts = reactive(
   item ? approximateParts(item) : { fromPart: 0, fromMonth: props.month, toPart: 2, toMonth: props.month },
 )

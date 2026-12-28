@@ -19,14 +19,19 @@ use Illuminate\Support\Carbon;
  * @property Carbon $ends_on
  * @property bool $repeats_yearly
  * @property bool $approximate
- * @property ?int $remind_days_before
+ * @property bool $important
  */
 class YearPlanItem extends Model
 {
     /** Their names and colors are in resources/js/utils/yearPlan.js. */
     public const CATEGORIES = ['competition', 'meeting', 'economy', 'members', 'other'];
 
+    /** How long before an important deadline the admins are reminded of it. */
+    public const REMINDER_DAYS = [7, 3, 1];
+
     protected $guarded = [];
+
+    protected $attributes = ['important' => false];
 
     protected function casts(): array
     {
@@ -35,7 +40,7 @@ class YearPlanItem extends Model
             'ends_on' => 'date:Y-m-d',
             'repeats_yearly' => 'boolean',
             'approximate' => 'boolean',
-            'remind_days_before' => 'integer',
+            'important' => 'boolean',
         ];
     }
 
@@ -79,24 +84,25 @@ class YearPlanItem extends Model
         ];
     }
 
-    /** Whether it is time to remind the admins of it, for the first time or for the last. */
+    /**
+     * Whether it is time to remind the admins of it, REMINDER_DAYS before the last day of it. Also later than the exact
+     * day, so that a missed run or something added late is caught up on.
+     */
     public function needsReminder(int $year): bool
     {
         $dates = $this->datesIn($year);
         $status = $this->statuses->firstWhere('year', $year);
 
-        if (! $dates || $this->remind_days_before === null || $status?->completed_at || $dates['ends_on']->lt(today())) {
+        if (! $this->important || ! $dates || $status?->completed_at || $dates['ends_on']->lt(today())) {
             return false;
         }
 
-        $dayBeforeLast = $dates['ends_on']->copy()->subDay();
+        $latest = collect(self::REMINDER_DAYS)
+            ->map(fn (int $days) => $dates['ends_on']->copy()->subDays($days))
+            ->filter(fn (Carbon $day) => $day->lte(today()))
+            ->max();
 
-        // Also later than the exact day, so that a missed run or something added late is caught up on.
-        if (today()->gte($dayBeforeLast)) {
-            return ! $status?->reminded_at || $status->reminded_at->lt($dayBeforeLast);
-        }
-
-        return ! $status?->reminded_at && today()->gte($dates['starts_on']->copy()->subDays($this->remind_days_before));
+        return $latest !== null && (! $status?->reminded_at || $status->reminded_at->lt($latest));
     }
 
     /** Whether it goes on past New Year, such as from December to January. */
@@ -138,7 +144,7 @@ class YearPlanItem extends Model
                 'starts_on' => $date->starts_on->toDateString(),
                 'ends_on' => $date->ends_on->toDateString(),
             ])->values()->all(),
-            'remind_days_before' => $this->remind_days_before,
+            'important' => $this->important,
             'done' => $this->statuses->whereNotNull('completed_at')->map(fn (YearPlanStatus $status) => [
                 'year' => $status->year,
                 'at' => $status->completed_at->toIso8601String(),

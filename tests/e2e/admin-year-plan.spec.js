@@ -52,10 +52,7 @@ test('An admin can plan the year and decide a date', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Redigera' }).click()
   // A click is ignored during the first moments that the dialogs change places.
   await expect(dialog).toHaveCount(1)
-  await page
-    .getByRole('dialog', { name: 'Redigera' })
-    .getByLabel('Viktig deadline')
-    .selectOption('Påminn 2 veckor innan')
+  await page.getByRole('dialog', { name: 'Redigera' }).getByLabel('Viktig deadline').check()
   await page.getByRole('dialog', { name: 'Redigera' }).getByRole('button', { name: 'Spara' }).click()
   await expect(dialog).toHaveCount(0)
   await expect(page.getByRole('button', { name: /13 mars.*Träningsläger.*Viktig deadline/ })).toBeVisible()
@@ -75,7 +72,7 @@ test('An admin can plan the year and decide a date', async ({ page }) => {
   await expect(log('Årshjul: tillagt')).toContainText('Träningsläger: Mars–april, varje år')
   await expect(log('Årshjul: datum bestämt')).toContainText(`Träningsläger: 13 mars ${nextYear}`)
   await expect(log('Årshjul: klart')).toContainText('Träningsläger')
-  await expect(log('Årshjul: ändrat')).toContainText('Träningsläger: påminnelse ingen → 14 dagar innan')
+  await expect(log('Årshjul: ändrat')).toContainText('Träningsläger: viktig deadline nej → ja')
   await expect(log('Årshjul: borttaget')).toContainText('Träningsläger')
 })
 

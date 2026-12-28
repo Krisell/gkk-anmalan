@@ -87,7 +87,7 @@ class YearPlan
             'repeats_yearly' => false,
             'approximate' => false,
             'dates' => [],
-            'remind_days_before' => null,
+            'important' => false,
             'done' => [],
         ];
     }

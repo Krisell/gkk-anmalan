@@ -10,8 +10,7 @@ one notification, and so are several events. Admins can also send one to the mem
 `/admin/notifications`, where everything that was sent is listed.
 
 Admins are also reminded of the important deadlines in the plan for the year (_Årshjul_) that are not checked off.
-`gkk:remind-of-year-plan` sends it the chosen number of days before, and again the day before the last day. For an
-approximate time, the days are counted from the start of it.
+`gkk:remind-of-year-plan` sends it 7 days, 3 days and 1 day before the last day, also when the time is approximate.
 
 All active members see them under the bell in the navbar (`/notifications`). The number of new ones
 is updated while the page is open, when one arrives on the device or the member returns to the app. One is read when the
