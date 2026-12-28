@@ -252,3 +252,20 @@ test('The admin can see who has turned on notifications', async ({ page }) => {
   await expect(page.getByTestId(`account-${anna.id}`)).toBeVisible()
   await expect(page.getByTestId(`account-${bertil.id}`)).toHaveCount(0)
 })
+
+test('The filters stay open until the page is scrolled', async ({ page }) => {
+  await login(page, { role: 'admin' })
+  await create(page, 'User', {}, 10)
+  await page.goto('/admin/accounts')
+  await page.getByRole('button', { name: 'Filter' }).click()
+  const filters = page.getByText('Endast med notiser')
+
+  // A scroll that doesn't move the button, such as one that is reported after the click.
+  await page.evaluate(() => document.dispatchEvent(new Event('scroll')))
+  await page.waitForTimeout(100)
+  await expect(filters).toBeVisible()
+
+  await page.mouse.move(640, 500)
+  await page.mouse.wheel(0, 200)
+  await expect(filters).toHaveCount(0)
+})
