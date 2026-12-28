@@ -25,6 +25,21 @@ export const canBeDone = ({ item }) => !item.source
 export const isOverdue = ({ item, done, ends_on }, today) =>
   Boolean(item.remind_days_before) && !done && ends_on < today
 
+/** When the club started to use the plan. Nothing is shown before it. Months are written as in '2026-12'. */
+export const FIRST_MONTH = '2026-12'
+
+export function addMonths(month, count) {
+  const [year, number] = month.split('-').map(Number)
+  const index = year * 12 + number - 1 + count
+  return `${Math.floor(index / 12)}-${pad((index % 12) + 1)}`
+}
+
+export function monthsBetween(from, to) {
+  const months = []
+  for (let month = from; month <= to; month = addMonths(month, 1)) months.push(month)
+  return months
+}
+
 /** The parts of a month that an approximate time can start and end in. */
 export const PARTS = [
   { name: 'Början av', from: 1, to: 10 },
@@ -93,12 +108,15 @@ function occurrenceStarting(item, year) {
   }
 }
 
-/** Everything that takes place during a year, in order, including what goes on over New Year at either end of it. */
-export function occurrencesIn(items, year) {
+/** Everything that takes place in the months, in order, including what goes on past either end of them. */
+export function occurrencesBetween(items, fromMonth, toMonth) {
+  const [fromYear, toYear] = [fromMonth, toMonth].map((month) => Number(month.slice(0, 4)))
+  const years = Array.from({ length: toYear - fromYear + 2 }, (_, index) => fromYear - 1 + index)
+
   return items
-    .flatMap((item) => [occurrenceStarting(item, year - 1), occurrenceStarting(item, year)])
+    .flatMap((item) => years.map((year) => occurrenceStarting(item, year)))
     .filter(
-      (occurrence) => occurrence && occurrence.starts_on <= `${year}-12-31` && occurrence.ends_on >= `${year}-01-01`,
+      (occurrence) => occurrence && occurrence.starts_on <= `${toMonth}-31` && occurrence.ends_on >= `${fromMonth}-01`,
     )
     .sort(
       (a, b) =>
@@ -107,6 +125,8 @@ export function occurrencesIn(items, year) {
         a.item.title.localeCompare(b.item.title, 'sv'),
     )
 }
+
+export const occurrencesIn = (items, year) => occurrencesBetween(items, `${year}-01`, `${year}-12`)
 
 export function isInMonth({ starts_on, ends_on }, year, month) {
   return starts_on <= dateString(year, month, 31) && ends_on >= dateString(year, month, 1)

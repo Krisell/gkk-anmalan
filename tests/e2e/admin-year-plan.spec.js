@@ -1,11 +1,14 @@
 import { expect } from '@playwright/test'
 import { test, login, php, create } from './helpers.ts'
 
-const nextYear = new Date().getFullYear() + 1
+// The page starts with the current month, so the browser is told that it is this one.
+const nextYear = 2027
+const today = (page, date = '2026-12-15') => page.clock.setFixedTime(new Date(`${date}T12:00:00`))
 
 test('An admin can plan the year and decide a date', async ({ page }) => {
   // Left from an earlier try, if the test is retried.
   await php(page, `App\\Models\\YearPlanItem::where('title', 'Träningsläger')->delete()`)
+  await today(page)
   await login(page, { role: 'admin' })
   await page.goto('/admin/year-plan')
   await page.getByRole('button', { name: 'Nästa år', exact: true }).click()
@@ -34,15 +37,15 @@ test('An admin can plan the year and decide a date', async ({ page }) => {
   // The year after that, it is still approximate.
   await page.getByRole('button', { name: 'Lista' }).click()
   await expect(page.getByRole('button', { name: /13 mars.*Träningsläger/ })).toBeVisible()
-  await page.getByRole('button', { name: 'Nästa år', exact: true }).click()
+  await expect(page.getByRole('button', { name: /Mars–april.*Träningsläger/ })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Visa fler månader' }).click()
   await expect(page.getByRole('button', { name: /Mars–april.*Träningsläger/ })).toBeVisible()
 
   // It is checked off for one year at a time.
   const done = page.getByRole('button', { name: 'Klart: Träningsläger' })
-  await done.click()
-  await expect(done).toHaveAttribute('aria-pressed', 'true')
-  await page.getByRole('button', { name: 'Föregående år' }).click()
-  await expect(done).toHaveAttribute('aria-pressed', 'false')
+  await done.last().click()
+  await expect(done.last()).toHaveAttribute('aria-pressed', 'true')
+  await expect(done.first()).toHaveAttribute('aria-pressed', 'false')
 
   // An important deadline is marked, and the admins can be reminded of it.
   await page.getByRole('button', { name: /13 mars.*Träningsläger/ }).click()
@@ -59,7 +62,7 @@ test('An admin can plan the year and decide a date', async ({ page }) => {
 
   // The chosen view is kept, and the item can be removed.
   await page.reload()
-  await page.getByRole('button', { name: /Mars–april.*Träningsläger/ }).click()
+  await page.getByRole('button', { name: /13 mars.*Träningsläger/ }).click()
   await dialog.getByRole('button', { name: 'Ta bort', exact: true }).click()
   await dialog.getByRole('button', { name: 'Ja, ta bort' }).click()
   await expect(dialog).toHaveCount(0)
@@ -98,13 +101,14 @@ test('The plan is shown as a wheel, a calendar and a list', async ({ page }) => 
     ['Städdag', 'members', '04-24', '04-24', false, false],
     ['Sommarstängt', 'other', '07-01', '08-10', true, false],
   ]
-  await php(page, `App\\Models\\YearPlanItem::where('title', '!=', 'Träningsläger')->delete()`)
+  await php(page, `App\\Models\\YearPlanItem::whereNotIn('title', ['Träningsläger', 'Glömd sak'])->delete()`)
   for (const [title, category, from, to, yearly, approximate] of items) {
     await php(
       page,
       `App\\Models\\YearPlanItem::create(['title' => '${title}', 'category' => '${category}', 'starts_on' => '${nextYear}-${from}', 'ends_on' => '${nextYear}-${to}', 'repeats_yearly' => ${yearly}, 'approximate' => ${approximate}])`,
     )
   }
+  await today(page)
   await login(page, { role: 'admin' })
   await page.goto('/admin/year-plan')
   await page.waitForTimeout(600)
@@ -127,7 +131,7 @@ test('The plan is shown as a wheel, a calendar and a list', async ({ page }) => 
   await page.screenshot({ path: 'test-results/year-plan-wheel.png', fullPage: true })
 
   await page.getByRole('button', { name: 'Kalender' }).click()
-  await expect(page.getByRole('region', { name: 'juli' }).getByText('Sommarstängt')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'juli 2027' }).getByText('Sommarstängt')).toBeVisible()
   await page.screenshot({ path: 'test-results/year-plan-calendar.png', fullPage: true })
 
   await page.getByRole('button', { name: 'Lista' }).click()
@@ -149,6 +153,7 @@ test('A competition is included, and is changed on its own page', async ({ page 
   const year = nextYear + 2
   await php(page, `App\\Models\\Competition::where('name', 'Hämtad tävling')->delete()`)
   const competition = await create(page, 'Competition', { name: 'Hämtad tävling', date: `${year}-05-08` })
+  await today(page)
   await login(page, { role: 'admin' })
   await page.goto('/admin/year-plan')
   for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Nästa år', exact: true }).click()
@@ -163,4 +168,39 @@ test('A competition is included, and is changed on its own page', async ({ page 
 
   await dialog.getByRole('button', { name: 'Öppna tävlingen' }).click()
   await expect(page).toHaveURL(new RegExp(`/admin/competitions/${competition.id}$`))
+})
+
+test('The calendar starts with this month, and earlier months can be shown', async ({ page }) => {
+  await php(page, `App\\Models\\YearPlanItem::where('title', 'Glömd sak')->delete()`)
+  await php(
+    page,
+    `App\\Models\\YearPlanItem::create(['title' => 'Glömd sak', 'category' => 'other', 'starts_on' => '2027-02-03', 'ends_on' => '2027-02-03', 'repeats_yearly' => false, 'approximate' => false])`,
+  )
+  await today(page, '2027-05-15')
+  await login(page, { role: 'admin' })
+  await page.goto('/admin/year-plan')
+  await page.getByRole('button', { name: 'Kalender' }).click()
+
+  const months = page.getByRole('region')
+  await expect(months).toHaveCount(12)
+  await expect(months.first()).toHaveAccessibleName('maj 2027')
+  await expect(months.last()).toHaveAccessibleName('april 2028')
+
+  // It tells if something is not done there.
+  const earlier = page.getByRole('button', { name: 'Visa tidigare månader' })
+  await expect(earlier).toContainText(/\d+ inte klara/)
+  await earlier.click()
+  await expect(months.first()).toHaveAccessibleName('februari 2027')
+  await expect(months.first().getByText('Glömd sak', { exact: true })).toBeVisible()
+  await page.screenshot({ path: 'test-results/year-plan-rolling.png' })
+
+  // The plan starts in December 2026.
+  await earlier.click()
+  await expect(months.first()).toHaveAccessibleName('december 2026')
+  await expect(earlier).toHaveCount(0)
+  await page.getByRole('button', { name: 'Hjul' }).click()
+  await page.getByRole('button', { name: 'Föregående år' }).click()
+  await expect(page.getByTestId('year')).toHaveText('2026')
+  await expect(page.getByRole('button', { name: 'Föregående år' })).toBeDisabled()
+  await php(page, `App\\Models\\YearPlanItem::where('title', 'Glömd sak')->delete()`)
 })

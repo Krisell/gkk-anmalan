@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\YearPlanDate;
 use App\Models\YearPlanItem;
 use App\Models\YearPlanStatus;
+use App\Services\YearPlan;
 use Inertia\Testing\AssertableInertia;
 
 function yearPlanItem(array $attributes = []): YearPlanItem
@@ -152,6 +153,19 @@ test('those without a date, or that are deleted, are left out', function () {
     AnnualMeeting::create(['year' => 2027]);
 
     $this->get('/admin/year-plan')->assertInertia(fn (AssertableInertia $page) => $page->has('initialItems', 0));
+});
+
+test('an event for the annual meeting is not shown beside the meeting itself', function () {
+    AnnualMeeting::create(['year' => 2027, 'date' => '2027-02-13']);
+    Event::factory()->create(['name' => 'Årsmöte', 'date' => '2027-02-13']);
+    Event::factory()->create(['name' => 'Årsmöte 2028', 'date' => '2028-02-12']);
+    Event::factory()->create(['name' => 'Städdag', 'date' => '2027-02-13']);
+
+    expect(collect(YearPlan::items())->map(fn ($item) => "{$item['source']}: {$item['title']}")->all())->toEqualCanonicalizing([
+        'annual-meeting: Årsmöte',
+        'event: Årsmöte 2028',
+        'event: Städdag',
+    ]);
 });
 
 test('an end date before the start is ignored', function () {

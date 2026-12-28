@@ -1,8 +1,10 @@
 <template>
   <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xs">
-    <p v-if="months.length === 0" class="px-6 py-6 text-center text-sm text-gray-500">Inget planerat {{ year }}.</p>
-    <section v-for="month in months" :key="month.number" class="border-b border-gray-200 last:border-b-0">
-      <h2 class="bg-gray-50 px-4 py-2 text-sm font-semibold text-gkk capitalize sm:px-6">{{ month.name }}</h2>
+    <p v-if="shownMonths.length === 0" class="px-6 py-6 text-center text-sm text-gray-500">Inget planerat.</p>
+    <section v-for="month in shownMonths" :key="month.key" class="border-b border-gray-200 last:border-b-0">
+      <h2 class="bg-gray-50 px-4 py-2 text-sm font-semibold text-gkk first-letter:uppercase sm:px-6">
+        {{ month.name }}
+      </h2>
       <div
         v-for="occurrence in month.occurrences"
         :key="occurrence.key"
@@ -16,7 +18,7 @@
           @click="$emit('select', occurrence)"
         >
           <span class="text-sm text-gray-600">
-            {{ describeWhen(occurrence, year) }}
+            {{ describeWhen(occurrence, month.year) }}
             <span v-if="occurrence.approximate" class="block text-xs text-gray-400">Ungefär</span>
           </span>
           <span class="min-w-0">
@@ -51,20 +53,27 @@ import { categoryOf, describeWhen } from '@/utils/yearPlan.js'
 
 const props = defineProps({
   occurrences: { type: Array, required: true },
-  year: { type: Number, required: true },
+  /** Such as '2026-12', in order */
+  months: { type: Array, required: true },
 })
 
 defineEmits(['select', 'toggle'])
 
-/** Each occurrence is listed once, in the month it starts, or in January if it started the year before. */
-const months = computed(() =>
-  Array.from({ length: 12 }, (_, index) => ({
-    number: index + 1,
-    name: getSwedishMonthName(index),
-    occurrences: props.occurrences.filter(({ starts_on }) => {
-      const month = starts_on < `${props.year}-01-01` ? 1 : Number(starts_on.slice(5, 7))
-      return month === index + 1
-    }),
-  })).filter(({ occurrences }) => occurrences.length),
+/** Each occurrence is listed once, in the month it starts, or in the first one if it started before that. */
+const shownMonths = computed(() =>
+  props.months
+    .map((key, index) => {
+      const [year, number] = key.split('-').map(Number)
+      return {
+        key,
+        year,
+        name: `${getSwedishMonthName(number - 1)} ${year}`,
+        occurrences: props.occurrences.filter(({ starts_on }) => {
+          const month = starts_on.slice(0, 7)
+          return month === key || (index === 0 && month < key)
+        }),
+      }
+    })
+    .filter(({ occurrences }) => occurrences.length),
 )
 </script>
