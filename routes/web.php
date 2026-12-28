@@ -53,6 +53,7 @@ use App\Http\Controllers\SignatureRequestAdminController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\SlideshowController;
 use App\Http\Controllers\ViewAsMemberController;
+use App\Http\Controllers\YearPlanController;
 use App\Http\Middleware\AdminMiddleware;
 use App\Http\Middleware\EnsureAgreementsAreSignedMiddleware;
 use App\Http\Middleware\GrantedUserMiddleware;
@@ -311,6 +312,17 @@ Route::prefix('admin')->middleware(['auth', AdminMiddleware::class])->group(func
         Route::post('/order', 'order');
         Route::put('/{member}', 'update');
         Route::delete('/{member}', 'destroy');
+    });
+
+    Route::prefix('year-plan')->controller(YearPlanController::class)->group(function () {
+        Route::get('/', 'index');
+        Route::post('/', 'store');
+        Route::put('/{item}', 'update');
+        Route::delete('/{item}', 'destroy');
+        Route::put('/{item}/dates/{year}', 'decide')->where('year', '20\d\d');
+        Route::delete('/{item}/dates/{year}', 'undecide')->where('year', '20\d\d');
+        Route::put('/{item}/done/{year}', 'complete')->where('year', '20\d\d');
+        Route::delete('/{item}/done/{year}', 'uncomplete')->where('year', '20\d\d');
     });
 
     Route::prefix('annual-meeting')->controller(AnnualMeetingController::class)->group(function () {

@@ -283,6 +283,13 @@ export default {
           admin: true,
         },
         {
+          href: '/admin/year-plan',
+          title: 'Årshjul',
+          description: 'Planera året',
+          icon: 'pie-chart',
+          admin: true,
+        },
+        {
           href: '/admin/annual-meeting',
           title: 'Årsmöte',
           description: 'Frister och förberedelser',

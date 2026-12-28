@@ -811,18 +811,24 @@ export default {
   methods: {
     toggleFilters() {
       if (!this.showFilters) {
-        const rect = this.$refs.filtersContainer.getBoundingClientRect()
-        const popoverWidth = Math.min(448, window.innerWidth - 32)
-        const maxLeft = window.innerWidth - popoverWidth - 16
-        this.popoverPosition = {
-          top: rect.bottom + 8,
-          left: Math.max(16, Math.min(rect.left, maxLeft)),
-        }
+        this.popoverPosition = this.positionBelowButton()
       }
       this.showFilters = !this.showFilters
     },
+    positionBelowButton() {
+      const rect = this.$refs.filtersContainer.getBoundingClientRect()
+      const popoverWidth = Math.min(448, window.innerWidth - 32)
+      const maxLeft = window.innerWidth - popoverWidth - 16
+
+      return { top: rect.bottom + 8, left: Math.max(16, Math.min(rect.left, maxLeft)) }
+    },
     handleScrollCloseFilters() {
-      if (this.showFilters) {
+      if (!this.showFilters) return
+
+      // Only once the button has moved away from the popover. The scroll can be of something else, or from just before
+      // the click, as the browser tells about it a moment later.
+      const { top, left } = this.positionBelowButton()
+      if (Math.abs(top - this.popoverPosition.top) > 1 || Math.abs(left - this.popoverPosition.left) > 1) {
         this.showFilters = false
       }
     },
