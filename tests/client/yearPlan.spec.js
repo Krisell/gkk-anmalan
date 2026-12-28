@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import {
+  addMonths,
   approximateDates,
   approximateParts,
   describeLog,
@@ -7,6 +8,8 @@ import {
   isInMonth,
   isOverdue,
   lanesFor,
+  monthsBetween,
+  occurrencesBetween,
   occurrencesIn,
 } from '../../resources/js/utils/yearPlan'
 
@@ -58,6 +61,25 @@ describe('occurrencesIn', () => {
     const leapDay = item({ approximate: false, starts_on: '2028-02-29', ends_on: '2028-02-29' })
     expect(dates(occurrencesIn([leapDay], 2027))).toEqual([['2027-02-28', '2027-02-28']])
   })
+})
+
+it('counts months over New Year', () => {
+  expect(addMonths('2026-12', 1)).toBe('2027-01')
+  expect(addMonths('2027-01', -1)).toBe('2026-12')
+  expect(addMonths('2026-12', 11)).toBe('2027-11')
+  expect(monthsBetween('2026-11', '2027-02')).toEqual(['2026-11', '2026-12', '2027-01', '2027-02'])
+  expect(monthsBetween('2027-02', '2027-01')).toEqual([])
+})
+
+it('finds what takes place in a period over several years', () => {
+  const autumn = item({ starts_on: '2026-11-01', ends_on: '2026-12-10' })
+
+  expect(dates(occurrencesBetween([item(), autumn], '2026-12', '2028-03'))).toEqual([
+    ['2026-11-01', '2026-12-10'],
+    ['2027-03-01', '2027-04-30'],
+    ['2027-11-01', '2027-12-10'],
+    ['2028-03-01', '2028-04-30'],
+  ])
 })
 
 it('is done one year at a time', () => {

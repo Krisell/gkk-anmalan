@@ -5,8 +5,14 @@
     </Breadcrumbs>
 
     <div class="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
-      <div class="flex items-center gap-1">
-        <button type="button" :class="arrowClass" aria-label="Föregående år" @click="year--">
+      <div v-if="view === 'wheel'" class="flex items-center gap-1">
+        <button
+          type="button"
+          :class="arrowClass"
+          aria-label="Föregående år"
+          :disabled="`${year}-01` <= FIRST_MONTH"
+          @click="year--"
+        >
           <i class="fa fa-chevron-left"></i>
         </button>
         <span class="w-14 text-center text-lg font-bold text-gkk" data-testid="year">{{ year }}</span>
@@ -79,17 +85,33 @@
         <p v-if="inMonth.length === 0" class="px-2 text-sm text-gray-500">Inget planerat.</p>
       </section>
     </div>
-    <YearCalendar
-      v-else-if="view === 'calendar'"
-      :occurrences="shown"
-      :year="year"
-      @select="openDetails"
-      @toggle="toggleDone"
-    />
-    <YearList v-else :occurrences="shown" :year="year" @select="openDetails" @toggle="toggleDone" />
+    <!-- Keeps the browser from scrolling past the months that are added at the top. -->
+    <div v-else class="[overflow-anchor:none]">
+      <button v-if="firstMonth > FIRST_MONTH" type="button" :class="[moreClass, 'mb-5']" @click="showEarlier">
+        <i class="fa fa-chevron-up mr-2" aria-hidden="true"></i>Visa tidigare månader
+        <span v-if="unfinishedBefore" class="ml-1 text-[#c7453d]">({{ unfinishedBefore }} inte klara)</span>
+      </button>
+      <component
+        :is="view === 'calendar' ? YearCalendar : YearList"
+        :occurrences="shown"
+        :months="monthsBetween(firstMonth, lastMonth)"
+        @select="openDetails"
+        @toggle="toggleDone"
+      />
+      <button type="button" :class="[moreClass, 'mt-5']" @click="lastMonth = addMonths(lastMonth, 12)">
+        <i class="fa fa-chevron-down mr-2" aria-hidden="true"></i>Visa fler månader
+      </button>
+    </div>
 
     <Modal ref="formModal" size="lg" :title="editing ? 'Redigera' : 'Lägg till i årshjulet'">
-      <YearPlanForm :item="editing" :year="year" :month="month" :busy="busy" @save="save" @cancel="formModal.close()" />
+      <YearPlanForm
+        :item="editing"
+        :year="view === 'wheel' ? year : currentYear"
+        :month="month"
+        :busy="busy"
+        @save="save"
+        @cancel="formModal.close()"
+      />
     </Modal>
     <Modal ref="detailsModal" size="lg" :title="selected?.item.title">
       <OccurrenceDetails
@@ -119,8 +141,16 @@ import YearList from '@/components/YearPlan/YearList.vue'
 import YearPlanForm from '@/components/YearPlan/YearPlanForm.vue'
 import YearWheel from '@/components/YearPlan/YearWheel.vue'
 import { remembered } from '@/modules/remembered.js'
-import { getSwedishMonthName } from '@/utils/date.js'
-import { canBeDone, CATEGORIES, isInMonth, occurrencesIn } from '@/utils/yearPlan.js'
+import { getSwedishMonthName, toDateString } from '@/utils/date.js'
+import {
+  addMonths,
+  canBeDone,
+  CATEGORIES,
+  FIRST_MONTH,
+  isInMonth,
+  monthsBetween,
+  occurrencesBetween,
+} from '@/utils/yearPlan.js'
 
 const VIEWS = [
   { key: 'wheel', name: 'Hjul', icon: 'pie-chart' },
@@ -132,10 +162,17 @@ const props = defineProps({ initialItems: { type: Array, required: true } })
 
 const toast = getCurrentInstance().appContext.config.globalProperties.$toast
 
-const arrowClass = 'rounded-md px-2.5 py-1.5 text-gkk hover:bg-gkk/10'
+const arrowClass = 'rounded-md px-2.5 py-1.5 text-gkk hover:bg-gkk/10 disabled:opacity-30'
+const moreClass =
+  'block w-full rounded-lg border border-dashed border-gray-300 py-2.5 text-sm font-medium text-gkk hover:bg-gkk/5'
 
 const items = ref(props.initialItems)
-const year = ref(new Date().getFullYear())
+const currentYear = new Date().getFullYear()
+const currentMonth = toDateString(new Date()).slice(0, 7)
+// The wheel shows a year. The calendar and the list start with this month, and more is added at either end.
+const year = ref(currentYear)
+const firstMonth = ref(currentMonth)
+const lastMonth = ref(addMonths(currentMonth, 11))
 const month = ref(new Date().getMonth() + 1)
 const view = remembered('year-plan-view', 'wheel')
 const hidden = ref([])
@@ -145,21 +182,35 @@ const busy = ref(false)
 const formModal = ref(null)
 const detailsModal = ref(null)
 
+const later = (a, b) => (a > b ? a : b)
+const shownItems = computed(() => items.value.filter((item) => !hidden.value.includes(item.category)))
 const shown = computed(() =>
-  occurrencesIn(
-    items.value.filter((item) => !hidden.value.includes(item.category)),
-    year.value,
+  view.value === 'wheel'
+    ? occurrencesBetween(shownItems.value, later(`${year.value}-01`, FIRST_MONTH), `${year.value}-12`)
+    : occurrencesBetween(shownItems.value, firstMonth.value, lastMonth.value),
+)
+// Not those that go on from the year before in the wheel, which belong to that year.
+const tasks = computed(() =>
+  shown.value.filter(
+    (occurrence) => canBeDone(occurrence) && (view.value !== 'wheel' || occurrence.year === year.value),
   ),
 )
-// Not those that go on from the year before, which belong to that year.
-const tasks = computed(() =>
-  shown.value.filter((occurrence) => canBeDone(occurrence) && occurrence.year === year.value),
+const unfinishedBefore = computed(
+  () =>
+    occurrencesBetween(shownItems.value, FIRST_MONTH, addMonths(firstMonth.value, -1)).filter(
+      (occurrence) => canBeDone(occurrence) && !occurrence.done && occurrence.ends_on < `${firstMonth.value}-01`,
+    ).length,
 )
 const doneCount = computed(() => tasks.value.filter(({ done }) => done).length)
 const inMonth = computed(() => shown.value.filter((occurrence) => isInMonth(occurrence, year.value, month.value)))
 
 function toggle(key) {
   hidden.value = hidden.value.includes(key) ? hidden.value.filter((other) => other !== key) : [...hidden.value, key]
+}
+
+/** One row at a time in the calendar, when the window is wide. */
+function showEarlier() {
+  firstMonth.value = later(addMonths(firstMonth.value, -3), FIRST_MONTH)
 }
 
 function openForm(item) {

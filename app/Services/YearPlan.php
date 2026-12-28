@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\YearPlanItem;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * Everything in the plan for the year (årshjulet): what is added to the plan itself, and what already has a date
@@ -39,7 +40,12 @@ class YearPlan
 
     private static function events(): Collection
     {
+        $annualMeetings = AnnualMeeting::whereNotNull('date')->get()->map(fn ($meeting) => $meeting->date->toDateString());
+
         return Event::whereNotNull('date')->orderBy('date')->get()
+            // The annual meeting can also be an event, to register helpers for it.
+            ->reject(fn (Event $event) => Str::contains($event->name, 'årsmöte', ignoreCase: true)
+                && $annualMeetings->contains(Carbon::parse($event->date)->toDateString()))
             ->map(fn (Event $event) => self::fromSite('event', $event->id, [
                 'title' => $event->name,
                 'category' => 'members',

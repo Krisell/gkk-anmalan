@@ -1,14 +1,14 @@
 <template>
   <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
     <section
-      v-for="month in months"
-      :key="month.number"
+      v-for="month in shownMonths"
+      :key="month.key"
       class="flex flex-col rounded-2xl bg-white p-4 shadow-sm ring-1 transition-shadow hover:shadow-md"
       :class="month.isCurrent ? 'ring-2 ring-gkk' : 'ring-gray-900/5'"
       :aria-label="month.name"
     >
       <div class="mb-3 flex items-baseline justify-between px-1">
-        <h2 class="text-lg font-bold tracking-tight text-gkk capitalize">{{ month.name }}</h2>
+        <h2 class="text-lg font-bold tracking-tight text-gkk first-letter:uppercase">{{ month.name }}</h2>
         <span v-if="month.occurrences.length" class="rounded-full bg-gkk/5 px-2 py-0.5 text-xs font-medium text-gkk">
           {{ month.occurrences.length }}
         </span>
@@ -64,7 +64,7 @@
           v-for="occurrence in month.occurrences"
           :key="occurrence.key"
           :occurrence="occurrence"
-          :year="year"
+          :year="month.year"
           @select="$emit('select', $event)"
           @toggle="$emit('toggle', $event)"
           @mouseenter="pointedAt = occurrence.key"
@@ -85,7 +85,8 @@ import { categoryOf, dateString, daysInMonth, isInMonth } from '@/utils/yearPlan
 
 const props = defineProps({
   occurrences: { type: Array, required: true },
-  year: { type: Number, required: true },
+  /** Such as '2026-12', in order */
+  months: { type: Array, required: true },
 })
 
 defineEmits(['select', 'toggle'])
@@ -111,12 +112,13 @@ function piece(occurrence, date, weekday, isLastDay) {
   }
 }
 
-const months = computed(() =>
-  Array.from({ length: 12 }, (_, index) => {
-    const number = index + 1
-    const count = daysInMonth(props.year, number)
-    const blanks = (new Date(props.year, index, 1).getDay() + 6) % 7
-    const occurrences = props.occurrences.filter((occurrence) => isInMonth(occurrence, props.year, number))
+const shownMonths = computed(() =>
+  props.months.map((key) => {
+    const [year, number] = key.split('-').map(Number)
+    const index = number - 1
+    const count = daysInMonth(year, number)
+    const blanks = (new Date(year, index, 1).getDay() + 6) % 7
+    const occurrences = props.occurrences.filter((occurrence) => isInMonth(occurrence, year, number))
     // Exact dates fill the days, the shortest on top. The approximate ones are thin bars below the days.
     const exact = occurrences.filter(({ approximate }) => !approximate).sort((a, b) => length(a) - length(b))
     const bars = occurrences.filter(({ approximate }) => approximate).slice(0, BAR_ROWS)
@@ -125,7 +127,7 @@ const months = computed(() =>
       const day = cell - blanks + 1
       if (day < 1 || day > count) return null
 
-      const date = dateString(props.year, number, day)
+      const date = dateString(year, number, day)
       const filling = exact.find((occurrence) => includes(occurrence, date))
       const solid = filling && length(filling) <= SOLID_DAYS
 
@@ -149,12 +151,13 @@ const months = computed(() =>
     })
 
     return {
-      number,
-      name: getSwedishMonthName(index),
-      isCurrent: today.startsWith(dateString(props.year, number, 1).slice(0, 7)),
+      key,
+      year,
+      name: `${getSwedishMonthName(index)} ${year}`,
+      isCurrent: today.startsWith(key),
       occurrences,
       weeks: Array.from({ length: cells.length / 7 }, (_, week) => ({
-        number: getISOWeek(new Date(props.year, index, 1 - blanks + week * 7)),
+        number: getISOWeek(new Date(year, index, 1 - blanks + week * 7)),
         days: cells.slice(week * 7, week * 7 + 7),
       })),
     }
