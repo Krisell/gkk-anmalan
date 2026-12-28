@@ -22,6 +22,7 @@ use App\Http\Controllers\DevController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentFolderController;
 use App\Http\Controllers\DocumentsAdministratorController;
+use App\Http\Controllers\EmailReplyController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventRegistrationController;
 use App\Http\Controllers\FirebaseTokenController;
@@ -323,6 +324,15 @@ Route::prefix('admin')->middleware(['auth', AdminMiddleware::class])->group(func
         Route::delete('/{item}/dates/{year}', 'undecide')->where('year', '20\d\d');
         Route::put('/{item}/done/{year}', 'complete')->where('year', '20\d\d');
         Route::delete('/{item}/done/{year}', 'uncomplete')->where('year', '20\d\d');
+    });
+
+    // Only for superadmins while it is tried out. Navigation.vue has the link.
+    Route::prefix('email-replies')->middleware(SuperadminMiddleware::class)->controller(EmailReplyController::class)->group(function () {
+        Route::get('/', 'index');
+        Route::post('/draft', 'draft');
+        Route::post('/texts', 'store');
+        Route::put('/texts/{text}', 'update');
+        Route::delete('/texts/{text}', 'destroy');
     });
 
     Route::prefix('annual-meeting')->controller(AnnualMeetingController::class)->group(function () {

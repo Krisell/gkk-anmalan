@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\SentryEvents;
+
 /**
  * Sentry Laravel SDK configuration file.
  *
@@ -45,6 +47,8 @@ return [
         // Ignore Laravel's default health URL
         '/up',
     ],
+
+    'before_send' => [SentryEvents::class, 'withoutEmails'],
 
     // Breadcrumb specific configuration
     'breadcrumbs' => [
