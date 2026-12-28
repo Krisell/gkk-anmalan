@@ -137,7 +137,6 @@ Route::middleware('auth')->group(function () {
         Route::post('/accounts/demote/{user}', [AccountController::class, 'demote']);
 
         Route::prefix('dev')->group(function () {
-            Route::get('/phpinfo', [DevController::class, 'phpinfo']);
             Route::get('/opcache', [DevController::class, 'opcache']);
         });
     });
