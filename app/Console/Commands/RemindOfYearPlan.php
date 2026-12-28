@@ -7,8 +7,8 @@ use App\Services\PushNotifications;
 use Illuminate\Console\Command;
 
 /**
- * Notifies the admins of the important deadlines in the plan for the year (årshjulet) that are not done: the chosen
- * number of days before it starts, and again the day before the last day.
+ * Notifies the admins of the important deadlines in the plan for the year (årshjulet) that are not done, some days
+ * before each of them (YearPlanItem::REMINDER_DAYS).
  */
 class RemindOfYearPlan extends Command
 {
@@ -21,7 +21,7 @@ class RemindOfYearPlan extends Command
         // The years next to this one too, for what is around New Year.
         $years = [today()->year - 1, today()->year, today()->year + 1];
 
-        $due = YearPlanItem::whereNotNull('remind_days_before')->with('dates', 'statuses')->get()
+        $due = YearPlanItem::where('important', true)->with('dates', 'statuses')->get()
             ->toBase()
             ->flatMap(fn (YearPlanItem $item) => collect($years)
                 ->filter(fn (int $year) => $item->needsReminder($year))

@@ -90,7 +90,7 @@ it('is done one year at a time', () => {
 })
 
 it('is overdue only if it is important, over and not done', () => {
-  const [important] = occurrencesIn([item({ remind_days_before: 7 })], 2027)
+  const [important] = occurrencesIn([item({ important: true })], 2027)
 
   expect(isOverdue(important, '2027-04-30')).toBe(false)
   expect(isOverdue(important, '2027-05-01')).toBe(true)
@@ -181,7 +181,7 @@ describe('lanesFor', () => {
 })
 
 describe('the activity log', () => {
-  const plain = { ...item(), title: 'KM', category: 'competition', remind_days_before: null, dates: [], done: [] }
+  const plain = { ...item(), title: 'KM', category: 'competition', important: false, dates: [], done: [] }
   const decided = { ...plain, dates: [{ year: 2027, starts_on: '2027-03-13', ends_on: '2027-03-14' }] }
   const log = (data) => describeLog({ title: 'KM', year: null, before: plain, after: plain, ...data })
 
@@ -194,10 +194,19 @@ describe('the activity log', () => {
     ['done', { year: 2027, after: { ...plain, done: [{ year: 2027 }] } }, 'KM 2027'],
     [
       'changed',
-      { after: { ...plain, title: 'DM', category: 'other', remind_days_before: 7, description: 'Ny' } },
-      'KM: namn KM → DM, kategori Tävling → Administration och övrigt, påminnelse ingen → 7 dagar innan, beskrivningen',
+      { after: { ...plain, title: 'DM', category: 'other', important: true, description: 'Ny' } },
+      'KM: namn KM → DM, kategori Tävling → Administration och övrigt, viktig deadline nej → ja, beskrivningen',
     ],
   ])('describes %s', (_, data, expected) => expect(log(data)).toBe(expected))
+
+  it('describes entries from when the number of days could be chosen', () => {
+    const { important, ...old } = plain
+    const reminded = { ...old, remind_days_before: 14 }
+
+    expect(important).toBe(false)
+    expect(log({ before: old, after: reminded })).toBe('KM: viktig deadline nej → ja')
+    expect(log({ before: reminded, after: { ...old, remind_days_before: 7 } })).toBe('KM')
+  })
 
   it('describes an import', () => {
     expect(describeLog({ imported: 22, removed: [] })).toBe('22 händelser')

@@ -15,8 +15,8 @@
     <p v-else-if="isOverdue(occurrence, today)" class="mt-2 font-medium text-[#c7453d]">
       <i class="fa fa-exclamation-circle mr-1" aria-hidden="true"></i>Tiden har gått ut
     </p>
-    <p v-if="item.remind_days_before && !occurrence.done" class="mt-2 text-gray-500">
-      <i class="fa fa-bell-o mr-1" aria-hidden="true"></i>Påminnelse {{ item.remind_days_before }} dagar innan
+    <p v-if="item.important && !occurrence.done" class="mt-2 text-gray-500">
+      <i class="fa fa-bell-o mr-1" aria-hidden="true"></i>Viktig deadline, påminnelse 7, 3 och 1 dag före sista dagen
     </p>
     <p v-if="item.description" class="mt-2 whitespace-pre-line">{{ item.description }}</p>
 

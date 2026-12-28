@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Fills in the plan for the year (årshjulet). The club's plan lives outside the repository, since it is public: pass a
- * JSON array of {title, category, starts_on, ends_on?, description?, repeats_yearly?, approximate?, remind_days_before?,
+ * JSON array of {title, category, starts_on, ends_on?, description?, repeats_yearly?, approximate?, important?,
  * dates?}, where dates is what is decided for single years, as {year, starts_on, ends_on?}.
  */
 class ImportYearPlan extends Command
@@ -43,7 +43,7 @@ class ImportYearPlan extends Command
                 'items.*.ends_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:items.*.starts_on'],
                 'items.*.repeats_yearly' => ['nullable', 'boolean'],
                 'items.*.approximate' => ['nullable', 'boolean'],
-                'items.*.remind_days_before' => ['nullable', 'integer', 'between:1,60'],
+                'items.*.important' => ['nullable', 'boolean'],
                 'items.*.dates' => ['nullable', 'array'],
                 'items.*.dates.*.year' => ['required', 'integer', 'between:2000,2099'],
                 'items.*.dates.*.starts_on' => ['required', 'date_format:Y-m-d'],
@@ -76,7 +76,7 @@ class ImportYearPlan extends Command
                     'ends_on' => $item['ends_on'] ?? $item['starts_on'],
                     'repeats_yearly' => $item['repeats_yearly'] ?? true,
                     'approximate' => $item['approximate'] ?? true,
-                    'remind_days_before' => $item['remind_days_before'] ?? null,
+                    'important' => $item['important'] ?? false,
                 ]);
 
                 foreach ($item['dates'] ?? [] as $date) {
