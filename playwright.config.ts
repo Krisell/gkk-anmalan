@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { devices } from '@playwright/test'
 import { defineConfig } from '@playwright/test'
 
@@ -23,6 +24,7 @@ export default defineConfig({
       PUSH_NOTIFICATIONS_FOR: 'all',
       VAPID_PUBLIC_KEY: 'made-up',
       VAPID_PRIVATE_KEY: 'made-up',
+      EMAIL_REPLIES_GOOGLE_KEY: 'made-up',
     },
   },
   timeout: 30 * 1000,

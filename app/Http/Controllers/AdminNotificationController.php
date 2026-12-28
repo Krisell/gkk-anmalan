@@ -6,7 +6,7 @@ use App\Models\ActivityLog;
 use App\Models\User;
 use App\Notifications\PushMessage;
 use App\Services\PushNotifications;
-use Closure;
+use App\Support\MoreTime;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Carbon;
@@ -60,7 +60,8 @@ class AdminNotificationController extends Controller
         ]);
 
         $message = new PushMessage($data['title'], $data['body'], $data['url'], sender: $request->user());
-        $devices = $this->withMoreTime(fn () => PushNotifications::sendToSeveral($members, $message));
+        // It is sent to one device at a time.
+        $devices = MoreTime::run(fn () => PushNotifications::sendToSeveral($members, $message));
 
         return [
             'members' => $members->count(),
@@ -68,33 +69,6 @@ class AdminNotificationController extends Controller
             'devices' => $devices->sum(),
             'sent' => $this->sent(),
         ];
-    }
-
-    /**
-     * It is sent to one device at a time, which can take longer than the 30 seconds that Octane gives a request.
-     * Cloudflare waits for 100.
-     *
-     * @template T
-     *
-     * @param  Closure(): T  $send
-     * @return T
-     */
-    private function withMoreTime(Closure $send)
-    {
-        $limit = (int) \ini_get('max_execution_time');
-
-        if ($limit === 0) {
-            return $send();
-        }
-
-        \set_time_limit(90);
-
-        try {
-            return $send();
-        } finally {
-            // The same process handles other requests after this one.
-            \set_time_limit($limit);
-        }
     }
 
     /** The members who got a message in the list, given the id of the notification to one of them. */

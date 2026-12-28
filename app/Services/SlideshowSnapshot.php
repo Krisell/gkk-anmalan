@@ -4,7 +4,7 @@ namespace App\Services;
 
 use App\Models\Result;
 use App\Models\Slide;
-use Firebase\JWT\JWT;
+use App\Support\GoogleAccessToken;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -150,20 +150,10 @@ class SlideshowSnapshot
      */
     private static function accessToken(): string
     {
-        $assertion = JWT::encode([
-            'iss' => config('firebase.service_account_email'),
-            'scope' => 'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email',
-            'aud' => 'https://oauth2.googleapis.com/token',
-            'iat' => \time(),
-            'exp' => \time() + 60 * 60,
-        ], config('firebase.private_key'), 'RS256');
-
-        return Http::asForm()
-            ->post('https://oauth2.googleapis.com/token', [
-                'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-                'assertion' => $assertion,
-            ])
-            ->throw()
-            ->json('access_token');
+        return GoogleAccessToken::for(
+            config('firebase.service_account_email'),
+            config('firebase.private_key'),
+            'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email',
+        );
     }
 }

@@ -289,6 +289,17 @@ export default {
           icon: 'pie-chart',
           admin: true,
         },
+        ...(this.user.role === 'superadmin'
+          ? [
+              {
+                href: '/admin/email-replies',
+                title: 'Mejlsvar',
+                description: 'Få förslag på svar',
+                icon: 'envelope-o',
+                admin: true,
+              },
+            ]
+          : []),
         {
           href: '/admin/annual-meeting',
           title: 'Årsmöte',

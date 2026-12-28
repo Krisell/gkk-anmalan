@@ -19,4 +19,9 @@ return [
     'live_control' => [
         'pin' => env('LIVE_CONTROL_PIN'),
     ],
+
+    // The key of the service account that asks Claude for replies to emails, as base64. See docs/email-replies.md
+    'email_replies' => [
+        'google_key' => env('EMAIL_REPLIES_GOOGLE_KEY'),
+    ],
 ];
